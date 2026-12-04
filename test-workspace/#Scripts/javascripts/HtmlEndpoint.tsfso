@@ -1,2 +1,2 @@
 ///                 include ts-lib
-context.result.body += myIncludeVar;
+context.result.body += myIncludeVar;asd

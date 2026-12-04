@@ -33,7 +33,6 @@
   "devDependencies": {
     "langium-cli": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:",
     "vscode-languageserver": "catalog:"
   },
   "engines": {

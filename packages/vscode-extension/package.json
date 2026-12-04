@@ -23,7 +23,7 @@
   "dependencies": {
     "crmscript-language": "workspace:*",
     "langium": "catalog:",
-    "uuid": "^9.0.1",
+    "uuid": "catalog:",
     "vscode-languageclient": "catalog:",
     "vscode-languageserver": "catalog:"
   },
@@ -31,7 +31,6 @@
     "@superoffice/webapi": "catalog:",
     "@types/mocha": "catalog:",
     "@types/node": "catalog:",
-    "@types/uuid": "^9.0.5",
     "@types/vscode": "catalog:"
   },
   "contributes": {

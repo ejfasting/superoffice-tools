@@ -23,7 +23,6 @@
     "bundle": "vp pack --sourcemap"
   },
   "devDependencies": {
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "typescript": "catalog:"
   }
 }
