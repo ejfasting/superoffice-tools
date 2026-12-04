@@ -3,7 +3,7 @@ packages:
 
 catalogs:
   default:
-    "@superoffice/webapi": 11.7.727
+    "@superoffice/webapi": 12.7.1513
     langium: ~4.4.0
     langium-cli: ~4.4.0
     vite: npm:@voidzero-dev/vite-plus-core@8.4.0
