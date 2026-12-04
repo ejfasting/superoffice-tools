@@ -145,3 +145,4 @@ test-workspace/
 
 packages/vscode-extension/*.vsix
 packages/langium-crmscript/src/generated/
+.vitest/

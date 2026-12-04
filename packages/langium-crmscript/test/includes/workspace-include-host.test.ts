@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { UriUtils } from "langium";
 import type { LangiumSharedServices } from "langium/lsp";
 import { FileChangeType } from "vscode-languageserver";
