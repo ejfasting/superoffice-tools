@@ -24,6 +24,7 @@ import { DetailsPanels } from "./providers/detailsPanels";
 import { RequestPanels } from "./providers/requestPanels";
 import { ApiRequestService } from "./services/apiRequestService";
 import { ApiSpecService } from "./services/apiSpecService";
+import { summarizeCatalog } from "./shared/apiEndpoints";
 
 export let packagePublisher: string = "";
 export let webApi: WebApi | null = null;
@@ -39,11 +40,13 @@ export async function activate(context: ExtensionContext): Promise<void> {
 
   const { authProvider, httpService, scriptService, scmService } = await setupServices(context);
 
-  const explorerStore = new ExplorerStore(httpService);
-  const detailsPanels = new DetailsPanels(context.extensionUri);
   const apiSpecService = new ApiSpecService(
     context.asAbsolutePath(path.join("dist", "webapi-spec")),
   );
+  const explorerStore = new ExplorerStore(httpService, async () =>
+    summarizeCatalog(await apiSpecService.catalog("rest")),
+  );
+  const detailsPanels = new DetailsPanels(context.extensionUri);
   const apiRequestService = new ApiRequestService(authProvider, () =>
     authProvider.getCurrentSession(),
   );
@@ -59,7 +62,7 @@ export async function activate(context: ExtensionContext): Promise<void> {
     requestPanels,
     currentWebApiUri: () => authProvider.getCurrentSession()?.webApiUri,
   });
-  registerViews(context, explorerStore, apiSpecService);
+  registerViews(context, explorerStore);
 
   /**
    * Called whenever the authentication session changes. Sets up a new WebApi instance for the

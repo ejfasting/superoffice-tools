@@ -1,7 +1,6 @@
 import type { ApiKind, ApiOperation, ApiParameter } from "@ejfasting/webapi-spec";
-import type { EndpointGroup } from "./apiEndpoints";
 import type { RequestInput } from "./apiRequest";
-import type { ExplorerState, ExtraTable, LoadState, ScriptInfo } from "./explorerData";
+import type { ExplorerState, ExtraTable, ScriptInfo } from "./explorerData";
 import type { ApiResponse } from "./responseFormat";
 
 /** Which React view a webview shows. Set on the root element by the extension. */
@@ -17,10 +16,8 @@ export type ExplorerToExtensionMessage =
   | { readonly type: "openExtraTable"; readonly name: string }
   | { readonly type: "openEndpoint"; readonly id: string };
 
-/** Messages the extension sends to the explorer sidebar. */
-export type ExtensionToExplorerMessage =
-  | { readonly type: "state"; readonly state: ExplorerState }
-  | { readonly type: "endpoints"; readonly endpoints: LoadState<readonly EndpointGroup[]> };
+/** Messages the extension sends to the explorer sidebar. A union with one member, so more messages can be added. */
+export type ExtensionToExplorerMessage = { readonly type: "state"; readonly state: ExplorerState };
 
 /** What a details panel shows. */
 export type DetailsContent =

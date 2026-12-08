@@ -18,6 +18,7 @@ import { SessionExpiredError } from "../services/sessionGuard";
 import { IScmService } from "../services/scmService";
 import type { ScriptInfo } from "../shared/explorerData";
 import { scriptsInFolder } from "../shared/scriptTree";
+import { errorMessage } from "../shared/errors";
 import { requestTabContent } from "../shared/requestTab";
 
 export enum Commands {
@@ -193,8 +194,4 @@ function stringProperty(arg: unknown, key: string): string | undefined {
   const value =
     typeof arg === "object" && arg !== null ? (arg as Record<string, unknown>)[key] : undefined;
   return typeof value === "string" ? value : undefined;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { CRMScriptEntity } from "@superoffice/webapi";
 import { ExplorerStore } from "../src/services/explorerStore";
 import type { IHttpService } from "../src/services/httpService";
+import type { EndpointGroup } from "../src/shared/apiEndpoints";
 import type { ExplorerState, ExtraTable, ScriptInfo } from "../src/shared/explorerData";
 
 interface Deferred<T> {
@@ -48,10 +49,19 @@ function script(primaryKey: number, name: string, path = ""): ScriptInfo {
 
 const TABLE: ExtraTable = { name: "y_car", fields: [] };
 
+const GROUPS: readonly EndpointGroup[] = [
+  {
+    name: "Contact",
+    endpoints: [{ id: "c1", method: "get", path: "/api/v1/Contact", summary: "" }],
+  },
+];
+
+const loadEndpoints = (): Promise<readonly EndpointGroup[]> => Promise.resolve(GROUPS);
+
 describe("ExplorerStore", () => {
   it("shows loading, then each part as it arrives", async () => {
     const http = new FakeHttpService();
-    const store = new ExplorerStore(http);
+    const store = new ExplorerStore(http, loadEndpoints);
     const states: ExplorerState[] = [];
     store.onDidChange((state) => states.push(state));
 
@@ -59,6 +69,7 @@ describe("ExplorerStore", () => {
     expect(store.state).toEqual({
       scripts: { status: "loading" },
       extraTables: { status: "loading" },
+      endpoints: { status: "loading" },
     });
 
     http.tableCalls[0]?.resolve([TABLE]);
@@ -69,12 +80,13 @@ describe("ExplorerStore", () => {
     expect(store.state.scripts.status).toBe("loaded");
     expect(store.findScript(1)?.name).toBe("SendMail");
     expect(store.findExtraTable("y_car")).toBe(TABLE);
-    expect(states).toHaveLength(3);
+    expect(store.state.endpoints).toEqual({ status: "loaded", data: GROUPS });
+    expect(states).toHaveLength(4);
   });
 
   it("keeps one part when the other fails", async () => {
     const http = new FakeHttpService();
-    const store = new ExplorerStore(http);
+    const store = new ExplorerStore(http, loadEndpoints);
 
     const load = store.load();
     http.scriptCalls[0]?.reject(new Error("Not signed in to SuperOffice."));
@@ -84,12 +96,26 @@ describe("ExplorerStore", () => {
     expect(store.state).toEqual({
       scripts: { status: "error", message: "Not signed in to SuperOffice." },
       extraTables: { status: "loaded", data: [TABLE] },
+      endpoints: { status: "loaded", data: GROUPS },
     });
+  });
+
+  it("shows an error when the endpoints cannot be read", async () => {
+    const http = new FakeHttpService();
+    const store = new ExplorerStore(http, () => Promise.reject(new Error("ENOENT")));
+
+    const load = store.load();
+    http.scriptCalls[0]?.resolve([]);
+    http.tableCalls[0]?.resolve([]);
+    await load;
+
+    expect(store.state.endpoints).toEqual({ status: "error", message: "ENOENT" });
+    expect(store.state.scripts).toEqual({ status: "loaded", data: [] });
   });
 
   it("ignores a load that finishes after clear", async () => {
     const http = new FakeHttpService();
-    const store = new ExplorerStore(http);
+    const store = new ExplorerStore(http, loadEndpoints);
 
     const load = store.load();
     store.clear();
@@ -97,14 +123,18 @@ describe("ExplorerStore", () => {
     http.tableCalls[0]?.resolve([TABLE]);
     await load;
 
-    expect(store.state).toEqual({ scripts: { status: "idle" }, extraTables: { status: "idle" } });
+    expect(store.state).toEqual({
+      scripts: { status: "idle" },
+      extraTables: { status: "idle" },
+      endpoints: { status: "idle" },
+    });
     expect(store.findScript(1)).toBeUndefined();
     expect(store.findExtraTable("y_car")).toBeUndefined();
   });
 
   it("ignores an older load that finishes after a newer one", async () => {
     const http = new FakeHttpService();
-    const store = new ExplorerStore(http);
+    const store = new ExplorerStore(http, loadEndpoints);
 
     const first = store.load();
     const second = store.load();
@@ -120,7 +150,7 @@ describe("ExplorerStore", () => {
   });
 
   it("stops notifying a listener once it is disposed", () => {
-    const store = new ExplorerStore(new FakeHttpService());
+    const store = new ExplorerStore(new FakeHttpService(), loadEndpoints);
     let calls = 0;
     const subscription = store.onDidChange(() => calls++);
 

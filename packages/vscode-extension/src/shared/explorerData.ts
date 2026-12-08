@@ -1,3 +1,5 @@
+import type { EndpointGroup } from "./apiEndpoints";
+
 /**
  * Plain data shapes shared by the extension host and the webviews.
  * Nothing in this folder may import `vscode` or browser globals.
@@ -64,4 +66,6 @@ export type LoadState<T> =
 export interface ExplorerState {
   readonly scripts: LoadState<readonly ScriptTreeEntry[]>;
   readonly extraTables: LoadState<readonly ExtraTable[]>;
+  /** WebAPI endpoints for the API tab. */
+  readonly endpoints: LoadState<readonly EndpointGroup[]>;
 }

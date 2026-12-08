@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactElement } from "react";
 import { countEndpoints, filterEndpointGroups } from "../../shared/apiEndpoints";
-import type { EndpointGroup } from "../../shared/apiEndpoints";
 import type { ExplorerState, LoadState } from "../../shared/explorerData";
 import type { ExplorerToExtensionMessage, ExtensionToExplorerMessage } from "../../shared/messages";
 import { countScripts, filterExtraTables, filterScriptTree } from "../../shared/scriptTree";
@@ -27,6 +26,7 @@ interface ExplorerUiState {
 const INITIAL_DATA: ExplorerState = {
   scripts: { status: "loading" },
   extraTables: { status: "loading" },
+  endpoints: { status: "loading" },
 };
 
 const TABS: readonly { readonly id: Tab; readonly label: string }[] = [
@@ -52,9 +52,6 @@ function send(message: ExplorerToExtensionMessage): void {
 export function ExplorerApp(): ReactElement {
   const saved = useMemo(() => vscode.getState() as ExplorerUiState | undefined, []);
   const [data, setData] = useState<ExplorerState>(INITIAL_DATA);
-  const [endpoints, setEndpoints] = useState<LoadState<readonly EndpointGroup[]>>({
-    status: "loading",
-  });
   const [tab, setTab] = useState<Tab>(saved?.tab ?? "scripts");
   const [filter, setFilter] = useState(saved?.filter ?? "");
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(
@@ -67,8 +64,6 @@ export function ExplorerApp(): ReactElement {
   useExtensionMessages<ExtensionToExplorerMessage>((message) => {
     if (message.type === "state") {
       setData(message.state);
-    } else if (message.type === "endpoints") {
-      setEndpoints(message.endpoints);
     }
   });
 
@@ -109,7 +104,7 @@ export function ExplorerApp(): ReactElement {
                   ? loadedCount(data.scripts, countScripts)
                   : id === "extraTables"
                     ? loadedCount(data.extraTables, (tables) => tables.length)
-                    : loadedCount(endpoints, countEndpoints)
+                    : loadedCount(data.endpoints, countEndpoints)
               }
             />
           </button>
@@ -152,7 +147,7 @@ export function ExplorerApp(): ReactElement {
             )}
           </LoadStateView>
         ) : (
-          <LoadStateView state={endpoints} noun="endpoints" onRetry={refresh}>
+          <LoadStateView state={data.endpoints} noun="endpoints" onRetry={refresh}>
             {(groups) => (
               <EndpointTree
                 groups={filterEndpointGroups(groups, filter)}

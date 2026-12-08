@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { ApiOperation, ApiParameter } from "@ejfasting/webapi-spec";
-import { buildRequest, isMutating, joinApiUrl, parameterErrors } from "../src/shared/apiRequest";
+import {
+  buildRequest,
+  hostOf,
+  isMutating,
+  joinApiUrl,
+  parameterErrors,
+} from "../src/shared/apiRequest";
 import type { RequestInput } from "../src/shared/apiRequest";
 
 const TENANT = "https://sod.superoffice.com/Cust1/api/";
@@ -51,6 +57,14 @@ describe("joinApiUrl", () => {
   it("appends the path when the address has no /api", () => {
     expect(joinApiUrl("https://host/Cust1/", "/api/v1/x")).toBe("https://host/Cust1/api/v1/x");
     expect(joinApiUrl("https://host/Cust1", "v1/x")).toBe("https://host/Cust1/v1/x");
+  });
+});
+
+describe("hostOf", () => {
+  it("gives the host, or the text for an invalid URL", () => {
+    expect(hostOf("https://sod.superoffice.com:443/Cust1/api/")).toBe("sod.superoffice.com");
+    expect(hostOf("http://localhost:8080/x")).toBe("localhost:8080");
+    expect(hostOf("not a url")).toBe("not a url");
   });
 });
 

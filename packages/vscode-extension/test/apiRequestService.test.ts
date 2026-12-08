@@ -3,6 +3,7 @@ import {
   ApiRequestService,
   REQUEST_TIMEOUT_MS,
   requestErrorMessage,
+  TenantChangedError,
 } from "../src/services/apiRequestService";
 import type { ApiSession, FetchFunction } from "../src/services/apiRequestService";
 import {
@@ -51,11 +52,11 @@ function clock(): () => number {
   return () => (time += 25);
 }
 
-const build = (webApiUri: string): HttpRequest => ({
+const REQUEST: HttpRequest = {
   method: "GET",
-  url: `${webApiUri}v1/Contact/3`,
+  url: "https://host/Cust1/api/v1/Contact/3",
   headers: { Accept: "application/json" },
-});
+};
 
 describe("ApiRequestService.send", () => {
   it("adds the access token and returns status, time, size and headers", async () => {
@@ -74,7 +75,7 @@ describe("ApiRequestService.send", () => {
       clock(),
     );
 
-    const sent = await service.send(build);
+    const sent = await service.send(REQUEST, SESSION.webApiUri);
 
     expect(calls).toHaveLength(1);
     expect(calls[0]?.url).toBe("https://host/Cust1/api/v1/Contact/3");
@@ -102,7 +103,7 @@ describe("ApiRequestService.send", () => {
       () => SESSION,
       fakeFetch(new Response("Not found", { status: 404 }), []),
     );
-    const sent = await service.send(build);
+    const sent = await service.send(REQUEST, SESSION.webApiUri);
     expect(sent.response.status).toBe(404);
   });
 
@@ -113,7 +114,7 @@ describe("ApiRequestService.send", () => {
       () => SESSION,
       fakeFetch(new Response(big), []),
     );
-    const sent = await service.send(build);
+    const sent = await service.send(REQUEST, SESSION.webApiUri);
     expect(sent.fullBody).toHaveLength(MAX_DISPLAY_BYTES + 10);
     expect(sent.response.body).toHaveLength(MAX_DISPLAY_BYTES);
     expect(sent.response.truncated).toBe(true);
@@ -127,7 +128,9 @@ describe("ApiRequestService.send", () => {
       () => SESSION,
       fakeFetch(new Response("", { status: 401 }), []),
     );
-    await expect(service.send(build)).rejects.toBeInstanceOf(SessionExpiredError);
+    await expect(service.send(REQUEST, SESSION.webApiUri)).rejects.toBeInstanceOf(
+      SessionExpiredError,
+    );
     expect(guard.rejected).toEqual(["session-a"]);
   });
 
@@ -140,22 +143,20 @@ describe("ApiRequestService.send", () => {
       () => undefined,
       fakeFetch(new Response(""), calls),
     );
-    await expect(service.send(build)).rejects.toBeInstanceOf(NotSignedInError);
+    await expect(service.send(REQUEST, SESSION.webApiUri)).rejects.toBeInstanceOf(NotSignedInError);
     expect(calls).toHaveLength(0);
   });
 
-  it("sends nothing when the request cannot be built for the session", async () => {
+  it("sends nothing when another tenant is signed in", async () => {
     const calls: Call[] = [];
     const service = new ApiRequestService(
       new FakeGuard(),
-      () => SESSION,
+      () => ({ ...SESSION, webApiUri: "https://other/Cust2/api/" }),
       fakeFetch(new Response(""), calls),
     );
-    await expect(
-      service.send(() => {
-        throw new Error("The signed-in tenant has changed.");
-      }),
-    ).rejects.toThrow("tenant has changed");
+    await expect(service.send(REQUEST, SESSION.webApiUri)).rejects.toBeInstanceOf(
+      TenantChangedError,
+    );
     expect(calls).toHaveLength(0);
   });
 });

@@ -1,19 +1,15 @@
-import { useRef, useState } from "react";
-import type { ComponentPropsWithRef, KeyboardEvent, ReactElement } from "react";
+import type { ReactElement } from "react";
 import type {
   ScriptFolderEntry,
   ScriptLeafEntry,
   ScriptTreeEntry,
 } from "../../shared/explorerData";
 import type { ExplorerItemContext } from "../../shared/messages";
-import {
-  isTreeNavigationKey,
-  treeEntryKey,
-  treeNavigationAction,
-  visibleRows,
-} from "../../shared/treeNavigation";
+import { treeEntryKey, visibleRows } from "../../shared/treeNavigation";
 import type { VisibleRow } from "../../shared/treeNavigation";
 import { Codicon } from "../components/Codicon";
+import { useTreeKeyboard } from "../useTreeKeyboard";
+import type { TreeItemAttributes, TreeKeyboard } from "../useTreeKeyboard";
 
 /** Props for {@link ScriptTree}. */
 export interface ScriptTreeProps {
@@ -32,10 +28,7 @@ export interface ScriptTreeProps {
 interface TreeContext {
   readonly props: ScriptTreeProps;
   readonly rowsByKey: ReadonlyMap<string, VisibleRow>;
-  /** The row in the Tab order (roving tab stop). */
-  readonly activeKey: string | undefined;
-  readonly setActiveKey: (key: string) => void;
-  readonly registerRow: (key: string, element: HTMLLIElement | null) => void;
+  readonly keyboard: TreeKeyboard;
 }
 
 /**
@@ -48,60 +41,22 @@ interface TreeContext {
  * @returns The tree element.
  */
 export function ScriptTree(props: ScriptTreeProps): ReactElement {
-  const [focusedKey, setFocusedKey] = useState<string | undefined>(undefined);
-  const rowElements = useRef(new Map<string, HTMLLIElement>());
+  const isOpen = (path: string): boolean => props.expandAll || props.expanded.has(path);
+  const rows = visibleRows(props.entries, isOpen);
+  const keyboard = useTreeKeyboard(rows, (row) => activate(row.entry, props), !props.expandAll);
 
   if (props.entries.length === 0) {
     return <p className="status">No scripts match.</p>;
   }
 
-  const isOpen = (path: string): boolean => props.expandAll || props.expanded.has(path);
-  const rows = visibleRows(props.entries, isOpen);
-  const rowsByKey = new Map(rows.map((row) => [row.key, row]));
-  // Keep a tab stop even when the focused row is filtered out or inside a closed folder.
-  const activeKey =
-    focusedKey !== undefined && rowsByKey.has(focusedKey) ? focusedKey : rows[0]?.key;
-
   const tree: TreeContext = {
     props,
-    rowsByKey,
-    activeKey,
-    setActiveKey: setFocusedKey,
-    registerRow: (key, element) => {
-      if (element) {
-        rowElements.current.set(key, element);
-      } else {
-        rowElements.current.delete(key);
-      }
-    },
-  };
-
-  const onKeyDown = (event: KeyboardEvent<HTMLUListElement>): void => {
-    const key = event.target instanceof HTMLElement ? event.target.dataset.treeKey : undefined;
-    const row = key === undefined ? undefined : rowsByKey.get(key);
-    if (!row) {
-      return;
-    }
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      activate(row.entry, props);
-      return;
-    }
-    if (!isTreeNavigationKey(event.key)) {
-      return;
-    }
-    event.preventDefault();
-    const action = treeNavigationAction(rows, row.key, event.key, !props.expandAll);
-    if (action.kind === "focus") {
-      setFocusedKey(action.key);
-      rowElements.current.get(action.key)?.focus();
-    } else if (action.kind === "toggle") {
-      activate(row.entry, props);
-    }
+    rowsByKey: new Map(rows.map((row) => [row.key, row])),
+    keyboard,
   };
 
   return (
-    <ul className="tree" role="tree" aria-label="Scripts" onKeyDown={onKeyDown}>
+    <ul className="tree" role="tree" aria-label="Scripts" onKeyDown={keyboard.onKeyDown}>
       {props.entries.map((entry) => (
         <TreeEntry key={treeEntryKey(entry)} entry={entry} tree={tree} />
       ))}
@@ -127,40 +82,21 @@ function TreeEntry({
   );
 }
 
-/** Props of a focusable tree item, including `data-*` attributes. */
-type TreeItemAttributes = ComponentPropsWithRef<"li"> & Record<`data-${string}`, string>;
-
 /** Props shared by folder and script items. */
 interface ItemProps {
   readonly row: VisibleRow;
   readonly tree: TreeContext;
 }
 
-/**
- * Attributes for the focusable `treeitem` element. Focus lands on the `<li>`, so screen readers
- * announce the item with its level and expanded state.
- */
+/** Attributes for a row's `treeitem`, with the context its right-click menu entries receive. */
 function treeItemAttributes(
   { row, tree }: ItemProps,
   label: string,
   context: ExplorerItemContext,
 ): TreeItemAttributes {
   return {
-    role: "treeitem",
-    className: "tree-item",
-    "aria-label": label,
-    "aria-level": row.level,
-    "aria-expanded": row.entry.kind === "folder" ? row.expanded : undefined,
-    tabIndex: row.key === tree.activeKey ? 0 : -1,
-    "data-tree-key": row.key,
+    ...tree.keyboard.itemAttributes(row, label),
     "data-vscode-context": JSON.stringify(context),
-    ref: (element) => tree.registerRow(row.key, element),
-    onFocus: (event) => {
-      // Focus events bubble from nested items; only the item itself becomes the tab stop.
-      if (event.target === event.currentTarget) {
-        tree.setActiveKey(row.key);
-      }
-    },
   };
 }
 

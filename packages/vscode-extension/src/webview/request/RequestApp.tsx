@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { KeyboardEvent, ReactElement } from "react";
 import type { ApiParameter } from "@ejfasting/webapi-spec";
 import { displayPath } from "../../shared/apiEndpoints";
-import { buildRequest } from "../../shared/apiRequest";
+import { buildRequest, hostOf } from "../../shared/apiRequest";
 import type { RequestInput } from "../../shared/apiRequest";
 import type {
   ExtensionToRequestMessage,
@@ -329,13 +329,5 @@ function formatJson(text: string): string {
     return JSON.stringify(JSON.parse(text), null, 2);
   } catch {
     return text; // Leave invalid JSON as typed; Send reports the problem.
-  }
-}
-
-function hostOf(url: string): string {
-  try {
-    return new URL(url).host;
-  } catch {
-    return url;
   }
 }

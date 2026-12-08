@@ -1,10 +1,9 @@
-import { useRef, useState } from "react";
-import type { FocusEvent, KeyboardEvent, ReactElement } from "react";
+import type { ReactElement } from "react";
 import { displayPath, endpointKey, endpointRows, groupKey } from "../../shared/apiEndpoints";
 import type { EndpointGroup, EndpointRow, EndpointSummary } from "../../shared/apiEndpoints";
-import { isTreeNavigationKey, treeNavigationAction } from "../../shared/treeNavigation";
 import { Codicon } from "../components/Codicon";
 import { MethodBadge } from "../components/MethodBadge";
+import { useTreeKeyboard } from "../useTreeKeyboard";
 
 /** Props for {@link EndpointTree}. */
 export interface EndpointTreeProps {
@@ -25,19 +24,9 @@ export interface EndpointTreeProps {
  * @returns The tree element.
  */
 export function EndpointTree(props: EndpointTreeProps): ReactElement {
-  const [focusedKey, setFocusedKey] = useState<string | undefined>(undefined);
-  const rowElements = useRef(new Map<string, HTMLLIElement>());
-
-  if (props.groups.length === 0) {
-    return <p className="status">No endpoints match.</p>;
-  }
-
   const isOpen = (name: string): boolean => props.expandAll || props.expanded.has(name);
   const rows = endpointRows(props.groups, isOpen);
   const rowsByKey = new Map(rows.map((row) => [row.key, row]));
-  const activeKey =
-    focusedKey !== undefined && rowsByKey.has(focusedKey) ? focusedKey : rows[0]?.key;
-
   const activate = (row: EndpointRow): void => {
     if (row.kind === "endpoint") {
       props.onOpenEndpoint(row.endpoint.id);
@@ -45,52 +34,11 @@ export function EndpointTree(props: EndpointTreeProps): ReactElement {
       props.onToggleGroup(row.group.name);
     }
   };
+  const { onKeyDown, itemAttributes } = useTreeKeyboard(rows, activate, !props.expandAll);
 
-  const onKeyDown = (event: KeyboardEvent<HTMLUListElement>): void => {
-    const key = event.target instanceof HTMLElement ? event.target.dataset.treeKey : undefined;
-    const row = key === undefined ? undefined : rowsByKey.get(key);
-    if (!row) {
-      return;
-    }
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      activate(row);
-      return;
-    }
-    if (!isTreeNavigationKey(event.key)) {
-      return;
-    }
-    event.preventDefault();
-    const action = treeNavigationAction(rows, row.key, event.key, !props.expandAll);
-    if (action.kind === "focus") {
-      setFocusedKey(action.key);
-      rowElements.current.get(action.key)?.focus();
-    } else if (action.kind === "toggle") {
-      activate(row);
-    }
-  };
-
-  const itemProps = (row: EndpointRow, label: string) => ({
-    role: "treeitem",
-    className: "tree-item",
-    "aria-label": label,
-    "aria-level": row.level,
-    "aria-expanded": row.kind === "group" ? row.expanded : undefined,
-    tabIndex: row.key === activeKey ? 0 : -1,
-    "data-tree-key": row.key,
-    ref: (element: HTMLLIElement | null) => {
-      if (element) {
-        rowElements.current.set(row.key, element);
-      } else {
-        rowElements.current.delete(row.key);
-      }
-    },
-    onFocus: (event: FocusEvent<HTMLLIElement>) => {
-      if (event.target === event.currentTarget) {
-        setFocusedKey(row.key);
-      }
-    },
-  });
+  if (props.groups.length === 0) {
+    return <p className="status">No endpoints match.</p>;
+  }
 
   const endpointItem = (endpoint: EndpointSummary): ReactElement | null => {
     const row = rowsByKey.get(endpointKey(endpoint.id));
@@ -101,7 +49,7 @@ export function EndpointTree(props: EndpointTreeProps): ReactElement {
     return (
       <li
         key={row.key}
-        {...itemProps(row, `${endpoint.method.toUpperCase()} ${path}. ${endpoint.summary}`)}
+        {...itemAttributes(row, `${endpoint.method.toUpperCase()} ${path}. ${endpoint.summary}`)}
       >
         <div
           className="row"
@@ -124,7 +72,7 @@ export function EndpointTree(props: EndpointTreeProps): ReactElement {
           return null;
         }
         return (
-          <li key={row.key} {...itemProps(row, group.name)}>
+          <li key={row.key} {...itemAttributes(row, group.name)}>
             <div className="row" style={{ paddingLeft: "4px" }} onClick={() => activate(row)}>
               <Codicon
                 name={row.expanded ? "chevron-down" : "chevron-right"}

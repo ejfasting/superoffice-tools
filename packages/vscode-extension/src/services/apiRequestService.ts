@@ -1,4 +1,6 @@
+import { hostOf } from "../shared/apiRequest";
 import type { HttpRequest } from "../shared/apiRequest";
+import { errorMessage } from "../shared/errors";
 import { MAX_DISPLAY_BYTES, truncateUtf8 } from "../shared/responseFormat";
 import type { ApiResponse } from "../shared/responseFormat";
 import { NotSignedInError, runWithSession } from "./sessionGuard";
@@ -21,6 +23,14 @@ export interface SentRequest {
 
 /** The `fetch` function, so tests can replace it. */
 export type FetchFunction = (url: string, init: RequestInit) => Promise<Response>;
+
+/** Thrown when the signed-in tenant is not the one a request was built for. */
+export class TenantChangedError extends Error {
+  constructor() {
+    super("The signed-in tenant has changed. Open the endpoint again.");
+    this.name = "TenantChangedError";
+  }
+}
 
 /** Thrown for a 401 response, so the session guard signs the user out as it does for other calls. */
 class UnauthorizedResponseError extends Error {
@@ -53,19 +63,24 @@ export class ApiRequestService {
   ) {}
 
   /**
-   * Sends a request with the session's access token.
-   * @param build - Builds the request for the session's WebAPI address. Called only when signed in.
+   * Sends a request with the session's access token, but only while the tenant it was built for
+   * is signed in, so the token never goes to a URL the user did not see.
+   * @param request - The request, built for `webApiUri`.
+   * @param webApiUri - The WebAPI address the request was built for.
    * @returns The response, also for 4xx and 5xx statuses (except 401).
    * @throws NotSignedInError when signed out, SessionExpiredError when the session has expired or the
-   * server answers 401, a TypeError when the server cannot be reached, or whatever `build` throws.
+   * server answers 401, TenantChangedError when another tenant is signed in, or a TypeError when the
+   * server cannot be reached.
    */
-  public send(build: (webApiUri: string) => HttpRequest): Promise<SentRequest> {
+  public send(request: HttpRequest, webApiUri: string): Promise<SentRequest> {
     return runWithSession(this.guard, async () => {
       const session = this.currentSession();
       if (!session) {
         throw new NotSignedInError();
       }
-      const request = build(session.webApiUri);
+      if (session.webApiUri !== webApiUri) {
+        throw new TenantChangedError();
+      }
       const started = this.now();
       const response = await this.fetchFn(request.url, {
         method: request.method,
@@ -113,15 +128,7 @@ export function requestErrorMessage(error: unknown, url: string): string {
   if (error instanceof TypeError) {
     const cause =
       "cause" in error && error.cause instanceof Error ? `: ${error.cause.message}` : "";
-    return `Could not reach ${safeHost(url)} (${error.message}${cause}).`;
+    return `Could not reach ${hostOf(url)} (${error.message}${cause}).`;
   }
-  return error instanceof Error ? error.message : String(error);
-}
-
-function safeHost(url: string): string {
-  try {
-    return new URL(url).host;
-  } catch {
-    return url;
-  }
+  return errorMessage(error);
 }

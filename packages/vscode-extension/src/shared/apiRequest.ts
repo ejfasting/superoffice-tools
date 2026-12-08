@@ -1,4 +1,5 @@
 import type { ApiKind, ApiOperation, ApiParameter } from "@ejfasting/webapi-spec";
+import { errorMessage } from "./errors";
 
 /** What the user filled in on a request tab. Empty strings mean "not set". */
 export interface RequestInput {
@@ -56,6 +57,19 @@ export function joinApiUrl(webApiUri: string, path: string): string {
     return `${base.slice(0, -"/api".length)}${relative}`;
   }
   return `${base}${relative}`;
+}
+
+/**
+ * Gives the host of a URL, for messages such as "Sends to sod.superoffice.com".
+ * @param url - The URL.
+ * @returns The host, or the text as given when it is not a valid URL.
+ */
+export function hostOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
 }
 
 /**
@@ -165,9 +179,7 @@ function bodyErrors(body: string, required: boolean): string[] {
     JSON.parse(body);
     return [];
   } catch (error) {
-    return [
-      `The body is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
-    ];
+    return [`The body is not valid JSON: ${errorMessage(error)}`];
   }
 }
 
