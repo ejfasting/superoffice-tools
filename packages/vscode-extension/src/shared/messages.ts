@@ -12,7 +12,7 @@ export type ExplorerToExtensionMessage =
   | { readonly type: "downloadFolder"; readonly path: string }
   | { readonly type: "openExtraTable"; readonly name: string };
 
-/** Messages the extension sends to the explorer sidebar. */
+/** Messages the extension sends to the explorer sidebar. A union with one member, so more messages can be added. */
 export type ExtensionToExplorerMessage = { readonly type: "state"; readonly state: ExplorerState };
 
 /** What a details panel shows. */
@@ -25,7 +25,7 @@ export type DetailsToExtensionMessage =
   | { readonly type: "ready" }
   | { readonly type: "downloadScript"; readonly primaryKey: number };
 
-/** Messages the extension sends to a details panel. */
+/** Messages the extension sends to a details panel. A union with one member, so more messages can be added. */
 export type ExtensionToDetailsMessage = {
   readonly type: "show";
   readonly content: DetailsContent;
