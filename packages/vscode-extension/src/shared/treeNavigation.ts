@@ -1,16 +1,24 @@
 import type { ScriptTreeEntry } from "./explorerData";
 
+/** What keyboard navigation needs to know about a row of any tree, in display order. */
+export interface NavigableRow {
+  /** Stable key that identifies the row. */
+  readonly key: string;
+  /** 1 for top-level rows, as in `aria-level`. */
+  readonly level: number;
+  /** Key of the row that contains this row, or `undefined` at the top level. */
+  readonly parentKey: string | undefined;
+  /** Whether the row can have children, like a folder. */
+  readonly expandable: boolean;
+  /** Whether the row's children are shown. Always `false` when not expandable. */
+  readonly expanded: boolean;
+}
+
 /** A row the script tree currently shows, in display order. */
-export interface VisibleRow {
+export interface VisibleRow extends NavigableRow {
   /** Stable key, `folder:<path>` or `script:<primaryKey>`. */
   readonly key: string;
   readonly entry: ScriptTreeEntry;
-  /** 1 for top-level rows, as in `aria-level`. */
-  readonly level: number;
-  /** Key of the folder that contains this row, or `undefined` at the top level. */
-  readonly parentKey: string | undefined;
-  /** Whether a folder's children are shown. Always `false` for scripts. */
-  readonly expanded: boolean;
 }
 
 /** Keys that move focus or open and close folders in the tree. */
@@ -70,7 +78,14 @@ export function visibleRows(
     for (const entry of level) {
       const key = treeEntryKey(entry);
       const expanded = entry.kind === "folder" && isOpen(entry.path);
-      rows.push({ key, entry, level: depth, parentKey, expanded });
+      rows.push({
+        key,
+        entry,
+        level: depth,
+        parentKey,
+        expandable: entry.kind === "folder",
+        expanded,
+      });
       if (entry.kind === "folder" && expanded) {
         visit(entry.children, depth + 1, key);
       }
@@ -84,15 +99,15 @@ export function visibleRows(
  * Works out what a navigation key does, following the WAI-ARIA tree view pattern:
  * Up/Down move to the previous or next row, Home/End to the first or last row,
  * Right opens a closed folder or moves into an open one, and Left closes an open folder
- * or moves to the parent folder.
- * @param rows - The visible rows, from {@link visibleRows}.
+ * or moves to the parent folder. Works for any tree whose rows are {@link NavigableRow}s.
+ * @param rows - The visible rows, for example from {@link visibleRows}.
  * @param currentKey - Key of the focused row.
  * @param key - The key that was pressed.
  * @param canToggle - Whether folders can be opened and closed. `false` while a filter shows every folder open.
  * @returns The action to take.
  */
 export function treeNavigationAction(
-  rows: readonly VisibleRow[],
+  rows: readonly NavigableRow[],
   currentKey: string,
   key: TreeNavigationKey,
   canToggle: boolean,
@@ -113,7 +128,7 @@ export function treeNavigationAction(
     case "End":
       return focusRow(rows[rows.length - 1]);
     case "ArrowRight":
-      if (current.entry.kind !== "folder") {
+      if (!current.expandable) {
         return NONE;
       }
       if (!current.expanded) {
@@ -130,6 +145,6 @@ export function treeNavigationAction(
 
 const NONE: TreeNavigationAction = { kind: "none" };
 
-function focusRow(row: VisibleRow | undefined): TreeNavigationAction {
+function focusRow(row: NavigableRow | undefined): TreeNavigationAction {
   return row ? { kind: "focus", key: row.key } : NONE;
 }

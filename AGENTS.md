@@ -39,10 +39,12 @@ Setup, scripts, repository layout and CI are documented in [README.md](README.md
 - `packages/vscode-extension` (`superoffice-tools`): the VS Code extension. Entry point is `src/extension.ts`. The other folders under `src/` are `contributes/` (VS Code contribution points), `providers/` (tree view, auth, virtual file system), `services/` (HTTP, authentication, file system, scripts), `handlers/` (used by services) and `language/` (CRMScript language server entry point).
 - `packages/langium-crmscript` (`crmscript-language`): the CRMScript Langium grammar (`src/*.langium`), the validator and the type system.
 - `packages/script-core` (`@ejfasting/script-core`): shared CRMScript include handling.
+- `packages/webapi-spec` (`@ejfasting/webapi-spec`): the SuperOffice WebAPI Swagger definitions in compact form for the WebAPI tester, with the converter and update script. See its README.
 
 ## Generated files: do not edit by hand
 
 - `packages/langium-crmscript/src/generated/` and `packages/langium-crmscript/syntaxes/*.tmLanguage.json`: change the `.langium` grammar instead, then run `vp run langium:generate`.
+- `packages/webapi-spec/data/`: run `vp run webapi-spec:update` instead (it downloads the Swagger files from docs.superoffice.com).
 - `dist/` in any package: build output.
 
 ## Branches

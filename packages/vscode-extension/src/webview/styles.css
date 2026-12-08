@@ -312,3 +312,268 @@ body {
   border-radius: 2px;
   background: var(--vscode-textCodeBlock-background);
 }
+
+/* HTTP methods (API tab and request tabs) */
+
+.method {
+  flex-shrink: 0;
+  min-width: 44px;
+  font-family: var(--vscode-editor-font-family);
+  font-size: 10px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.method-get {
+  color: var(--vscode-charts-green);
+}
+
+.method-post {
+  color: var(--vscode-charts-yellow);
+}
+
+.method-put,
+.method-patch {
+  color: var(--vscode-charts-blue);
+}
+
+.method-delete {
+  color: var(--vscode-charts-red);
+}
+
+/* Request tabs */
+
+.button-secondary {
+  padding: 2px 8px;
+  color: var(--vscode-button-secondaryForeground);
+  background: var(--vscode-button-secondaryBackground);
+  font-size: 12px;
+  font-weight: normal;
+}
+
+.button-secondary:hover {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.link-button {
+  margin: 2px 0 2px 20px;
+  padding: 0;
+  border: none;
+  color: var(--vscode-textLink-foreground);
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.request-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.request-title .method {
+  font-size: 0.6em;
+}
+
+/* `.mono` sets the editor font size; keep the heading's size for the path. */
+.request-title .mono {
+  font-size: inherit;
+}
+
+.description {
+  white-space: pre-wrap;
+}
+
+.hint {
+  margin: 4px 0;
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
+.send-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.send-url {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  overflow: hidden;
+  border: 1px solid var(--vscode-input-border, transparent);
+  border-radius: 2px;
+  background: var(--vscode-input-background);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.input,
+.body-editor {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 3px 6px;
+  border: 1px solid var(--vscode-input-border, transparent);
+  border-radius: 2px;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+}
+
+.input:focus,
+.body-editor:focus {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+.params td:first-child {
+  white-space: nowrap;
+}
+
+.params td:nth-child(2) {
+  width: 40%;
+}
+
+.body-editor {
+  resize: vertical;
+  tab-size: 2;
+}
+
+.response {
+  margin-top: 24px;
+  padding-top: 8px;
+  border-top: 1px solid var(--vscode-panel-border, var(--vscode-widget-border, transparent));
+}
+
+.response .tabs {
+  padding: 0;
+}
+
+.response-target {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+
+.response-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.response-actions {
+  display: inline-flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.http-status {
+  font-weight: 700;
+}
+
+.status-success {
+  color: var(--vscode-charts-green);
+}
+
+.status-redirect {
+  color: var(--vscode-charts-blue);
+}
+
+.status-clientError {
+  color: var(--vscode-charts-orange);
+}
+
+.status-serverError,
+.status-other {
+  color: var(--vscode-charts-red);
+}
+
+.response-panel {
+  padding-top: 8px;
+}
+
+.raw-body {
+  margin: 0;
+  padding: 8px 12px;
+  overflow: auto;
+  max-height: 70vh;
+  border-radius: 2px;
+  background: var(--vscode-textCodeBlock-background);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* JSON tree */
+
+.json-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 20px;
+}
+
+.json-toggle {
+  width: 100%;
+  padding: 0;
+  border: none;
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.json-toggle:hover:not(:disabled) {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.json-toggle:disabled {
+  cursor: default;
+}
+
+.json-twistie {
+  width: 16px;
+}
+
+.json-twistie.hidden {
+  visibility: hidden;
+}
+
+.json-children {
+  margin-left: 8px;
+  padding-left: 8px;
+  border-left: 1px solid var(--vscode-tree-indentGuidesStroke, transparent);
+}
+
+.json-close {
+  margin-left: -8px;
+}
+
+.json-key {
+  color: var(--vscode-symbolIcon-propertyForeground, var(--vscode-foreground));
+}
+
+.json-string {
+  color: var(--vscode-debugTokenExpression-string);
+  overflow-wrap: anywhere;
+}
+
+.json-number {
+  color: var(--vscode-debugTokenExpression-number);
+}
+
+.json-boolean,
+.json-null {
+  color: var(--vscode-debugTokenExpression-boolean);
+}
+
+.json-punctuation {
+  color: var(--vscode-descriptionForeground);
+}

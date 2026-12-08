@@ -8,7 +8,8 @@
     "vscode:publish:patch": "vp run -F ./packages/vscode-extension publish:patch",
     "prepare": "vp config",
     "langium:generate": "vp run -F ./packages/langium-crmscript langium:generate",
-    "langium:bundle": "vp run -F ./packages/langium-crmscript bundle"
+    "langium:bundle": "vp run -F ./packages/langium-crmscript bundle",
+    "webapi-spec:update": "vp run -F ./packages/webapi-spec update"
   },
   "devDependencies": {
     "@typescript/native-preview": "catalog:",

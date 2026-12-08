@@ -48,6 +48,12 @@ export default defineConfig({
       copy: [
         { from: "node_modules/@vscode/codicons/dist/codicon.css", to: "dist/webview" },
         { from: "node_modules/@vscode/codicons/dist/codicon.ttf", to: "dist/webview" },
+        // WebAPI definitions for the API tester, read at runtime from dist/webapi-spec/<kind>/.
+        // Only the REST API has a tab so far; Agents data is copied in when it gets one.
+        {
+          from: "node_modules/@ejfasting/webapi-spec/data/rest/*.json",
+          to: "dist/webapi-spec/rest",
+        },
       ],
       outDir: "dist/webview",
     },
