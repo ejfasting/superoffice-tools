@@ -82,16 +82,18 @@ export function formatEncoded(value: EncodedValue, locale?: string): string {
     case "money":
       return new Intl.NumberFormat(locale, { minimumFractionDigits: 2 }).format(value.value);
     case "date":
-      return formatUtc(locale, toUtc(value.date), { dateStyle: "short" });
+      return formatUtc(locale, toUtc(value.date), DATE_FORMAT);
     case "dateTime":
       return formatUtc(locale, toUtc(value.date, value.time), {
-        dateStyle: "short",
-        timeStyle: timeStyleFor(value.time),
+        ...DATE_FORMAT,
+        ...timeFormatFor(value.time),
       });
     case "time":
-      return formatUtc(locale, toUtc({ year: 2000, month: 1, day: 1 }, value.time), {
-        timeStyle: timeStyleFor(value.time),
-      });
+      return formatUtc(
+        locale,
+        toUtc({ year: 2000, month: 1, day: 1 }, value.time),
+        timeFormatFor(value.time),
+      );
     case "timeSpan":
       return formatTimeSpan(value.seconds);
     case "intArray":
@@ -211,7 +213,7 @@ function parseDate(text: string): CalendarDate | undefined {
 }
 
 function calendarDate(year: number, month: number, day: number): CalendarDate | undefined {
-  const check = new Date(Date.UTC(year, month - 1, day));
+  const check = new Date(utcDate(year, month, day));
   const valid =
     check.getUTCFullYear() === year &&
     check.getUTCMonth() === month - 1 &&
@@ -234,19 +236,31 @@ function parseTime(text: string): TimeOfDay | undefined {
 }
 
 function toUtc(date: CalendarDate, time?: TimeOfDay): number {
-  const wholeSeconds = Math.floor(time?.seconds ?? 0);
-  return Date.UTC(
-    date.year,
-    date.month - 1,
-    date.day,
-    time?.hours ?? 0,
-    time?.minutes ?? 0,
-    wholeSeconds,
-  );
+  const timestamp = new Date(utcDate(date.year, date.month, date.day));
+  timestamp.setUTCHours(time?.hours ?? 0, time?.minutes ?? 0, Math.floor(time?.seconds ?? 0));
+  return timestamp.getTime();
 }
 
-function timeStyleFor(time: TimeOfDay): "short" | "medium" {
-  return Math.floor(time.seconds) === 0 ? "short" : "medium";
+/**
+ * Midnight UTC on a date. Unlike `Date.UTC`, years 0–99 are not mapped to 1900–1999,
+ * so `.NET`'s `DateTime.MinValue` (`01/01/0001`) is kept as year 1.
+ */
+function utcDate(year: number, month: number, day: number): number {
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  return date.getTime();
+}
+
+/** Numeric date with the full year, so year 1 is not shown as `01` and mistaken for 2001. */
+const DATE_FORMAT: Intl.DateTimeFormatOptions = {
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+};
+
+function timeFormatFor(time: TimeOfDay): Intl.DateTimeFormatOptions {
+  const withSeconds = Math.floor(time.seconds) !== 0;
+  return { hour: "numeric", minute: "2-digit", ...(withSeconds ? { second: "2-digit" } : {}) };
 }
 
 function formatUtc(

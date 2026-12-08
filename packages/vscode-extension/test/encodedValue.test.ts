@@ -46,6 +46,20 @@ describe("parseEncoded", () => {
     });
   });
 
+  it("keeps years 0-99 instead of mapping them to 1900-1999", () => {
+    expect(parseEncoded("[D:01/01/0001]")).toEqual({
+      kind: "date",
+      date: { year: 1, month: 1, day: 1 },
+    });
+    expect(parseEncoded("[DT:01/01/0050 10:00]")).toEqual({
+      kind: "dateTime",
+      date: { year: 50, month: 1, day: 1 },
+      time: { hours: 10, minutes: 0, seconds: 0 },
+    });
+    expect(localizeEncoded("[D:01/01/0001]", "en-US")).toBe("1/1/1");
+    expect(localizeEncoded("[DT:01/01/0050 10:00]", "en-US")).toBe("1/1/50, 10:00 AM");
+  });
+
   it("decodes times and binary data", () => {
     expect(parseEncoded("[T:14:52]")).toEqual({
       kind: "time",
@@ -88,9 +102,11 @@ describe("formatEncoded", () => {
   });
 
   it("formats dates and times without shifting the time zone", () => {
-    expect(localizeEncoded("[D:12/31/2013]", "en-US")).toBe("12/31/13");
-    expect(localizeEncoded("[DT:12/31/2013 23:59:00]", "en-US")).toBe("12/31/13, 11:59 PM");
+    expect(localizeEncoded("[D:12/31/2013]", "en-US")).toBe("12/31/2013");
+    expect(localizeEncoded("[DT:12/31/2013 23:59:00]", "en-US")).toBe("12/31/2013, 11:59 PM");
     expect(localizeEncoded("[T:14:52]", "en-GB")).toBe("14:52");
+    expect(localizeEncoded("[T:14:52:30]", "en-GB")).toBe("14:52:30");
+    expect(localizeEncoded("[D:31.12.2013]", "nb-NO")).toBe("31.12.2013");
   });
 
   it("formats time spans, arrays and strings", () => {
