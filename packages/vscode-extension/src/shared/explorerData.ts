@@ -32,10 +32,18 @@ export interface ScriptLeafEntry {
 
 export type ScriptTreeEntry = ScriptFolderEntry | ScriptLeafEntry;
 
+/** The type of an extra field. */
+export interface ExtraFieldType {
+  /** The `extra_fields.type` code, or `undefined` when it could not be decoded. */
+  readonly code: number | undefined;
+  /** Display name, for example `DateTime`. */
+  readonly name: string;
+}
+
 /** A field of an extra table. */
 export interface ExtraField {
   readonly name: string;
-  readonly type: string;
+  readonly type: ExtraFieldType;
   readonly description: string;
 }
 

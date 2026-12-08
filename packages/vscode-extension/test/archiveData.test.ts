@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { ArchiveListItem } from "@superoffice/webapi";
-import { groupExtraTables, toScriptInfo, toScriptInfos } from "../src/services/archiveMappers";
+import {
+  groupExtraTables,
+  toExtraFieldType,
+  toScriptInfo,
+  toScriptInfos,
+} from "../src/services/archiveMappers";
 import { fetchAllPages } from "../src/services/paging";
 
 function row(primaryKey: number | undefined, columns: Record<string, string>): ArchiveListItem {
@@ -40,9 +45,9 @@ describe("toScriptInfo", () => {
 describe("groupExtraTables", () => {
   it("groups field rows by table, keeping first-seen order", () => {
     const tables = groupExtraTables([
-      row(1, { [TABLE]: "y_car", [FIELD]: "x_brand", [TYPE]: "String", [DESCRIPTION]: "Brand" }),
-      row(2, { [TABLE]: "y_boat", [FIELD]: "x_length", [TYPE]: "Int" }),
-      row(3, { [TABLE]: "y_car", [FIELD]: "x_year", [TYPE]: "Int", [DESCRIPTION]: "" }),
+      row(1, { [TABLE]: "y_car", [FIELD]: "x_brand", [TYPE]: "[I:10]", [DESCRIPTION]: "Brand" }),
+      row(2, { [TABLE]: "y_boat", [FIELD]: "x_length", [TYPE]: "[I:1]" }),
+      row(3, { [TABLE]: "y_car", [FIELD]: "x_year", [TYPE]: "[I:1]", [DESCRIPTION]: "" }),
       row(4, { [FIELD]: "orphan" }),
       row(5, { [TABLE]: "y_empty" }),
     ]);
@@ -50,13 +55,28 @@ describe("groupExtraTables", () => {
       {
         name: "y_car",
         fields: [
-          { name: "x_brand", type: "String", description: "Brand" },
-          { name: "x_year", type: "Int", description: "" },
+          { name: "x_brand", type: { code: 10, name: "Text (short)" }, description: "Brand" },
+          { name: "x_year", type: { code: 1, name: "Integer" }, description: "" },
         ],
       },
-      { name: "y_boat", fields: [{ name: "x_length", type: "Int", description: "" }] },
+      {
+        name: "y_boat",
+        fields: [{ name: "x_length", type: { code: 1, name: "Integer" }, description: "" }],
+      },
       { name: "y_empty", fields: [] },
     ]);
+  });
+});
+
+describe("toExtraFieldType", () => {
+  it("decodes the type code and names it", () => {
+    expect(toExtraFieldType("[I:4]")).toEqual({ code: 4, name: "DateTime" });
+    expect(toExtraFieldType("[I:99]")).toEqual({ code: 99, name: "Unknown (99)" });
+  });
+
+  it("keeps undecodable text as the name", () => {
+    expect(toExtraFieldType("String")).toEqual({ code: undefined, name: "String" });
+    expect(toExtraFieldType("")).toEqual({ code: undefined, name: "Unknown" });
   });
 });
 

@@ -111,8 +111,14 @@ describe("filterScriptTree", () => {
 
 describe("filterExtraTables", () => {
   const tables: ExtraTable[] = [
-    { name: "y_car", fields: [{ name: "x_brand", type: "String", description: "" }] },
-    { name: "y_boat", fields: [{ name: "x_length", type: "Int", description: "" }] },
+    {
+      name: "y_car",
+      fields: [{ name: "x_brand", type: { code: 10, name: "Text (short)" }, description: "" }],
+    },
+    {
+      name: "y_boat",
+      fields: [{ name: "x_length", type: { code: 1, name: "Integer" }, description: "" }],
+    },
   ];
 
   it("matches on table name or field name, case-insensitive", () => {

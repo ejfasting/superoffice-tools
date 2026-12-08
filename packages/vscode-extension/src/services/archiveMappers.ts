@@ -1,5 +1,7 @@
 import type { ArchiveListItem } from "@superoffice/webapi";
-import type { ExtraField, ExtraTable, ScriptInfo } from "../shared/explorerData";
+import { parseEncodedInt } from "../shared/encodedValue";
+import type { ExtraField, ExtraFieldType, ExtraTable, ScriptInfo } from "../shared/explorerData";
+import { extraFieldTypeName } from "../shared/extraFieldTypes";
 
 const EXTRA_TABLE_NAME = "extra_tables.table_name";
 const EXTRA_FIELD_NAME = "extra_tables.(extra_fields->extra_table).field_name";
@@ -73,9 +75,19 @@ export function groupExtraTables(items: readonly ArchiveListItem[]): ExtraTable[
     }
     fields.push({
       name: fieldName,
-      type: columnValue(item, EXTRA_FIELD_TYPE),
+      type: toExtraFieldType(columnValue(item, EXTRA_FIELD_TYPE)),
       description: columnValue(item, EXTRA_FIELD_DESCRIPTION),
     });
   }
   return [...tables].map(([name, fields]) => ({ name, fields }));
+}
+
+/**
+ * Decodes the `extra_fields.type` column, which the archive returns encoded (for example `[I:4]`).
+ * @param raw - The column's display value.
+ * @returns The type code and its display name.
+ */
+export function toExtraFieldType(raw: string): ExtraFieldType {
+  const code = parseEncodedInt(raw);
+  return { code, name: code === undefined && raw !== "" ? raw : extraFieldTypeName(code) };
 }

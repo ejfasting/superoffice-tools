@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ReactElement } from "react";
+import { localizeEncoded } from "../../shared/encodedValue";
 import type { ExtraTable, ScriptInfo } from "../../shared/explorerData";
 import type {
   DetailsContent,
@@ -92,7 +93,9 @@ function ScriptDetails({ script }: { readonly script: ScriptInfo }): ReactElemen
             {Object.entries(script.columns).map(([column, value]) => (
               <tr key={column}>
                 <td className="mono">{column}</td>
-                <td className="mono">{value}</td>
+                <td className="mono" title={value}>
+                  {localizeEncoded(value, navigator.language)}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -138,7 +141,13 @@ function ExtraTableDetails({ table }: { readonly table: ExtraTable }): ReactElem
               {table.fields.map((field) => (
                 <tr key={field.name}>
                   <td className="mono">{field.name}</td>
-                  <td>{field.type}</td>
+                  <td
+                    title={
+                      field.type.code === undefined ? undefined : `Type code ${field.type.code}`
+                    }
+                  >
+                    {field.type.name}
+                  </td>
                   <td>{field.description}</td>
                 </tr>
               ))}
