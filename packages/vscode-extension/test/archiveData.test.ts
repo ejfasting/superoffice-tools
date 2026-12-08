@@ -74,6 +74,10 @@ describe("toExtraFieldType", () => {
     expect(toExtraFieldType("[I:99]")).toEqual({ code: 99, name: "Unknown (99)" });
   });
 
+  it("accepts a plain integer code", () => {
+    expect(toExtraFieldType("4")).toEqual({ code: 4, name: "DateTime" });
+  });
+
   it("keeps undecodable text as the name", () => {
     expect(toExtraFieldType("String")).toEqual({ code: undefined, name: "String" });
     expect(toExtraFieldType("")).toEqual({ code: undefined, name: "Unknown" });

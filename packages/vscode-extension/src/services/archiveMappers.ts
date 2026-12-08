@@ -84,10 +84,11 @@ export function groupExtraTables(items: readonly ArchiveListItem[]): ExtraTable[
 
 /**
  * Decodes the `extra_fields.type` column, which the archive returns encoded (for example `[I:4]`).
+ * A plain integer such as `4` is accepted too.
  * @param raw - The column's display value.
  * @returns The type code and its display name.
  */
 export function toExtraFieldType(raw: string): ExtraFieldType {
-  const code = parseEncodedInt(raw);
+  const code = parseEncodedInt(raw) ?? (/^\d+$/.test(raw) ? Number(raw) : undefined);
   return { code, name: code === undefined && raw !== "" ? raw : extraFieldTypeName(code) };
 }

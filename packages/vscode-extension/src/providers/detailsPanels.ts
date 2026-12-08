@@ -62,9 +62,17 @@ export class DetailsPanels implements Disposable {
     this.panels.set(key, open);
   }
 
-  public dispose(): void {
-    this.panels.forEach((open) => open.panel.dispose());
+  /**
+   * Closes every details tab, for example when the user signs out or switches tenant,
+   * so no tab shows data from, or acts on, a session that is no longer current.
+   */
+  public closeAll(): void {
+    [...this.panels.values()].forEach((open) => open.panel.dispose());
     this.panels.clear();
+  }
+
+  public dispose(): void {
+    this.closeAll();
   }
 
   private async handleMessage(open: OpenPanel, message: DetailsToExtensionMessage): Promise<void> {

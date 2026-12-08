@@ -68,7 +68,12 @@ function FolderRow({
     path: folder.path,
     preventDefaultContextMenuItems: true,
   };
-  const toggle = (): void => tree.onToggleFolder(folder.path);
+  const toggle = (): void => {
+    // While every folder is forced open, toggling would only change hidden state.
+    if (!tree.expandAll) {
+      tree.onToggleFolder(folder.path);
+    }
+  };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (event.key === "ArrowRight" && !isOpen) {
       toggle();

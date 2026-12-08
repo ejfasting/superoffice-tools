@@ -151,6 +151,10 @@
     "menus": {
       "commandPalette": [
         {
+          "command": "ejfasting.explorer.refresh",
+          "when": "superoffice.isAuthenticated"
+        },
+        {
           "command": "ejfasting.script.viewDetails",
           "when": "false"
         },

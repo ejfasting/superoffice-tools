@@ -45,8 +45,8 @@ export function DetailsApp(): ReactElement {
 function ScriptDetails({ script }: { readonly script: ScriptInfo }): ReactElement {
   const summary: readonly [string, string][] = [
     ["Primary key", String(script.primaryKey)],
-    ["Include ID", script.includeId],
-    ["Script ID", script.ejscriptId],
+    ["Include ID", localizeEncoded(script.includeId, navigator.language)],
+    ["Script ID", localizeEncoded(script.ejscriptId, navigator.language)],
     ["Folder", script.path || "(root)"],
   ];
 

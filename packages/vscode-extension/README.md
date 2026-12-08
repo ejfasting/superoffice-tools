@@ -34,7 +34,7 @@ When you are not authenticated, the an empty View shows a welcome message and a 
 You can run these from the Command Palette:
 
 - Authenticate with SuperOffice (ejfasting.authenticate)
-- SuperOffice: Refresh (ejfasting.explorer.refresh)
+- SuperOffice: Refresh (ejfasting.explorer.refresh), when signed in
 
 These run from the Explorer and its context menus, so they are hidden from the Command Palette:
 

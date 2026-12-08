@@ -48,10 +48,12 @@ export async function activate(context: ExtensionContext) {
   /**
    * Called whenever the authentication session changes. Sets up a new WebApi instance for the
    * current session, then reloads the explorer data, or clears it when signed out.
+   * Details tabs are closed, since they show data from the previous session.
    * Registered before any await, so a session restored during activation is not missed.
    */
   const onSessionChanged = (): void => {
     webApi = null; // Clear cached WebApi instance on session change
+    detailsPanels.closeAll();
     const currentSession = authProvider.getCurrentSession();
     if (!currentSession) {
       explorerStore.clear();
