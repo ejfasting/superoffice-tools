@@ -195,11 +195,21 @@ export class SuperOfficeAuthenticationProvider
   }
 
   /**
-   * Signs the user out because the server rejected the access token (HTTP 401).
+   * Identifies the current session, so a failed request can be tied to the session it used.
+   * @returns The current session's ID, or `undefined` when nobody is signed in.
+   */
+  public currentSessionId(): string | undefined {
+    return this.currentSession?.id;
+  }
+
+  /**
+   * Signs a session out because the server rejected its access token (HTTP 401). Does nothing if
+   * that session is no longer current, so a late 401 cannot sign out a newer session.
+   * @param sessionId - The session the rejected request was made with.
    * @returns Resolves once the user is signed out.
    */
-  public async signOutRejectedSession(): Promise<void> {
-    if (this.currentSession) {
+  public async signOutRejectedSession(sessionId: string): Promise<void> {
+    if (this.currentSession?.id === sessionId) {
       await this.signOut(this.currentSession);
     }
   }

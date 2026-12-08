@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   isUnauthorizedError,
+  NotSignedInError,
   runWithSession,
   SessionExpiredError,
   SessionGuard,
@@ -9,16 +10,25 @@ import {
 /** Records what the HTTP layer asked of the authentication provider. */
 class FakeGuard implements SessionGuard {
   expired = false;
+  sessionId: string | undefined = "session-a";
   expiryChecks = 0;
-  rejectedSignOuts = 0;
+  readonly rejectedSessionIds: string[] = [];
+
+  get rejectedSignOuts(): number {
+    return this.rejectedSessionIds.length;
+  }
 
   async signOutIfExpired(): Promise<boolean> {
     this.expiryChecks++;
     return this.expired;
   }
 
-  async signOutRejectedSession(): Promise<void> {
-    this.rejectedSignOuts++;
+  currentSessionId(): string | undefined {
+    return this.sessionId;
+  }
+
+  async signOutRejectedSession(sessionId: string): Promise<void> {
+    this.rejectedSessionIds.push(sessionId);
   }
 }
 
@@ -70,6 +80,33 @@ describe("runWithSession", () => {
       }),
     ).rejects.toBeInstanceOf(SessionExpiredError);
     expect(called).toBe(false);
+  });
+
+  it("throws NotSignedInError without sending the request when nobody is signed in", async () => {
+    const guard = new FakeGuard();
+    guard.sessionId = undefined;
+    let called = false;
+    const result = runWithSession(guard, async () => {
+      called = true;
+    });
+    await expect(result).rejects.toBeInstanceOf(NotSignedInError);
+    await expect(result).rejects.not.toBeInstanceOf(SessionExpiredError);
+    expect(called).toBe(false);
+  });
+
+  it("treats SessionExpiredError as a NotSignedInError", () => {
+    expect(new SessionExpiredError()).toBeInstanceOf(NotSignedInError);
+  });
+
+  it("signs out the session the request started with, even if a newer one signed in meanwhile", async () => {
+    const guard = new FakeGuard();
+    await expect(
+      runWithSession(guard, async () => {
+        guard.sessionId = "session-b";
+        throw axiosError(401);
+      }),
+    ).rejects.toBeInstanceOf(SessionExpiredError);
+    expect(guard.rejectedSessionIds).toEqual(["session-a"]);
   });
 
   it("signs out and throws SessionExpiredError on a 401", async () => {

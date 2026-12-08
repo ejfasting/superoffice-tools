@@ -3,7 +3,7 @@ import { webApi } from "../extension";
 import type { ExtraTable, ScriptInfo } from "../shared/explorerData";
 import { groupExtraTables, toScriptInfos } from "./archiveMappers";
 import { fetchAllPages } from "./paging";
-import { runWithSession, SessionGuard } from "./sessionGuard";
+import { NotSignedInError, runWithSession, SessionGuard } from "./sessionGuard";
 
 const SCRIPT_PAGE_SIZE = 200;
 const EXTRA_TABLE_PAGE_SIZE = 500;
@@ -84,7 +84,7 @@ export class HttpService implements IHttpService {
 
 function requireWebApi(): WebApi {
   if (!webApi) {
-    throw new Error("Not signed in to SuperOffice.");
+    throw new NotSignedInError();
   }
   return webApi;
 }

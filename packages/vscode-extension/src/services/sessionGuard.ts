@@ -1,8 +1,22 @@
 /** Shown when a request fails because the SuperOffice session has ended. */
 export const SESSION_EXPIRED_MESSAGE = "Your SuperOffice session has expired. Sign in again.";
 
-/** Thrown in place of an HTTP 401 error, after the user has been signed out. */
-export class SessionExpiredError extends Error {
+/** Shown when a request is made while nobody is signed in. */
+export const NOT_SIGNED_IN_MESSAGE = "Not signed in to SuperOffice.";
+
+/**
+ * Thrown when a request needs a signed-in user and there is none, for example because the session
+ * was signed out while a batch of requests was running.
+ */
+export class NotSignedInError extends Error {
+  constructor(message: string = NOT_SIGNED_IN_MESSAGE) {
+    super(message);
+    this.name = "NotSignedInError";
+  }
+}
+
+/** Thrown in place of an HTTP 401 error or an expired session, after the user has been signed out. */
+export class SessionExpiredError extends NotSignedInError {
   constructor() {
     super(SESSION_EXPIRED_MESSAGE);
     this.name = "SessionExpiredError";
@@ -17,8 +31,17 @@ export interface SessionGuard {
    * nobody is signed in.
    */
   signOutIfExpired(): Promise<boolean>;
-  /** Signs the user out because the server rejected the access token. */
-  signOutRejectedSession(): Promise<void>;
+  /**
+   * Identifies the current session.
+   * @returns The current session's ID, or `undefined` when nobody is signed in.
+   */
+  currentSessionId(): string | undefined;
+  /**
+   * Signs a session out because the server rejected its access token. Does nothing if that
+   * session is no longer the current one, so a late 401 cannot sign out a newer session.
+   * @param sessionId - The session the rejected request was made with.
+   */
+  signOutRejectedSession(sessionId: string): Promise<void>;
 }
 
 /**
@@ -46,7 +69,8 @@ export function isUnauthorizedError(error: unknown): boolean {
 /**
  * Runs a SuperOffice request on behalf of a signed-in user. If the session has expired, or the
  * server answers 401, the user is signed out and a {@link SessionExpiredError} is thrown, so
- * callers can show one clear message instead of a raw HTTP error.
+ * callers can show one clear message instead of a raw HTTP error. If nobody is signed in, a
+ * {@link NotSignedInError} is thrown and the request is not sent.
  * @param guard - Checks expiry and signs the user out.
  * @param request - The request to run.
  * @returns The request's result.
@@ -58,13 +82,17 @@ export async function runWithSession<T>(
   if (await guard.signOutIfExpired()) {
     throw new SessionExpiredError();
   }
+  const sessionId = guard.currentSessionId();
+  if (sessionId === undefined) {
+    throw new NotSignedInError();
+  }
   try {
     return await request();
   } catch (error) {
     if (!isUnauthorizedError(error)) {
       throw error;
     }
-    await guard.signOutRejectedSession();
+    await guard.signOutRejectedSession(sessionId);
     throw new SessionExpiredError();
   }
 }

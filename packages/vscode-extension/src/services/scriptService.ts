@@ -2,7 +2,7 @@ import { Uri, window, workspace } from "vscode";
 import { IFileSystemService } from "./fileSystemService";
 import { IHttpService } from "./httpService";
 import { IScmService } from "./scmService";
-import { SessionExpiredError } from "./sessionGuard";
+import { NotSignedInError } from "./sessionGuard";
 import type { ScriptInfo } from "../shared/explorerData";
 
 /** Outcome of downloading several scripts. */
@@ -52,8 +52,8 @@ export class ScriptService implements IScriptService {
         await this.saveScript(script);
         downloadedCount++;
       } catch (error) {
-        if (error instanceof SessionExpiredError) {
-          // The user is signed out, so the remaining downloads would fail the same way.
+        if (error instanceof NotSignedInError) {
+          // The user is signed out (possibly mid-batch), so the remaining downloads would fail too.
           errors.push(error.message);
           break;
         }
