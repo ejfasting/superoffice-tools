@@ -34,14 +34,7 @@ let client: LanguageClient;
 export async function activate(context: ExtensionContext): Promise<void> {
   packagePublisher = getPackagePublisher(context);
 
-  const { fileSystemService, authenticationService, httpService, scriptService, scmService } =
-    await setupServices(context);
-
-  const authProvider = registerAuthenticationProvider(
-    context,
-    fileSystemService,
-    authenticationService,
-  );
+  const { authProvider, httpService, scriptService, scmService } = await setupServices(context);
 
   const explorerStore = new ExplorerStore(httpService);
   const detailsPanels = new DetailsPanels(context.extensionUri);
@@ -103,12 +96,16 @@ async function setupServices(context: ExtensionContext) {
   const fileSystemHandler = new FileSystemHandler();
   const fileSystemService = new FileSystemService(fileSystemHandler);
   const authenticationService = new AuthenticationService();
-  const httpService = new HttpService();
+  const authProvider = registerAuthenticationProvider(
+    context,
+    fileSystemService,
+    authenticationService,
+  );
+  const httpService = new HttpService(authProvider);
   const scmService = await registerSourceControl(context, fileSystemHandler);
   const scriptService = new ScriptService(httpService, fileSystemService, scmService);
   return {
-    fileSystemService,
-    authenticationService,
+    authProvider,
     httpService,
     scriptService,
     scmService,

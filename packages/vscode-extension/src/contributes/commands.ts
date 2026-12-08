@@ -12,6 +12,7 @@ import { SuperOfficeAuthenticationSession } from "../providers/authenticationPro
 import { DetailsPanels } from "../providers/detailsPanels";
 import { ExplorerStore } from "../services/explorerStore";
 import { ScriptService } from "../services/scriptService";
+import { SessionExpiredError } from "../services/sessionGuard";
 import { IScmService } from "../services/scmService";
 import type { ScriptInfo } from "../shared/explorerData";
 import { scriptsInFolder } from "../shared/scriptTree";
@@ -81,6 +82,9 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
           () => scriptService.downloadScript(script),
         );
       } catch (error) {
+        if (error instanceof SessionExpiredError) {
+          return; // Signing out already told the user to sign in again.
+        }
         window.showErrorMessage(`Failed to download ${script.name}: ${errorMessage(error)}`);
       }
     }),

@@ -14,9 +14,20 @@ import { v4 as uuid } from "uuid";
 import { Token } from "../services/authenticationService.types";
 import { SuperOfficeAuthenticationSession, UserClaims } from "./authenticationProvider.types";
 import { SuoFile } from "../services/fileSystemService.types";
+import { SessionGuard } from "../services/sessionGuard";
+import { computeExpiresAt, expiryTimerDelay, isExpired } from "./sessionExpiry";
 
-export class SuperOfficeAuthenticationProvider implements AuthenticationProvider, Disposable {
+/** Shown when the user is signed out because the access token expired or was rejected. */
+const SESSION_ENDED_MESSAGE = "Your SuperOffice session has expired. Sign in again to continue.";
+
+export class SuperOfficeAuthenticationProvider
+  implements AuthenticationProvider, SessionGuard, Disposable
+{
   private currentSession: SuperOfficeAuthenticationSession | undefined;
+  /** Signs the current session out when its access token expires. */
+  private expiryTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The sign-out in progress after an expired or rejected token, shared by concurrent callers. */
+  private pendingSignOut: Promise<void> | undefined;
   private _disposable: Disposable;
   private _onDidChangeSessions =
     new EventEmitter<AuthenticationProviderAuthenticationSessionsChangeEvent>();
@@ -49,12 +60,7 @@ export class SuperOfficeAuthenticationProvider implements AuthenticationProvider
    * @returns true if the session is expired, false otherwise
    */
   private isSessionExpired(session: SuperOfficeAuthenticationSession): boolean {
-    const expiresAt = session.expiresAt;
-    if (typeof expiresAt !== "number") {
-      // Treat sessions without a valid expiresAt as expired/invalid
-      return true;
-    }
-    return expiresAt < Date.now();
+    return isExpired(session.expiresAt, Date.now());
   }
 
   /**
@@ -95,8 +101,12 @@ export class SuperOfficeAuthenticationProvider implements AuthenticationProvider
    */
   public async getSessions(_scopes?: string[]): Promise<SuperOfficeAuthenticationSession[]> {
     try {
-      if (this.currentSession && !this.isSessionExpired(this.currentSession)) {
-        return [this.currentSession];
+      if (this.currentSession) {
+        if (!this.isSessionExpired(this.currentSession)) {
+          return [this.currentSession];
+        }
+        await this.removeSession(this.currentSession.id);
+        return [];
       }
 
       const suoFile = await this.retrieveSuoFile();
@@ -160,10 +170,82 @@ export class SuperOfficeAuthenticationProvider implements AuthenticationProvider
 
     await this.updateStoredSessions(updatedSessions);
 
+    // Notify about the current session even if it was no longer stored, so listeners still clear
+    // the explorer and close tabs.
+    const current = this.currentSession?.id === sessionId ? this.currentSession : undefined;
     // Clear the session before notifying, so listeners see that the user is signed out.
     this.currentSession = undefined;
-    this.fireSessionChangeEvent(removedSession);
+    this.clearExpiryTimer();
+    this.fireSessionChangeEvent(removedSession ?? current);
     await this.updateContextKey(false);
+  }
+
+  /**
+   * Signs the user out if the current session has expired.
+   * @returns `true` when an expired session was signed out; `false` when the session is valid or
+   * nobody is signed in.
+   */
+  public async signOutIfExpired(): Promise<boolean> {
+    const session = this.currentSession;
+    if (!session || !this.isSessionExpired(session)) {
+      return false;
+    }
+    await this.signOut(session);
+    return true;
+  }
+
+  /**
+   * Signs the user out because the server rejected the access token (HTTP 401).
+   * @returns Resolves once the user is signed out.
+   */
+  public async signOutRejectedSession(): Promise<void> {
+    if (this.currentSession) {
+      await this.signOut(this.currentSession);
+    }
+  }
+
+  private signOut(session: SuperOfficeAuthenticationSession): Promise<void> {
+    // Several requests can fail at once; they share one sign-out, and the message shows once.
+    if (this.pendingSignOut) {
+      return this.pendingSignOut;
+    }
+    if (this.currentSession !== session) {
+      return Promise.resolve();
+    }
+    this.pendingSignOut = this.removeSession(session.id)
+      .then(() => {
+        void window.showInformationMessage(SESSION_ENDED_MESSAGE);
+      })
+      .finally(() => {
+        this.pendingSignOut = undefined;
+      });
+    return this.pendingSignOut;
+  }
+
+  private scheduleExpiry(session: SuperOfficeAuthenticationSession): void {
+    this.clearExpiryTimer();
+    if (typeof session.expiresAt !== "number") {
+      return;
+    }
+    this.expiryTimer = setTimeout(
+      () => {
+        this.expiryTimer = undefined;
+        void this.signOutIfExpired().then((signedOut) => {
+          // The timer may fire slightly early; check again later if the session is still valid.
+          if (!signedOut && this.currentSession === session) {
+            this.scheduleExpiry(session);
+          }
+        });
+      },
+      expiryTimerDelay(session.expiresAt, Date.now()),
+    );
+  }
+
+  private clearExpiryTimer(): void {
+    if (this.expiryTimer !== undefined) {
+      clearTimeout(this.expiryTimer);
+      this.expiryTimer = undefined;
+    }
   }
 
   private async getAllSessions(): Promise<SuperOfficeAuthenticationSession[]> {
@@ -195,6 +277,7 @@ export class SuperOfficeAuthenticationProvider implements AuthenticationProvider
    */
   public async setSession(session: SuperOfficeAuthenticationSession): Promise<void> {
     this.currentSession = session;
+    this.scheduleExpiry(session);
     this._onDidChangeSessions.fire({ added: [session], removed: [], changed: [] });
     await this.updateContextKey(true);
   }
@@ -240,7 +323,7 @@ export class SuperOfficeAuthenticationProvider implements AuthenticationProvider
       accessToken: tokenInformation.access_token!,
       refreshToken: tokenInformation.refresh_token,
       webApiUri: claims["http://schemes.superoffice.net/identity/webapi_url"],
-      expiresAt: Date.now() + 3600 * 1000,
+      expiresAt: computeExpiresAt(Date.now(), tokenInformation.expires_in),
       claims: claims,
       account: {
         label: claims["http://schemes.superoffice.net/identity/ctx"],
@@ -258,6 +341,7 @@ export class SuperOfficeAuthenticationProvider implements AuthenticationProvider
    * Dispose the registered services
    */
   public async dispose() {
+    this.clearExpiryTimer();
     this._disposable.dispose();
   }
 }

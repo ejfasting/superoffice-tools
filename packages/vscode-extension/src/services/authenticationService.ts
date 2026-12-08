@@ -169,6 +169,16 @@ export class AuthenticationService implements IAuthenticationService, Disposable
         },
       );
 
+      if (!response.ok) {
+        const details = await response.text().catch(() => "");
+        reject(
+          new Error(
+            `Sign-in failed: the token endpoint returned HTTP ${response.status}${details ? `: ${details}` : ""}`,
+          ),
+        );
+        return;
+      }
+
       const tokenInformation = (await response.json()) as Token;
 
       resolve(tokenInformation);
