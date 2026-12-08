@@ -29,5 +29,27 @@ export default defineConfig({
       },
       outDir: "dist/language",
     },
+    {
+      // React app for the explorer sidebar and details panels. One bundle (webview.js + webview.css)
+      // serves every webview; the page's `data-view` attribute picks the view.
+      entry: { webview: "src/webview/main.tsx" },
+      dts: false,
+      format: ["iife"],
+      platform: "browser",
+      tsconfig: "src/webview/tsconfig.json",
+      // Production React build; it also replaces `process.env.NODE_ENV`, which does not exist in a webview.
+      env: { NODE_ENV: "production" },
+      outputOptions: { entryFileNames: "[name].js" },
+      css: { fileName: "webview.css" },
+      deps: {
+        alwaysBundle: [/./],
+        onlyBundle: false,
+      },
+      copy: [
+        { from: "node_modules/@vscode/codicons/dist/codicon.css", to: "dist/webview" },
+        { from: "node_modules/@vscode/codicons/dist/codicon.ttf", to: "dist/webview" },
+      ],
+      outDir: "dist/webview",
+    },
   ],
 });

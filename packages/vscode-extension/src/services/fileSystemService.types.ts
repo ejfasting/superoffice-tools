@@ -1,3 +1,3 @@
-export type SuoFile = {
+export interface SuoFile {
   contextIdentifier: string;
-};
+}

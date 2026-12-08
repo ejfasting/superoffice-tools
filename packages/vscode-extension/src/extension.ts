@@ -19,12 +19,19 @@ import {
 } from "vscode-languageclient/node";
 import * as path from "node:path";
 import { DslLibraryFileSystemProvider } from "./providers/dslLibraryFileSystemProvider";
+import { ExplorerStore } from "./services/explorerStore";
+import { DetailsPanels } from "./providers/detailsPanels";
 
 export let packagePublisher: string = "";
 export let webApi: WebApi | null = null;
 let client: LanguageClient;
 
-export async function activate(context: ExtensionContext) {
+/**
+ * Activates the extension: sets up services, commands, views and the language client.
+ * @param context - The extension context; registrations are disposed with it.
+ * @returns Resolves once the language client has started.
+ */
+export async function activate(context: ExtensionContext): Promise<void> {
   packagePublisher = getPackagePublisher(context);
 
   const { fileSystemService, authenticationService, httpService, scriptService, scmService } =
@@ -36,35 +43,43 @@ export async function activate(context: ExtensionContext) {
     authenticationService,
   );
 
-  await registerCommands(scriptService, scmService);
-  const { scriptTreeDataProvider, extraTablesTreeDataProvider } = registerViews(
-    context,
-    authProvider,
-    httpService,
-  );
+  const explorerStore = new ExplorerStore(httpService);
+  const detailsPanels = new DetailsPanels(context.extensionUri);
+  context.subscriptions.push(explorerStore, detailsPanels);
 
-  DslLibraryFileSystemProvider.register(context);
-  client = await startLanguageClient(context);
+  registerCommands(context, { scriptService, scmService, explorerStore, detailsPanels });
+  registerViews(context, explorerStore);
 
   /**
-   * This is called whenever the authentication session changes. It clears the cached WebApi instance and sets up a new one with the current session. It also refreshes the script and extra tables tree data providers to reflect any changes.
+   * Called whenever the authentication session changes. Sets up a new WebApi instance for the
+   * current session, then reloads the explorer data, or clears it when signed out.
+   * Details tabs are closed, since they show data from the previous session.
+   * Registered before any await, so a session restored during activation is not missed.
    */
-  authProvider.onDidChangeSessions(() => {
-    scriptTreeDataProvider.refresh();
-    extraTablesTreeDataProvider.refresh();
-
+  const onSessionChanged = (): void => {
     webApi = null; // Clear cached WebApi instance on session change
+    detailsPanels.closeAll();
     const currentSession = authProvider.getCurrentSession();
     if (!currentSession) {
+      explorerStore.clear();
       return;
     }
     webApi = setupWebApi(currentSession);
-  });
+    void explorerStore.load();
+  };
+  context.subscriptions.push(authProvider.onDidChangeSessions(onSessionChanged));
+  if (authProvider.getCurrentSession()) {
+    onSessionChanged();
+  }
+
+  DslLibraryFileSystemProvider.register(context);
+  client = await startLanguageClient(context);
 }
 
 /**
  * This function is called when the extension is deactivated.
  * It stops the language client if it exists, allowing for graceful shutdown of the language server and cleanup of resources.
+ * @returns Resolves once the language client has stopped, or `undefined` when it was never started.
  */
 export function deactivate(): Thenable<void> | undefined {
   if (client) {

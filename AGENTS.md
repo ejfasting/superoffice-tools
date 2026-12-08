@@ -48,7 +48,7 @@ Setup, scripts, repository layout and CI are documented in [README.md](README.md
 ## Code conventions
 
 - TypeScript in strict mode. Do not use `any`. Give exported functions explicit return types.
-- Use `interface` for data shapes. Prefer `const` and `readonly`.
+- Use `interface` for object shapes. Use `type` for what an interface cannot express: unions (including a one-member union that is meant to grow, such as a set of messages), intersections, literal types and types derived from other types. Prefer `const` and `readonly`.
 - Keep modules small with one responsibility. Return early instead of nesting conditionals. Keep side effects out of utility functions.
 - Exported functions need JSDoc comments with a description, `@param` for each parameter and `@returns`.
 - Before referencing a dependency, check that it is declared in the package's `package.json`. Versions live in the catalog in `pnpm-workspace.yaml`.

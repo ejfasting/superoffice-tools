@@ -1,0 +1,67 @@
+/**
+ * Plain data shapes shared by the extension host and the webviews.
+ * Nothing in this folder may import `vscode` or browser globals.
+ */
+
+/** A CRMScript as listed by the archive. */
+export interface ScriptInfo {
+  readonly primaryKey: number;
+  readonly name: string;
+  /** Folder path of the script, for example `Customer/Hooks`. */
+  readonly path: string;
+  readonly includeId: string;
+  readonly ejscriptId: string;
+  /** Every archive column with its display value, for the details view. */
+  readonly columns: Readonly<Record<string, string>>;
+}
+
+/** A folder in the script tree. */
+export interface ScriptFolderEntry {
+  readonly kind: "folder";
+  readonly name: string;
+  /** Full folder path, for example `Customer/Hooks`. */
+  readonly path: string;
+  readonly children: readonly ScriptTreeEntry[];
+}
+
+/** A script in the script tree. */
+export interface ScriptLeafEntry {
+  readonly kind: "script";
+  readonly script: ScriptInfo;
+}
+
+export type ScriptTreeEntry = ScriptFolderEntry | ScriptLeafEntry;
+
+/** The type of an extra field. */
+export interface ExtraFieldType {
+  /** The `extra_fields.type` code, or `undefined` when it could not be decoded. */
+  readonly code: number | undefined;
+  /** Display name, for example `DateTime`. */
+  readonly name: string;
+}
+
+/** A field of an extra table. */
+export interface ExtraField {
+  readonly name: string;
+  readonly type: ExtraFieldType;
+  readonly description: string;
+}
+
+/** An extra table with its fields. */
+export interface ExtraTable {
+  readonly name: string;
+  readonly fields: readonly ExtraField[];
+}
+
+/** State of data that is fetched from SuperOffice. */
+export type LoadState<T> =
+  | { readonly status: "idle" }
+  | { readonly status: "loading" }
+  | { readonly status: "loaded"; readonly data: T }
+  | { readonly status: "error"; readonly message: string };
+
+/** Everything the explorer sidebar renders. */
+export interface ExplorerState {
+  readonly scripts: LoadState<readonly ScriptTreeEntry[]>;
+  readonly extraTables: LoadState<readonly ExtraTable[]>;
+}
