@@ -26,7 +26,12 @@ export let packagePublisher: string = "";
 export let webApi: WebApi | null = null;
 let client: LanguageClient;
 
-export async function activate(context: ExtensionContext) {
+/**
+ * Activates the extension: sets up services, commands, views and the language client.
+ * @param context - The extension context; registrations are disposed with it.
+ * @returns Resolves once the language client has started.
+ */
+export async function activate(context: ExtensionContext): Promise<void> {
   packagePublisher = getPackagePublisher(context);
 
   const { fileSystemService, authenticationService, httpService, scriptService, scmService } =
@@ -74,6 +79,7 @@ export async function activate(context: ExtensionContext) {
 /**
  * This function is called when the extension is deactivated.
  * It stops the language client if it exists, allowing for graceful shutdown of the language server and cleanup of resources.
+ * @returns Resolves once the language client has stopped, or `undefined` when it was never started.
  */
 export function deactivate(): Thenable<void> | undefined {
   if (client) {

@@ -42,6 +42,7 @@ export interface CommandDependencies {
  * `webview/context` menu entries.
  * @param context - The extension context; registrations are disposed with it.
  * @param deps - The services the commands use.
+ * @returns Nothing; the registrations are added to `context.subscriptions`.
  */
 export function registerCommands(context: ExtensionContext, deps: CommandDependencies): void {
   const { scriptService, scmService, explorerStore, detailsPanels } = deps;
@@ -61,14 +62,17 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
 
     register(Commands.ViewScriptDetails, (arg) => {
       const script = findScript(explorerStore, arg);
-      if (script) {
-        detailsPanels.show({ kind: "script", script });
+      if (!script) {
+        showScriptNotFound();
+        return;
       }
+      detailsPanels.show({ kind: "script", script });
     }),
 
     register(Commands.DownloadScript, async (arg) => {
       const script = findScript(explorerStore, arg);
       if (!script) {
+        showScriptNotFound();
         return;
       }
       try {
@@ -139,11 +143,11 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
 
 function findScript(store: ExplorerStore, arg: unknown): ScriptInfo | undefined {
   const primaryKey = numberProperty(arg, "primaryKey");
-  const script = primaryKey === undefined ? undefined : store.findScript(primaryKey);
-  if (!script) {
-    window.showErrorMessage("Script not found. Try refreshing the explorer.");
-  }
-  return script;
+  return primaryKey === undefined ? undefined : store.findScript(primaryKey);
+}
+
+function showScriptNotFound(): void {
+  window.showErrorMessage("Script not found. Try refreshing the explorer.");
 }
 
 function numberProperty(arg: unknown, key: string): number | undefined {

@@ -1,17 +1,24 @@
-import { Disposable, Event, EventEmitter } from "vscode";
 import type { ExplorerState, ExtraTable, ScriptInfo } from "../shared/explorerData";
 import { buildScriptTree } from "../shared/scriptTree";
-import { IHttpService } from "./httpService";
+import type { IHttpService } from "./httpService";
+
+/** Something that can be disposed. Matches `vscode.Disposable`, without depending on `vscode`. */
+export interface DisposableLike {
+  dispose(): void;
+}
+
+/** Listener for {@link ExplorerStore.onDidChange}. */
+export type ExplorerStateListener = (state: ExplorerState) => void;
 
 const IDLE: ExplorerState = { scripts: { status: "idle" }, extraTables: { status: "idle" } };
 
 /**
  * Holds the scripts and extra tables fetched from SuperOffice, and tells listeners when they change.
  * The explorer webview renders this state; commands look scripts up here by primary key.
+ * It does not import `vscode`, so it can be unit tested.
  */
-export class ExplorerStore implements Disposable {
-  private readonly onDidChangeEmitter = new EventEmitter<ExplorerState>();
-  readonly onDidChange: Event<ExplorerState> = this.onDidChangeEmitter.event;
+export class ExplorerStore implements DisposableLike {
+  private readonly listeners = new Set<ExplorerStateListener>();
 
   private currentState: ExplorerState = IDLE;
   private scripts: readonly ScriptInfo[] = [];
@@ -23,6 +30,16 @@ export class ExplorerStore implements Disposable {
 
   get state(): ExplorerState {
     return this.currentState;
+  }
+
+  /**
+   * Subscribes to state changes.
+   * @param listener - Called with the new state after every change.
+   * @returns A disposable that unsubscribes the listener.
+   */
+  public onDidChange(listener: ExplorerStateListener): DisposableLike {
+    this.listeners.add(listener);
+    return { dispose: () => this.listeners.delete(listener) };
   }
 
   /**
@@ -108,12 +125,12 @@ export class ExplorerStore implements Disposable {
   }
 
   public dispose(): void {
-    this.onDidChangeEmitter.dispose();
+    this.listeners.clear();
   }
 
   private setState(state: ExplorerState): void {
     this.currentState = state;
-    this.onDidChangeEmitter.fire(state);
+    this.listeners.forEach((listener) => listener(state));
   }
 }
 

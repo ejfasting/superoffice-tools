@@ -33,11 +33,11 @@ const CrmscriptSharedModule: Module<
 /**
  * Declaration of custom services - add your own service classes here.
  */
-export type CrmscriptAddedServices = {
+export interface CrmscriptAddedServices {
   validation: {
     CrmscriptValidator: CrmscriptValidator;
   };
-};
+}
 
 /**
  * Union of Langium default services and your custom services - use this as constructor parameter
