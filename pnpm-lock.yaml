@@ -201,6 +201,9 @@ catalogs:
     '@types/vscode':
       specifier: 1.107.0
       version: 1.107.0
+    '@types/vscode-webview':
+      specifier: 1.57.5
+      version: 1.57.5
     '@typescript/native-preview':
       specifier: 7.0.0-dev.20260707.2
       version: 7.0.0-dev.20260707.2
@@ -319,6 +322,9 @@ importers:
       '@types/vscode':
         specifier: 'catalog:'
         version: 1.107.0
+      '@types/vscode-webview':
+        specifier: 'catalog:'
+        version: 1.57.5
 
 packages:
 
@@ -710,6 +716,9 @@ packages:
 
   '@types/react@19.3.3':
     resolution: {integrity: sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog==}
+
+  '@types/vscode-webview@1.57.5':
+    resolution: {integrity: sha512-iBAUYNYkz+uk1kdsq05fEcoh8gJmwT3lqqFPN7MGyjQ3HVloViMdo7ZJ8DFIP8WOK74PjOEilosqAyxV2iUFUw==}
 
   '@types/vscode@1.107.0':
     resolution: {integrity: sha512-XS8YE1jlyTIowP64+HoN30OlC1H9xqSlq1eoLZUgFEC8oUTO6euYZxti1xRiLSfZocs4qytTzR6xCBYtioQTCg==}
@@ -1767,6 +1776,8 @@ snapshots:
   '@types/react@19.3.3':
     dependencies:
       csstype: 3.2.4
+
+  '@types/vscode-webview@1.57.5': {}
 
   '@types/vscode@1.107.0': {}
 

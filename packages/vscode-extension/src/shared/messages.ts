@@ -46,17 +46,3 @@ export type ExplorerItemContext =
       readonly path: string;
       readonly preventDefaultContextMenuItems: true;
     };
-
-/**
- * Checks that a value received from a webview is an object with a string `type`.
- * The webview is our own code, so this guards against malformed data rather than attacks.
- * @param value - The received message.
- * @returns Whether the value has the shape of a message.
- */
-export function isMessage(value: unknown): value is { readonly type: string } {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    typeof (value as { type?: unknown }).type === "string"
-  );
-}

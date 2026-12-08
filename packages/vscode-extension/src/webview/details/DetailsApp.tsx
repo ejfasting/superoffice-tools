@@ -8,10 +8,10 @@ import type {
 } from "../../shared/messages";
 import { Codicon } from "../components/Codicon";
 import { useExtensionMessages } from "../useExtensionMessages";
-import { postToExtension } from "../vscodeApi";
+import { vscode } from "../vscodeApi";
 
 function send(message: DetailsToExtensionMessage): void {
-  postToExtension(message);
+  vscode.postMessage(message);
 }
 
 /**

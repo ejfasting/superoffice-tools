@@ -10,11 +10,7 @@ import {
 import { Commands } from "../contributes/commands";
 import { ExplorerStore } from "../services/explorerStore";
 import type { ExplorerState } from "../shared/explorerData";
-import {
-  ExplorerToExtensionMessage,
-  ExtensionToExplorerMessage,
-  isMessage,
-} from "../shared/messages";
+import { ExplorerToExtensionMessage, ExtensionToExplorerMessage } from "../shared/messages";
 import { renderWebviewHtml, webviewOptions } from "./webviewAssets";
 
 /**
@@ -46,8 +42,8 @@ export class ExplorerViewProvider implements WebviewViewProvider, Disposable {
       "SuperOffice Explorer",
     );
 
-    const messageListener = webviewView.webview.onDidReceiveMessage((message: unknown) =>
-      this.handleMessage(message),
+    const messageListener = webviewView.webview.onDidReceiveMessage(
+      (message: ExplorerToExtensionMessage) => this.handleMessage(message),
     );
     webviewView.onDidDispose(() => {
       messageListener.dispose();
@@ -59,12 +55,8 @@ export class ExplorerViewProvider implements WebviewViewProvider, Disposable {
     this.disposables.forEach((disposable) => disposable.dispose());
   }
 
-  private async handleMessage(message: unknown): Promise<void> {
-    if (!isMessage(message)) {
-      return;
-    }
-    const typed = message as ExplorerToExtensionMessage;
-    switch (typed.type) {
+  private async handleMessage(message: ExplorerToExtensionMessage): Promise<void> {
+    switch (message.type) {
       case "ready":
         this.postState(this.store.state);
         return;
@@ -73,17 +65,17 @@ export class ExplorerViewProvider implements WebviewViewProvider, Disposable {
         return;
       case "openScript":
         await commands.executeCommand(Commands.ViewScriptDetails, {
-          primaryKey: typed.primaryKey,
+          primaryKey: message.primaryKey,
         });
         return;
       case "downloadScript":
-        await commands.executeCommand(Commands.DownloadScript, { primaryKey: typed.primaryKey });
+        await commands.executeCommand(Commands.DownloadScript, { primaryKey: message.primaryKey });
         return;
       case "downloadFolder":
-        await commands.executeCommand(Commands.DownloadScriptFolder, { path: typed.path });
+        await commands.executeCommand(Commands.DownloadScriptFolder, { path: message.path });
         return;
       case "openExtraTable":
-        await commands.executeCommand(Commands.ViewExtraTable, { name: typed.name });
+        await commands.executeCommand(Commands.ViewExtraTable, { name: message.name });
         return;
     }
   }

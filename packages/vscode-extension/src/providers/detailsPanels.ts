@@ -4,7 +4,6 @@ import {
   DetailsContent,
   DetailsToExtensionMessage,
   ExtensionToDetailsMessage,
-  isMessage,
 } from "../shared/messages";
 import { renderWebviewHtml, webviewOptions } from "./webviewAssets";
 
@@ -45,11 +44,16 @@ export class DetailsPanels implements Disposable {
       enableFindWidget: true,
     });
     panel.iconPath = Uri.joinPath(this.extensionUri, "resources", "logo.svg");
-    panel.webview.html = renderWebviewHtml(panel.webview, this.extensionUri, "details", title);
+    panel.webview.html = renderWebviewHtml(
+      panel.webview,
+      this.extensionUri,
+      "details",
+      "SuperOffice Details",
+    );
 
     const open: OpenPanel = { panel, content };
-    const messageListener = panel.webview.onDidReceiveMessage((message: unknown) =>
-      this.handleMessage(open, message),
+    const messageListener = panel.webview.onDidReceiveMessage(
+      (message: DetailsToExtensionMessage) => this.handleMessage(open, message),
     );
     panel.onDidDispose(() => {
       messageListener.dispose();
@@ -63,17 +67,13 @@ export class DetailsPanels implements Disposable {
     this.panels.clear();
   }
 
-  private async handleMessage(open: OpenPanel, message: unknown): Promise<void> {
-    if (!isMessage(message)) {
-      return;
-    }
-    const typed = message as DetailsToExtensionMessage;
-    switch (typed.type) {
+  private async handleMessage(open: OpenPanel, message: DetailsToExtensionMessage): Promise<void> {
+    switch (message.type) {
       case "ready":
         this.post(open);
         return;
       case "downloadScript":
-        await commands.executeCommand(Commands.DownloadScript, { primaryKey: typed.primaryKey });
+        await commands.executeCommand(Commands.DownloadScript, { primaryKey: message.primaryKey });
         return;
     }
   }

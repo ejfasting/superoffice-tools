@@ -6,7 +6,7 @@ import { countScripts, filterExtraTables, filterScriptTree } from "../../shared/
 import { Codicon } from "../components/Codicon";
 import { LoadStateView } from "../components/LoadStateView";
 import { useExtensionMessages } from "../useExtensionMessages";
-import { loadUiState, postToExtension, saveUiState } from "../vscodeApi";
+import { vscode } from "../vscodeApi";
 import { ExtraTableList } from "./ExtraTableList";
 import { ScriptTree } from "./ScriptTree";
 
@@ -30,7 +30,7 @@ const TABS: readonly { readonly id: Tab; readonly label: string }[] = [
 ];
 
 function send(message: ExplorerToExtensionMessage): void {
-  postToExtension(message);
+  vscode.postMessage(message);
 }
 
 /**
@@ -38,7 +38,7 @@ function send(message: ExplorerToExtensionMessage): void {
  * @returns The explorer element.
  */
 export function ExplorerApp(): ReactElement {
-  const saved = useMemo(() => loadUiState<ExplorerUiState>(), []);
+  const saved = useMemo(() => vscode.getState() as ExplorerUiState | undefined, []);
   const [data, setData] = useState<ExplorerState>(INITIAL_DATA);
   const [tab, setTab] = useState<Tab>(saved?.tab ?? "scripts");
   const [filter, setFilter] = useState(saved?.filter ?? "");
@@ -53,7 +53,8 @@ export function ExplorerApp(): ReactElement {
   });
 
   useEffect(() => {
-    saveUiState<ExplorerUiState>({ tab, filter, expanded: [...expanded] });
+    const uiState: ExplorerUiState = { tab, filter, expanded: [...expanded] };
+    vscode.setState(uiState);
   }, [tab, filter, expanded]);
 
   const toggleFolder = (path: string): void => {
