@@ -47,7 +47,7 @@ These run from the Explorer and its context menus, so they are hidden from the C
 
 In the Explorer's Scripts tab, right-clicking an item shows:
 
-- For script items: View Script Details, Download Script
+- For script items: Download Script
 - For folder items: Download Script Folder (includes subfolders)
 
 ### Source Control (SCM) integration

@@ -176,13 +176,8 @@
       ],
       "webview/context": [
         {
-          "command": "ejfasting.script.viewDetails",
-          "group": "0_script@1",
-          "when": "webviewId == 'ejfasting.view.explorer' && webviewSection == 'script'"
-        },
-        {
           "command": "ejfasting.script.download",
-          "group": "0_script@2",
+          "group": "0_script@1",
           "when": "webviewId == 'ejfasting.view.explorer' && webviewSection == 'script'"
         },
         {
