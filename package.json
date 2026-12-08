@@ -1,14 +1,14 @@
 {
   "type": "module",
   "scripts": {
-    "vscode:bundle": "pnpm run -C ./packages/vscode-extension bundle",
-    "vscode:package": "pnpm -C ./packages/vscode-extension run package",
-    "vscode:publish": "pnpm -C ./packages/vscode-extension run publish",
-    "vscode:publish:minor": "pnpm -C ./packages/vscode-extension run publish:minor",
-    "vscode:publish:patch": "pnpm -C ./packages/vscode-extension run publish:patch",
+    "vscode:bundle": "vp run -F ./packages/vscode-extension bundle",
+    "vscode:package": "vp run -F ./packages/vscode-extension package",
+    "vscode:publish": "vp run -F ./packages/vscode-extension publish",
+    "vscode:publish:minor": "vp run -F ./packages/vscode-extension publish:minor",
+    "vscode:publish:patch": "vp run -F ./packages/vscode-extension publish:patch",
     "prepare": "vp config",
-    "langium:generate": "pnpm run -C ./packages/langium-crmscript langium:generate",
-    "langium:bundle": "pnpm run -C ./packages/langium-crmscript bundle"
+    "langium:generate": "vp run -F ./packages/langium-crmscript langium:generate",
+    "langium:bundle": "vp run -F ./packages/langium-crmscript bundle"
   },
   "devDependencies": {
     "@typescript/native-preview": "catalog:",

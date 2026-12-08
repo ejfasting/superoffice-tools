@@ -17,17 +17,21 @@ Vite+ wraps and coordinates tools such as tsdown, Oxlint, and Oxfmt.
 
 ## Prerequisites
 
-- Vite+ CLI (`vp`)
-- Node.js (managed or used by Vite+ setup)
-- pnpm (workspace package manager)
+- Vite+ CLI (`vp`). See https://viteplus.dev/guide/ for installation.
+- Node.js and pnpm are provisioned by Vite+ (the pnpm version is pinned via `packageManager` in `package.json`).
 
-## Install
+## Getting started
 
 Run from repository root:
 
 ```bash
-vp install
+vp install                 # install dependencies (also sets up git hooks via `prepare`)
+vp run langium:generate    # generate the Langium parser into packages/langium-crmscript/src/generated (gitignored)
+vp check                   # format, lint and type check
+vp test                    # run tests
 ```
+
+The generate step is required on a fresh clone: `vp check`, `vp test` and the extension build all import the generated Langium code.
 
 ## Common commands
 
@@ -38,29 +42,22 @@ vp check
 vp test
 ```
 
-For package-specific scripts, use Vite+ script runner:
+Root scripts (run with `vp run <script>`):
 
-```bash
-vp run <script>
-```
+| Script                           | What it does                                          |
+| -------------------------------- | ----------------------------------------------------- |
+| `langium:generate`               | Generate Langium parser code for `crmscript-language` |
+| `langium:bundle`                 | Generate and build `crmscript-language`               |
+| `vscode:bundle`                  | Production (minified) build of the extension          |
+| `vscode:package`                 | Package the extension as a `.vsix`                    |
+| `vscode:publish[:minor\|:patch]` | Publish the extension to the Marketplace              |
 
-Examples:
-
-```bash
-vp run vscode:package
-```
+To run a script in a single package from the root, use a filter, e.g. `vp run -F ./packages/vscode-extension watch`.
 
 ## Develop the VS Code extension
 
-1. Install dependencies with `vp install`.
-2. Start watch build for the extension:
-
-   ```bash
-   cd packages/vscode-extension
-   vp pack --watch --sourcemap
-   ```
-
-3. Launch extension debugging in VS Code (Run and Debug or `F5`).
+1. Complete [Getting started](#getting-started).
+2. Press `F5` (launch configuration `vscode-extension`). This starts the `watch` task (`vp pack --watch --sourcemap` in `packages/vscode-extension`) and opens `test-workspace/` in an Extension Development Host.
 
 Extension entry point: `packages/vscode-extension/src/extension.ts`.
 
@@ -72,12 +69,11 @@ Extension entry point: `packages/vscode-extension/src/extension.ts`.
 |- pnpm-workspace.yaml
 |- vite.config.ts
 |- packages/
-|  |- vscode-extension/     # VS Code extension source and packaging
-|  |  |- src/
-|  |  |- resources/
-|  |  |- package.json
-|  |- language/             # Reserved package folder (currently empty)
+|  |- vscode-extension/     # VS Code extension (package name: superoffice-tools)
+|  |- langium-crmscript/    # CRMScript language server, Langium grammar (package name: crmscript-language)
+|  |- script-core/          # Shared CRMScript includes (package name: @ejfasting/script-core)
 |- test-workspace/          # Local workspace for manual extension testing
+|- index.html               # OAuth callback page (served via GitHub Pages)
 ```
 
 ## CI
@@ -86,7 +82,9 @@ CI runs the Vite+ workflow:
 
 ```bash
 vp install
+vp run langium:bundle
 vp check
+vp test
 ```
 
 ## Contributing
