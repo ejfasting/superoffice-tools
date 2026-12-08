@@ -201,8 +201,20 @@ body {
 }
 
 .row:hover .row-actions,
-.row:focus-within .row-actions {
+.row:focus-within .row-actions,
+.tree-item:focus-visible > .row .row-actions {
   display: inline-flex;
+}
+
+/* Focus is on the tree item (<li>), which also contains its children; highlight only its own row. */
+.tree-item:focus-visible {
+  outline: none;
+}
+
+.tree-item:focus-visible > .row {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+  background: var(--vscode-list-focusBackground, var(--vscode-list-hoverBackground));
 }
 
 /* Details panels */
