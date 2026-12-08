@@ -1,49 +1,122 @@
-import { authentication, commands, window, SourceControlResourceState } from "vscode";
+import {
+  authentication,
+  commands,
+  Disposable,
+  ExtensionContext,
+  ProgressLocation,
+  SourceControlResourceState,
+  window,
+} from "vscode";
 import { packagePublisher } from "../extension";
 import { SuperOfficeAuthenticationSession } from "../providers/authenticationProvider.types";
-import { ArchiveListItem } from "@superoffice/webapi";
-import { Node } from "../providers/scriptTreeDataProvider";
+import { DetailsPanels } from "../providers/detailsPanels";
+import { ExplorerStore } from "../services/explorerStore";
 import { ScriptService } from "../services/scriptService";
 import { IScmService } from "../services/scmService";
+import type { ScriptInfo } from "../shared/explorerData";
+import { scriptsInFolder } from "../shared/scriptTree";
 
 export enum Commands {
   Authenticate = "ejfasting.authenticate",
+  RefreshExplorer = "ejfasting.explorer.refresh",
   ViewScriptDetails = "ejfasting.script.viewDetails",
   DownloadScript = "ejfasting.script.download",
   DownloadScriptFolder = "ejfasting.script.downloadFolder",
+  ViewExtraTable = "ejfasting.extraTable.viewDetails",
   DiscardChanges = "ejfasting.scm.discardChanges",
   OpenFile = "ejfasting.scm.openFile",
 }
 
-export async function registerCommands(
-  scriptService: ScriptService,
-  scriptSourceControlService: IScmService,
-) {
-  commands.registerCommand(Commands.Authenticate, async () => {
-    const session = (await authentication.getSession(`${packagePublisher.toLowerCase()}`, [], {
-      createIfNone: true,
-    })) as SuperOfficeAuthenticationSession;
-    window.showInformationMessage(`Authenticated as ${session?.account.label}`);
-  });
+/** Services the commands act on. */
+export interface CommandDependencies {
+  readonly scriptService: ScriptService;
+  readonly scmService: IScmService;
+  readonly explorerStore: ExplorerStore;
+  readonly detailsPanels: DetailsPanels;
+}
 
-  commands.registerCommand(Commands.ViewScriptDetails, async (params: ArchiveListItem) => {
-    await scriptService.viewScriptDetails(params);
-  });
+/**
+ * Registers the extension's commands.
+ * Explorer commands take a plain object argument (`{ primaryKey }`, `{ path }` or `{ name }`). The explorer
+ * webview passes it when an item is clicked, and VS Code passes the item's `data-vscode-context` for
+ * `webview/context` menu entries.
+ * @param context - The extension context; registrations are disposed with it.
+ * @param deps - The services the commands use.
+ */
+export function registerCommands(context: ExtensionContext, deps: CommandDependencies): void {
+  const { scriptService, scmService, explorerStore, detailsPanels } = deps;
 
-  commands.registerCommand(Commands.DownloadScript, async (params: Node) => {
-    await scriptService.downloadScript(params);
-  });
+  const register = (command: Commands, handler: (arg: unknown) => unknown): Disposable =>
+    commands.registerCommand(command, handler);
 
-  commands.registerCommand(Commands.DownloadScriptFolder, async (params: Node) => {
-    const results = await scriptService.downloadFolderRecursive(params);
-    window.showInformationMessage(
-      `Downloaded ${results.downloadedCount} scripts with total size ${results.totalSize}. ${results.errors.length} errors occurred.`,
-    );
-  });
+  context.subscriptions.push(
+    register(Commands.Authenticate, async () => {
+      const session = (await authentication.getSession(`${packagePublisher.toLowerCase()}`, [], {
+        createIfNone: true,
+      })) as SuperOfficeAuthenticationSession;
+      window.showInformationMessage(`Authenticated as ${session?.account.label}`);
+    }),
 
-  commands.registerCommand(
-    Commands.DiscardChanges,
-    async (resource: SourceControlResourceState) => {
+    register(Commands.RefreshExplorer, () => explorerStore.load()),
+
+    register(Commands.ViewScriptDetails, (arg) => {
+      const script = findScript(explorerStore, arg);
+      if (script) {
+        detailsPanels.show({ kind: "script", script });
+      }
+    }),
+
+    register(Commands.DownloadScript, async (arg) => {
+      const script = findScript(explorerStore, arg);
+      if (!script) {
+        return;
+      }
+      try {
+        await window.withProgress(
+          { location: ProgressLocation.Notification, title: `Downloading ${script.name}...` },
+          () => scriptService.downloadScript(script),
+        );
+      } catch (error) {
+        window.showErrorMessage(`Failed to download ${script.name}: ${errorMessage(error)}`);
+      }
+    }),
+
+    register(Commands.DownloadScriptFolder, async (arg) => {
+      const path = stringProperty(arg, "path");
+      if (path === undefined) {
+        window.showErrorMessage("No script folder provided.");
+        return;
+      }
+      const scripts = scriptsInFolder(explorerStore.allScripts(), path);
+      const results = await window.withProgress(
+        {
+          location: ProgressLocation.Notification,
+          title: `Downloading ${scripts.length} scripts from ${path}...`,
+        },
+        () => scriptService.downloadScripts(scripts),
+      );
+      const summary = `Downloaded ${results.downloadedCount} of ${scripts.length} scripts from ${path}.`;
+      if (results.errors.length > 0) {
+        window.showWarningMessage(
+          `${summary} ${results.errors.length} failed: ${results.errors.join("; ")}`,
+        );
+      } else {
+        window.showInformationMessage(summary);
+      }
+    }),
+
+    register(Commands.ViewExtraTable, (arg) => {
+      const name = stringProperty(arg, "name");
+      const table = name === undefined ? undefined : explorerStore.findExtraTable(name);
+      if (!table) {
+        window.showErrorMessage("Extra table not found. Try refreshing the explorer.");
+        return;
+      }
+      detailsPanels.show({ kind: "extraTable", table });
+    }),
+
+    register(Commands.DiscardChanges, async (arg) => {
+      const resource = arg as SourceControlResourceState;
       const filename = resource.resourceUri.path.split("/").pop() ?? resource.resourceUri.path;
       const confirmed = await window.showWarningMessage(
         `Discard changes to ${filename}? This will restore the version last downloaded from SuperOffice (might not be latest!).`,
@@ -55,11 +128,36 @@ export async function registerCommands(
         return;
       }
 
-      await scriptSourceControlService.discardChanges(resource.resourceUri);
-    },
-  );
+      await scmService.discardChanges(resource.resourceUri);
+    }),
 
-  commands.registerCommand(Commands.OpenFile, async (resource: SourceControlResourceState) => {
-    await scriptSourceControlService.openFile(resource.resourceUri);
-  });
+    register(Commands.OpenFile, async (arg) => {
+      await scmService.openFile((arg as SourceControlResourceState).resourceUri);
+    }),
+  );
+}
+
+function findScript(store: ExplorerStore, arg: unknown): ScriptInfo | undefined {
+  const primaryKey = numberProperty(arg, "primaryKey");
+  const script = primaryKey === undefined ? undefined : store.findScript(primaryKey);
+  if (!script) {
+    window.showErrorMessage("Script not found. Try refreshing the explorer.");
+  }
+  return script;
+}
+
+function numberProperty(arg: unknown, key: string): number | undefined {
+  const value =
+    typeof arg === "object" && arg !== null ? (arg as Record<string, unknown>)[key] : undefined;
+  return typeof value === "number" ? value : undefined;
+}
+
+function stringProperty(arg: unknown, key: string): string | undefined {
+  const value =
+    typeof arg === "object" && arg !== null ? (arg as Record<string, unknown>)[key] : undefined;
+  return typeof value === "string" ? value : undefined;
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }

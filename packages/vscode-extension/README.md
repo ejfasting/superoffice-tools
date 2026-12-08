@@ -7,7 +7,7 @@ SuperOffice Tools adds a dedicated SuperOffice view container to VS Code and pro
 ## Getting started
 
 1. Open the SuperOffice container in the Activity bar and click login.
-2. After authenticating Treeviews with scripts and extratables will appear.
+2. After authenticating, the Explorer shows your scripts and extra tables. Select an item to open its details in an editor tab.
 
 ## VS Code contributions
 
@@ -17,11 +17,11 @@ This extension contributes the following functionality via the VS Code API.
 
 The extension adds a SuperOffice container to the Activity Bar with these views:
 
-- Scripts (ejfasting.view.scripts)
+- Explorer (ejfasting.view.explorer), a webview built with React
   - Visible when authenticated: superoffice.isAuthenticated
-
-- Extra Tables Explorer (ejfasting.view.extraTables)
-  - Visible when authenticated: superoffice.isAuthenticated
+  - Scripts tab: the script folder tree. Selecting a script opens its details in an editor tab; hover a script or folder to download it.
+  - Extra Tables tab: every extra table with its field count. Selecting a table opens its fields (name, type, description) in an editor tab.
+  - The filter box filters the current tab. The Refresh button in the view title fetches the data again.
 
 #### Welcome and login experience (when not authenticated)
 
@@ -34,16 +34,21 @@ When you are not authenticated, the an empty View shows a welcome message and a 
 You can run these from the Command Palette:
 
 - Authenticate with SuperOffice (ejfasting.authenticate)
+- SuperOffice: Refresh (ejfasting.explorer.refresh)
+
+These run from the Explorer and its context menus, so they are hidden from the Command Palette:
+
 - View Script Details (ejfasting.script.viewDetails)
 - Download Script (ejfasting.script.download)
 - Download Script Folder (ejfasting.script.downloadFolder)
+- View Extra Table (ejfasting.extraTable.viewDetails)
 
 ### Context menus
 
-In the Scripts view, the extension contributes context menu actions:
+In the Explorer's Scripts tab, right-clicking an item shows:
 
-- For script items: Download Script
-- For folder items: Download Script Folder
+- For script items: View Script Details, Download Script
+- For folder items: Download Script Folder (includes subfolders)
 
 ### Source Control (SCM) integration
 

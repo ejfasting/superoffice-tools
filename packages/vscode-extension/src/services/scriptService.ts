@@ -1,20 +1,19 @@
-import { ArchiveListItem } from "@superoffice/webapi";
-
-import { TextDocument, Uri, window, workspace, WorkspaceEdit, Position } from "vscode";
+import { Uri, window, workspace } from "vscode";
 import { IFileSystemService } from "./fileSystemService";
-import { Node } from "../providers/scriptTreeDataProvider";
 import { IHttpService } from "./httpService";
 import { IScmService } from "./scmService";
+import type { ScriptInfo } from "../shared/explorerData";
 
-export interface IScriptService {
-  viewScriptDetails(params: ArchiveListItem): Promise<void>;
-  downloadScript(params: Node): Promise<void>;
-  downloadFolderRecursive(
-    node: Node,
-  ): Promise<{ downloadedCount: number; totalSize: number; errors: string[] }>;
+/** Outcome of downloading several scripts. */
+export interface DownloadResults {
+  readonly downloadedCount: number;
+  readonly errors: readonly string[];
 }
 
-const openedScripts = new Map<string, TextDocument>();
+export interface IScriptService {
+  downloadScript(script: ScriptInfo): Promise<void>;
+  downloadScripts(scripts: readonly ScriptInfo[]): Promise<DownloadResults>;
+}
 
 export class ScriptService implements IScriptService {
   constructor(
@@ -24,90 +23,47 @@ export class ScriptService implements IScriptService {
   ) {}
 
   /**
-   * View script details by opening a new text document with the script's JSON data. Caches opened documents to avoid duplicates.
+   * Downloads a script into the workspace, tracks it in source control and opens it.
+   * @param script - The script to download.
+   * @returns Resolves once the script is open in an editor.
    */
-  public async viewScriptDetails(params: ArchiveListItem): Promise<void> {
-    if (!params || !params.primaryKey) {
-      window.showErrorMessage("No script data provided.");
-      return;
-    }
-
-    const doc = openedScripts.get(params.primaryKey.toString());
-
-    if (doc) {
-      await window.showTextDocument(doc);
-    } else {
-      const jsonString = JSON.stringify(params, null, 2);
-
-      const uri = Uri.parse(`untitled:Script_${params.primaryKey}.json`);
-      const document = await workspace.openTextDocument(uri);
-      const edit = new WorkspaceEdit();
-      edit.insert(uri, new Position(0, 0), jsonString);
-      await workspace.applyEdit(edit);
-      await window.showTextDocument(document);
-
-      openedScripts.set(params.primaryKey.toString(), document);
-    }
-  }
-  /**
-   * Download a single script and open it in the editor
-   */
-  public async downloadScript(params: Node) {
-    if (!params || !params.archiveListItem?.primaryKey) {
-      window.showErrorMessage("No script data provided.");
-      return;
-    }
-    const scriptEntity = await this.httpService.getScriptEntity(
-      params.archiveListItem?.primaryKey ?? 0,
-    );
-    const filePath = await this.fileSystemService.writeScriptToFile(scriptEntity, params);
-    await this.scriptSourceControlService.trackScript(filePath, scriptEntity.sourceCode ?? "");
-
+  public async downloadScript(script: ScriptInfo): Promise<void> {
+    const filePath = await this.saveScript(script);
     const document = await workspace.openTextDocument(filePath);
     await window.showTextDocument(document);
   }
 
   /**
-   * Recursively download all scripts in a folder
+   * Downloads several scripts into the workspace without opening them. A failure does not stop the others.
+   * @param scripts - The scripts to download, for example every script in a folder.
+   * @returns How many were downloaded and the errors for the rest.
    */
-  async downloadFolderRecursive(
-    node: Node,
-  ): Promise<{ downloadedCount: number; totalSize: number; errors: string[] }> {
-    const results = { downloadedCount: 0, totalSize: 0, errors: [] as string[] };
+  public async downloadScripts(scripts: readonly ScriptInfo[]): Promise<DownloadResults> {
+    let downloadedCount = 0;
+    const errors: string[] = [];
 
-    if (!node || !node.children) {
-      window.showErrorMessage("No script data provided.");
-      return results;
-    }
-
-    for (const childNode of node.children) {
+    for (const script of scripts) {
+      if (!script.ejscriptId) {
+        errors.push(`Missing script info for ${script.name}`);
+        continue;
+      }
       try {
-        if (childNode.contextValue === "folder" && childNode.children) {
-          // Recursively process subfolders
-          const subResults = await this.downloadFolderRecursive(childNode);
-          results.downloadedCount += subResults.downloadedCount;
-          results.totalSize += subResults.totalSize;
-          results.errors.push(...subResults.errors);
-        } else if (childNode.contextValue === "script") {
-          if (!childNode.archiveListItem?.columnData?.["ejscriptId"].displayValue) {
-            console.log(`superoffice-vscode: Could not find scriptInfo for ${childNode.label}`);
-            results.errors.push(`Missing script info for ${childNode.label}`);
-            continue;
-          }
-
-          await this.downloadScript(childNode);
-          results.downloadedCount++;
-          console.log(
-            `superoffice-vscode: Downloaded script: ${childNode.archiveListItem?.columnData["ejscriptId"].displayValue}`,
-          );
-        }
+        await this.saveScript(script);
+        downloadedCount++;
       } catch (error) {
-        const errorMsg = `Failed to download ${childNode.label}: ${String(error)}`;
-        console.error(errorMsg);
-        results.errors.push(errorMsg);
+        const message = `Failed to download ${script.name}: ${String(error)}`;
+        console.error(message);
+        errors.push(message);
       }
     }
 
-    return results;
+    return { downloadedCount, errors };
+  }
+
+  private async saveScript(script: ScriptInfo): Promise<Uri> {
+    const scriptEntity = await this.httpService.getScriptEntity(script.primaryKey);
+    const filePath = await this.fileSystemService.writeScriptToFile(scriptEntity, script.path);
+    await this.scriptSourceControlService.trackScript(filePath, scriptEntity.sourceCode ?? "");
+    return filePath;
   }
 }

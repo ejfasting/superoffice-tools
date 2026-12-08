@@ -2,13 +2,12 @@ import { Uri, workspace, window, FileSystemError } from "vscode";
 import { posix } from "path";
 import { IFileSystemHandler } from "../handlers/fileSystemHandler";
 import { CRMScriptEntity, ScriptType } from "@superoffice/webapi";
-import { Node } from "../providers/scriptTreeDataProvider";
 import { SuoFile } from "./fileSystemService.types";
 
 export interface IFileSystemService {
   readSuoFile(): Promise<SuoFile | undefined>;
   writeSuoFile(content: string): Promise<void>;
-  writeScriptToFile(content: CRMScriptEntity, node: Node): Promise<Uri>;
+  writeScriptToFile(content: CRMScriptEntity, folderPath: string): Promise<Uri>;
   //   readScriptFile(fileUri: Uri): Promise<string | undefined>;
 }
 
@@ -58,18 +57,18 @@ export class FileSystemService implements IFileSystemService {
     return this.getFileUriInWorkspace(this.suoFilePath);
   }
 
-  public async writeScriptToFile(crmscriptEntity: CRMScriptEntity, node: Node): Promise<Uri> {
+  public async writeScriptToFile(
+    crmscriptEntity: CRMScriptEntity,
+    folderPath: string,
+  ): Promise<Uri> {
     try {
       const fileType = this.getFileType(crmscriptEntity);
 
-      if (!node.archiveListItem?.columnData || !crmscriptEntity.includeId || !fileType) {
-        throw new Error("Missing required properties: archiveListItem, includeId, or fileType");
+      if (!crmscriptEntity.includeId || !fileType) {
+        throw new Error("Missing required properties: includeId or fileType");
       }
 
-      const filePath = this.joinPaths(
-        node.archiveListItem.columnData["path"].displayValue as string,
-        crmscriptEntity.includeId + fileType,
-      );
+      const filePath = this.joinPaths(folderPath, crmscriptEntity.includeId + fileType);
       const fileUri = this.getFileUriInWorkspace(filePath);
       const dirUri = fileUri.with({ path: fileUri.path.replace(/\/[^/]+$/, "") });
 

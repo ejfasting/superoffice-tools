@@ -1,54 +1,77 @@
-import { ArchiveListItem, CRMScriptEntity } from "@superoffice/webapi";
+import { CRMScriptEntity } from "@superoffice/webapi";
 import { webApi } from "../extension";
+import type { ExtraTable, ScriptInfo } from "../shared/explorerData";
+import { groupExtraTables, toScriptInfos } from "./archiveMappers";
+import { fetchAllPages } from "./paging";
+
+const SCRIPT_PAGE_SIZE = 200;
+const EXTRA_TABLE_PAGE_SIZE = 500;
 
 export interface IHttpService {
-  fetchAllScriptData(): Promise<ArchiveListItem[]>;
+  fetchAllScripts(): Promise<ScriptInfo[]>;
   getScriptEntity(scriptId: number): Promise<CRMScriptEntity>;
-  getExtraTables(): Promise<ArchiveListItem[]>;
+  getExtraTables(): Promise<ExtraTable[]>;
 }
 
 export class HttpService implements IHttpService {
   /**
-   * Fetches a list of all scripts from the SuperOffice Web API. This method retrieves basic information about each script, such as its ID, name, and path, which can be used to display a list of scripts in the UI or to perform further operations like viewing details or downloading the script content.
+   * Fetches every script (ID, name, include ID and folder path) from the `crmscripts` archive, page by page.
+   * @returns All scripts the current user can see.
    */
-  public async fetchAllScriptData(): Promise<ArchiveListItem[]> {
-    const archiveAgent = webApi!.getArchiveAgent();
-    const archiveInfo = await archiveAgent.getArchiveListByColumns2Async({
-      providerName: "crmscripts",
-      columns: "PrimaryKey,ejscriptId,includeId,name,path",
-      entities: "ejscript",
-      sortOrder: "",
-      restrictions: "ejscriptid > 0",
-      pageSize: 60,
-      page: 1,
-    });
-
-    return archiveInfo;
+  public async fetchAllScripts(): Promise<ScriptInfo[]> {
+    const archiveAgent = requireWebApi().getArchiveAgent();
+    const rows = await fetchAllPages(
+      (page, pageSize) =>
+        archiveAgent.getArchiveListByColumns2Async({
+          providerName: "crmscripts",
+          columns: "PrimaryKey,ejscriptId,includeId,name,path",
+          entities: "ejscript",
+          sortOrder: "",
+          restrictions: "ejscriptid > 0",
+          pageSize,
+          page,
+        }),
+      SCRIPT_PAGE_SIZE,
+    );
+    return toScriptInfos(rows);
   }
 
   /**
-   * Fetches the full script entity for a given script ID using the SuperOffice Web API. This includes all details and content of the script, allowing for operations such as viewing or downloading the script in its entirety.
+   * Fetches the full script entity, including the source code.
+   * @param scriptId - The script's primary key.
+   * @returns The script entity.
    */
   public async getScriptEntity(scriptId: number): Promise<CRMScriptEntity> {
-    const scriptAgent = webApi!.getCRMScriptAgent();
-    const scriptEntity = await scriptAgent.getCRMScriptEntityAsync(scriptId);
-
-    return scriptEntity;
+    return requireWebApi().getCRMScriptAgent().getCRMScriptEntityAsync(scriptId);
   }
 
-  public async getExtraTables(): Promise<ArchiveListItem[]> {
-    const archiveAgent = webApi!.getArchiveAgent();
-    const archiveInfo = await archiveAgent.getArchiveListByColumns2Async({
-      providerName: "dynamic",
-      columns:
-        "extra_tables.id,extra_tables.table_name,extra_tables.(extra_fields->extra_table).field_name,extra_tables.(extra_fields->extra_table).type,extra_tables.(extra_fields->extra_table).description",
-      entities: "extra_tables",
-      sortOrder: "",
-      restrictions: "extra_tables.id > 0",
-      pageSize: 100,
-      page: 1,
-    });
-
-    return archiveInfo;
+  /**
+   * Fetches every extra table field from the `dynamic` archive, page by page, grouped by table.
+   * @returns All extra tables with their fields.
+   */
+  public async getExtraTables(): Promise<ExtraTable[]> {
+    const archiveAgent = requireWebApi().getArchiveAgent();
+    const rows = await fetchAllPages(
+      (page, pageSize) =>
+        archiveAgent.getArchiveListByColumns2Async({
+          providerName: "dynamic",
+          columns:
+            "extra_tables.id,extra_tables.table_name,extra_tables.(extra_fields->extra_table).field_name,extra_tables.(extra_fields->extra_table).type,extra_tables.(extra_fields->extra_table).description",
+          entities: "extra_tables",
+          sortOrder: "",
+          restrictions: "extra_tables.id > 0",
+          pageSize,
+          page,
+        }),
+      EXTRA_TABLE_PAGE_SIZE,
+    );
+    return groupExtraTables(rows);
   }
+}
+
+function requireWebApi(): NonNullable<typeof webApi> {
+  if (!webApi) {
+    throw new Error("Not signed in to SuperOffice.");
+  }
+  return webApi;
 }

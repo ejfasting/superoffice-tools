@@ -1,35 +1,27 @@
 import { ExtensionContext, window } from "vscode";
-import { ScriptTreeDataProvider } from "../providers/scriptTreeDataProvider";
-import { SuperOfficeAuthenticationProvider } from "../providers/authenticationProvider";
-import { HttpService } from "../services/httpService";
-import { ExtraTablesTreeDataProvider } from "../providers/extraTablesTreeDataProvider";
+import { ExplorerViewProvider } from "../providers/explorerViewProvider";
+import { ExplorerStore } from "../services/explorerStore";
 
 export enum Views {
-  ScriptExplorer = "ejfasting.view.scripts",
-  ExtraTablesExplorer = "ejfasting.view.extraTables",
+  Explorer = "ejfasting.view.explorer",
 }
 
+/**
+ * Registers the SuperOffice explorer sidebar webview.
+ * @param context - The extension context; registrations are disposed with it.
+ * @param explorerStore - The data the explorer renders.
+ * @returns The explorer provider.
+ */
 export function registerViews(
   context: ExtensionContext,
-  authProvider: SuperOfficeAuthenticationProvider,
-  httpService: HttpService,
-) {
-  const scriptTreeDataProvider = new ScriptTreeDataProvider(context, authProvider, httpService);
-  const scriptViewProvider = window.registerTreeDataProvider(
-    Views.ScriptExplorer,
-    scriptTreeDataProvider,
+  explorerStore: ExplorerStore,
+): ExplorerViewProvider {
+  const explorerViewProvider = new ExplorerViewProvider(context.extensionUri, explorerStore);
+  context.subscriptions.push(
+    explorerViewProvider,
+    window.registerWebviewViewProvider(Views.Explorer, explorerViewProvider, {
+      webviewOptions: { retainContextWhenHidden: false },
+    }),
   );
-
-  const extraTablesTreeDataProvider = new ExtraTablesTreeDataProvider(
-    context,
-    authProvider,
-    httpService,
-  );
-  const extraTablesDataProvider = window.registerTreeDataProvider(
-    Views.ExtraTablesExplorer,
-    extraTablesTreeDataProvider,
-  );
-
-  context.subscriptions.push(scriptViewProvider, extraTablesDataProvider);
-  return { scriptTreeDataProvider, extraTablesTreeDataProvider };
+  return explorerViewProvider;
 }

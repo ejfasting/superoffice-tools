@@ -16,5 +16,10 @@ catalogs:
     typescript: 5.8.3
     "@typescript/native-preview": 7.0.0-dev.20260707.2
     uuid: ^14.0.3
+    react: 19.3.1
+    react-dom: 19.3.1
+    "@types/react": 19.3.3
+    "@types/react-dom": 19.3.0
+    "@vscode/codicons": 0.0.46-24
 overrides:
   vite@*: "catalog:"

@@ -21,8 +21,11 @@
     "publish:patch": "pnpm vsce publish patch --no-dependencies"
   },
   "dependencies": {
+    "@vscode/codicons": "catalog:",
     "crmscript-language": "workspace:*",
     "langium": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "uuid": "catalog:",
     "vscode-languageclient": "catalog:",
     "vscode-languageserver": "catalog:"
@@ -31,6 +34,8 @@
     "@superoffice/webapi": "catalog:",
     "@types/mocha": "catalog:",
     "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
     "@types/vscode": "catalog:"
   },
   "contributes": {
@@ -76,6 +81,17 @@
         "title": "Authenticate with SuperOffice"
       },
       {
+        "command": "ejfasting.explorer.refresh",
+        "title": "Refresh",
+        "category": "SuperOffice",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "ejfasting.extraTable.viewDetails",
+        "title": "View Extra Table",
+        "category": "SuperOffice"
+      },
+      {
         "command": "ejfasting.script.viewDetails",
         "title": "View Script Details"
       },
@@ -110,14 +126,9 @@
     "views": {
       "ejfasting": [
         {
-          "id": "ejfasting.view.scripts",
-          "name": "Scripts",
-          "icon": "/resources/logo.svg",
-          "when": "superoffice.isAuthenticated"
-        },
-        {
-          "id": "ejfasting.view.extraTables",
-          "name": "Extra Tables Explorer",
+          "type": "webview",
+          "id": "ejfasting.view.explorer",
+          "name": "Explorer",
           "icon": "/resources/logo.svg",
           "when": "superoffice.isAuthenticated"
         },
@@ -137,17 +148,46 @@
       }
     ],
     "menus": {
-      "view/title": [],
-      "view/item/context": [
+      "commandPalette": [
+        {
+          "command": "ejfasting.script.viewDetails",
+          "when": "false"
+        },
         {
           "command": "ejfasting.script.download",
-          "group": "0_script",
-          "when": "view == ejfasting.view.scripts && viewItem == script"
+          "when": "false"
+        },
+        {
+          "command": "ejfasting.script.downloadFolder",
+          "when": "false"
+        },
+        {
+          "command": "ejfasting.extraTable.viewDetails",
+          "when": "false"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "ejfasting.explorer.refresh",
+          "when": "view == ejfasting.view.explorer",
+          "group": "navigation"
+        }
+      ],
+      "webview/context": [
+        {
+          "command": "ejfasting.script.viewDetails",
+          "group": "0_script@1",
+          "when": "webviewId == 'ejfasting.view.explorer' && webviewSection == 'script'"
+        },
+        {
+          "command": "ejfasting.script.download",
+          "group": "0_script@2",
+          "when": "webviewId == 'ejfasting.view.explorer' && webviewSection == 'script'"
         },
         {
           "command": "ejfasting.script.downloadFolder",
           "group": "0_script",
-          "when": "view == ejfasting.view.scripts && viewItem == folder"
+          "when": "webviewId == 'ejfasting.view.explorer' && webviewSection == 'folder'"
         }
       ],
       "scm/resourceState/context": [

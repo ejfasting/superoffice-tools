@@ -159,9 +159,10 @@ export class SuperOfficeAuthenticationProvider implements AuthenticationProvider
     const [updatedSessions, removedSession] = this.removeSessionById(sessions, sessionId);
 
     await this.updateStoredSessions(updatedSessions);
-    this.fireSessionChangeEvent(removedSession);
 
+    // Clear the session before notifying, so listeners see that the user is signed out.
     this.currentSession = undefined;
+    this.fireSessionChangeEvent(removedSession);
     await this.updateContextKey(false);
   }
 
