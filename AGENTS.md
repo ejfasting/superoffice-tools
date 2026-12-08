@@ -45,6 +45,10 @@ Setup, scripts, repository layout and CI are documented in [README.md](README.md
 - `packages/langium-crmscript/src/generated/` and `packages/langium-crmscript/syntaxes/*.tmLanguage.json`: change the `.langium` grammar instead, then run `vp run langium:generate`.
 - `dist/` in any package: build output.
 
+## Branches
+
+- Before starting work on a new branch, including one in a new worktree, update `main` from GitHub and branch from it: `git checkout main && git pull --ff-only` (in a worktree: `git fetch origin` and branch from `origin/main`). Then run `vp install`. Merged pull requests must be in the new branch.
+
 ## Code conventions
 
 - TypeScript in strict mode. Do not use `any`. Give exported functions explicit return types.
