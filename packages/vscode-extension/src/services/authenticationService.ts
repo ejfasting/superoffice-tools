@@ -72,57 +72,67 @@ export class AuthenticationService implements IAuthenticationService, Disposable
   }
 
   /**
-   * Opens the authorize page, waits for this sign-in's code and exchanges it for a token.
+   * Opens the authorize page, waits for this sign-in's code and exchanges it for a token. The
+   * timeout and Cancel stop every step, the token request included.
    * @param environment - The SuperOffice environment, `sod` or `online`.
    * @param cancellation - Cancelled when the user cancels the progress notification.
    * @returns The token response.
    */
   private async signIn(environment: string, cancellation: CancellationToken): Promise<Token> {
-    const state = uuid();
-    const codeVerifier = toBase64UrlEncoding(randomBytes(32));
-    // Listen before opening the browser, so a fast redirect is not missed. Awaiting both together
-    // keeps the wait's rejection handled when opening the browser fails.
-    const [code] = await Promise.all([
-      this.waitForCode(state, cancellation),
-      env.openExternal(authorizeUri(environment, state, codeVerifier)),
-    ]);
-    return await requestToken(environment, code, codeVerifier);
+    const abort = new AbortController();
+    const timer = setTimeout(
+      () => abort.abort(new Error("Sign-in timed out. Try signing in again.")),
+      SIGN_IN_TIMEOUT_MS,
+    );
+    const cancelled = cancellation.onCancellationRequested(() =>
+      abort.abort(new SignInCancelledError()),
+    );
+    if (cancellation.isCancellationRequested) {
+      abort.abort(new SignInCancelledError());
+    }
+
+    try {
+      const state = uuid();
+      const codeVerifier = toBase64UrlEncoding(randomBytes(32));
+      // Listen before opening the browser, so a fast redirect is not missed. Awaiting both
+      // together keeps the wait's rejection handled when opening the browser fails.
+      const [code] = await Promise.all([
+        this.waitForCode(state, abort.signal),
+        env.openExternal(authorizeUri(environment, state, codeVerifier)),
+      ]);
+      return await requestToken(environment, code, codeVerifier, abort.signal);
+    } finally {
+      clearTimeout(timer);
+      cancelled.dispose();
+      // Stops the wait for the code when opening the browser failed; a no-op otherwise.
+      abort.abort();
+    }
   }
 
   /**
    * Waits for the redirect that carries this sign-in's `state`, ignoring every other link.
    * @param state - This sign-in's `state`.
-   * @param cancellation - Rejects the wait when cancelled.
+   * @param signal - Rejects the wait with its reason when aborted.
    * @returns The authorization code.
    */
-  private waitForCode(state: string, cancellation: CancellationToken): Promise<string> {
-    const disposables: Disposable[] = [];
-    let timer: ReturnType<typeof setTimeout> | undefined;
+  private waitForCode(state: string, signal: AbortSignal): Promise<string> {
+    let subscription: Disposable | undefined;
 
     return new Promise<string>((resolve, reject) => {
-      if (cancellation.isCancellationRequested) {
-        reject(new SignInCancelledError());
+      if (signal.aborted) {
+        reject(abortReason(signal));
         return;
       }
-      timer = setTimeout(
-        () => reject(new Error("Sign-in timed out. Try signing in again.")),
-        SIGN_IN_TIMEOUT_MS,
-      );
-      disposables.push(
-        cancellation.onCancellationRequested(() => reject(new SignInCancelledError())),
-        this._uriHandler.event((uri) => {
-          const redirect = readSignInRedirect(uri.query, state);
-          if (redirect.kind === "code") {
-            resolve(redirect.code);
-          } else if (redirect.kind === "failed") {
-            reject(new Error(redirect.message));
-          }
-        }),
-      );
-    }).finally(() => {
-      clearTimeout(timer);
-      disposables.forEach((d) => d.dispose());
-    });
+      signal.addEventListener("abort", () => reject(abortReason(signal)), { once: true });
+      subscription = this._uriHandler.event((uri) => {
+        const redirect = readSignInRedirect(uri.query, state);
+        if (redirect.kind === "code") {
+          resolve(redirect.code);
+        } else if (redirect.kind === "failed") {
+          reject(new Error(redirect.message));
+        }
+      });
+    }).finally(() => subscription?.dispose());
   }
 }
 
@@ -153,12 +163,14 @@ function authorizeUri(environment: string, state: string, codeVerifier: string):
  * @param environment - The SuperOffice environment, `sod` or `online`.
  * @param code - The authorization code from the redirect.
  * @param codeVerifier - The PKCE code verifier this sign-in sent the challenge for.
+ * @param signal - Aborts the request on timeout or Cancel.
  * @returns The token response.
  */
 async function requestToken(
   environment: string,
   code: string,
   codeVerifier: string,
+  signal: AbortSignal,
 ): Promise<Token> {
   const response = await fetch(`https://${environment}.superoffice.com/login/common/oauth/tokens`, {
     method: "POST",
@@ -167,6 +179,7 @@ async function requestToken(
       Accept: "application/json",
     },
     body: tokenRequestBody({ clientId: CLIENT_ID, code, redirectUri: REDIRECT_URI, codeVerifier }),
+    signal,
   });
 
   if (!response.ok) {
@@ -178,6 +191,15 @@ async function requestToken(
   }
 
   return parseToken(await response.json());
+}
+
+/**
+ * Gives the error a sign-in was aborted with, so a timeout or Cancel keeps its own message.
+ * @param signal - The aborted signal.
+ * @returns The abort reason, or a cancellation when the reason is not an error.
+ */
+function abortReason(signal: AbortSignal): Error {
+  return signal.reason instanceof Error ? signal.reason : new SignInCancelledError();
 }
 
 function toBase64UrlEncoding(buffer: Buffer): string {

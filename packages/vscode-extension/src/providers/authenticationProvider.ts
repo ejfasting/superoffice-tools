@@ -146,6 +146,10 @@ export class SuperOfficeAuthenticationProvider
   public async createSession(
     _scopes: readonly string[],
   ): Promise<SuperOfficeAuthenticationSession> {
+    // The session is saved in the folder's `.suo` file, so check before the browser opens.
+    if (!workspace.workspaceFolders?.length) {
+      throw new Error("No folder is open. Open a folder, then sign in to SuperOffice.");
+    }
     const environment = await this.selectEnvironment();
     const tokenInformation = await this.authenticationService.login(environment);
     const claims = parseIdTokenClaims(tokenInformation.id_token);
