@@ -9,15 +9,21 @@ export const ORIGINAL_SCHEME = "superoffice-original";
 
 /**
  * Registers the SuperOffice source control and the provider for the original script versions,
- * then restores the tracked scripts from disk.
+ * then restores the tracked scripts from disk. Without an open folder there is nothing to track,
+ * so nothing is registered; VS Code restarts the extension when the first folder is opened.
  * @param context - The extension context; registrations are disposed with it.
  * @param textFiles - Reads and writes the tracked files.
- * @returns The source control service.
+ * @returns The source control service, or `undefined` when no folder is open.
  */
 export async function registerSourceControl(
   context: ExtensionContext,
   textFiles: ITextFileService,
-): Promise<IScmService> {
+): Promise<IScmService | undefined> {
+  const workspaceRoot = workspace.workspaceFolders?.[0]?.uri;
+  if (!workspaceRoot) {
+    return undefined;
+  }
+
   const scmTextDocumentContentProvider = new ScmTextDocumentContentProvider();
 
   context.subscriptions.push(
@@ -25,7 +31,7 @@ export async function registerSourceControl(
   );
   context.subscriptions.push(scmTextDocumentContentProvider);
 
-  const scmService = new ScmService(textFiles, scmTextDocumentContentProvider);
+  const scmService = new ScmService(textFiles, scmTextDocumentContentProvider, workspaceRoot);
   context.subscriptions.push(scmService);
   await scmService.initialize();
 

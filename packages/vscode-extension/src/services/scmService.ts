@@ -92,16 +92,17 @@ export class ScmService implements IScmService, Disposable {
     });
   }
 
+  /**
+   * Creates the source control for the given workspace folder and starts watching its scripts.
+   * @param textFiles - Reads and writes the tracked files.
+   * @param scmTextDocumentContentProvider - Holds the server versions of the tracked scripts.
+   * @param workspaceRoot - The workspace folder that holds the downloaded scripts.
+   */
   constructor(
     private readonly textFiles: ITextFileService,
     private readonly scmTextDocumentContentProvider: ScmTextDocumentContentProvider,
+    workspaceRoot: Uri,
   ) {
-    const workspaceRoot = workspace.workspaceFolders?.[0]?.uri;
-
-    if (!workspaceRoot) {
-      throw new Error("No workspace folder is open.");
-    }
-
     this._workspaceRoot = workspaceRoot;
 
     this._sourceControl = scm.createSourceControl(

@@ -2,7 +2,6 @@ import {
   CancellationToken,
   Disposable,
   env,
-  Event,
   EventEmitter,
   ProgressLocation,
   Uri,
@@ -11,6 +10,7 @@ import {
 } from "vscode";
 import { v4 as uuid } from "uuid";
 import { createHash, randomBytes } from "crypto";
+import { readSignInRedirect, tokenRequestBody } from "../shared/auth/authorizationCode";
 import { parseToken } from "../shared/auth/session";
 import type { Token } from "../shared/auth/session";
 import { SignInCancelledError } from "../shared/auth/signInCancelled";
@@ -18,12 +18,6 @@ import { SignInCancelledError } from "../shared/auth/signInCancelled";
 const CLIENT_ID = `1a5764a8090f136cc9d30f381626d5fa`;
 const REDIRECT_URI = "https://ejfasting.github.io/superoffice-tools/";
 const SIGN_IN_TIMEOUT_MS = 60_000;
-/** Resolves or rejects the pending promise for one event. */
-type EventAdapter<T, U> = (
-  value: T,
-  resolve: (value: U) => void,
-  reject: (reason: Error) => void,
-) => void | Promise<void>;
 
 class UriEventHandler extends EventEmitter<Uri> implements UriHandler {
   public handleUri(uri: Uri): void {
@@ -45,20 +39,18 @@ export interface IAuthenticationService {
 /**
  * Signs in to SuperOffice with OAuth 2.0 authorization code flow and PKCE. The browser redirects
  * to a GitHub Pages callback page, which hands the code back to VS Code through a URI handler.
+ * Each sign-in has its own `state` and only accepts the redirect that carries it, so sign-ins
+ * running at the same time, and unrelated links, do not interfere.
  */
 export class AuthenticationService implements IAuthenticationService, Disposable {
-  private _pendingStates: string[] = [];
-  private _codeVerifiers = new Map<string, string>();
-  private _codeExchangePromises = new Map<
-    string,
-    { promise: Promise<Token>; cancel: EventEmitter<void> }
-  >();
-  private _uriHandler = new UriEventHandler();
-  private _disposable: Disposable;
-  private _environment: string = "";
+  private readonly _uriHandler = new UriEventHandler();
+  private readonly _disposable: Disposable;
 
   constructor() {
-    this._disposable = Disposable.from(window.registerUriHandler(this._uriHandler));
+    this._disposable = Disposable.from(
+      window.registerUriHandler(this._uriHandler),
+      this._uriHandler,
+    );
   }
 
   /**
@@ -69,119 +61,123 @@ export class AuthenticationService implements IAuthenticationService, Disposable
   }
 
   public async login(environment: string): Promise<Token> {
-    this._environment = environment;
-
     return await window.withProgress<Token>(
       {
         location: ProgressLocation.Notification,
         title: "Signing in to SuperOffice...",
         cancellable: true,
       },
-      async (_, token) => {
-        const nonce: string = uuid();
-        const scopes = ["openid"];
-        const codeVerifier = toBase64UrlEncoding(randomBytes(32));
-        const codeChallenge = toBase64UrlEncoding(sha256(codeVerifier));
-        const callbackUri = await env.asExternalUri(Uri.parse(REDIRECT_URI));
-        const callbackQuery = new URLSearchParams(callbackUri.query);
-        const state = callbackQuery.get("state") || nonce;
-
-        this._pendingStates.push(state);
-        this._codeVerifiers.set(state, codeVerifier);
-
-        const searchParams = new URLSearchParams([
-          ["response_type", "code"],
-          ["client_id", CLIENT_ID],
-          ["redirect_uri", REDIRECT_URI],
-          ["state", state],
-          ["scope", scopes.join(" ")],
-          ["code_challenge_method", "S256"],
-          ["code_challenge", codeChallenge],
-        ]);
-
-        const uri = Uri.parse(
-          `https://${this._environment}.superoffice.com/login/common/oauth/authorize?${searchParams.toString()}`,
-        );
-
-        await env.openExternal(uri);
-
-        let codeExchangePromise = this._codeExchangePromises.get(scopes.join(" "));
-        if (!codeExchangePromise) {
-          codeExchangePromise = promiseFromEvent(this._uriHandler.event, this.handleUri);
-          this._codeExchangePromises.set(scopes.join(" "), codeExchangePromise);
-        }
-
-        try {
-          return await Promise.race([
-            codeExchangePromise.promise,
-            new Promise<Token>((_, reject) =>
-              setTimeout(
-                () => reject(new Error("Sign-in timed out. Try signing in again.")),
-                SIGN_IN_TIMEOUT_MS,
-              ),
-            ),
-            cancellation(token),
-          ]);
-        } finally {
-          this._pendingStates = this._pendingStates.filter((n) => n !== state);
-          codeExchangePromise?.cancel.fire();
-          this._codeExchangePromises.delete(scopes.join(" "));
-        }
-      },
+      (_, cancellation) => this.signIn(environment, cancellation),
     );
   }
 
   /**
-   * Handles the redirect back to VS Code: checks the state and exchanges the code for a token.
-   * @param uri - The redirect URI, with the code and state in its query.
-   * @param resolve - Called with the token.
-   * @param reject - Called when the redirect is not valid or the exchange fails.
+   * Opens the authorize page, waits for this sign-in's code and exchanges it for a token.
+   * @param environment - The SuperOffice environment, `sod` or `online`.
+   * @param cancellation - Cancelled when the user cancels the progress notification.
+   * @returns The token response.
    */
-  private handleUri: EventAdapter<Uri, Token> = async (uri, resolve, reject) => {
-    const query = new URLSearchParams(uri.query);
-    const code = query.get("code");
-    const state = query.get("state");
+  private async signIn(environment: string, cancellation: CancellationToken): Promise<Token> {
+    const state = uuid();
+    const codeVerifier = toBase64UrlEncoding(randomBytes(32));
+    // Listen before opening the browser, so a fast redirect is not missed. Awaiting both together
+    // keeps the wait's rejection handled when opening the browser fails.
+    const [code] = await Promise.all([
+      this.waitForCode(state, cancellation),
+      env.openExternal(authorizeUri(environment, state, codeVerifier)),
+    ]);
+    return await requestToken(environment, code, codeVerifier);
+  }
 
-    if (!code || !state) {
-      reject(new Error("SuperOffice returned no authorization code. Try signing in again."));
-      return;
-    }
+  /**
+   * Waits for the redirect that carries this sign-in's `state`, ignoring every other link.
+   * @param state - This sign-in's `state`.
+   * @param cancellation - Rejects the wait when cancelled.
+   * @returns The authorization code.
+   */
+  private waitForCode(state: string, cancellation: CancellationToken): Promise<string> {
+    const disposables: Disposable[] = [];
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
-    const codeVerifier = this._codeVerifiers.get(state);
-    // Only accept redirects for a sign-in this extension started.
-    if (!codeVerifier || !this._pendingStates.includes(state)) {
-      reject(
-        new Error("The sign-in response does not match a pending sign-in. Try signing in again."),
+    return new Promise<string>((resolve, reject) => {
+      if (cancellation.isCancellationRequested) {
+        reject(new SignInCancelledError());
+        return;
+      }
+      timer = setTimeout(
+        () => reject(new Error("Sign-in timed out. Try signing in again.")),
+        SIGN_IN_TIMEOUT_MS,
       );
-      return;
-    }
+      disposables.push(
+        cancellation.onCancellationRequested(() => reject(new SignInCancelledError())),
+        this._uriHandler.event((uri) => {
+          const redirect = readSignInRedirect(uri.query, state);
+          if (redirect.kind === "code") {
+            resolve(redirect.code);
+          } else if (redirect.kind === "failed") {
+            reject(new Error(redirect.message));
+          }
+        }),
+      );
+    }).finally(() => {
+      clearTimeout(timer);
+      disposables.forEach((d) => d.dispose());
+    });
+  }
+}
 
-    const body = `client_id=${CLIENT_ID}&code=${code}&grant_type=authorization_code&redirect_uri=${REDIRECT_URI}&code_verifier=${codeVerifier}`;
+/**
+ * Builds the URL of the SuperOffice authorize page for one sign-in.
+ * @param environment - The SuperOffice environment, `sod` or `online`.
+ * @param state - This sign-in's `state`.
+ * @param codeVerifier - The PKCE code verifier; the page receives its SHA-256 challenge.
+ * @returns The authorize page's URL.
+ */
+function authorizeUri(environment: string, state: string, codeVerifier: string): Uri {
+  const searchParams = new URLSearchParams([
+    ["response_type", "code"],
+    ["client_id", CLIENT_ID],
+    ["redirect_uri", REDIRECT_URI],
+    ["state", state],
+    ["scope", "openid"],
+    ["code_challenge_method", "S256"],
+    ["code_challenge", toBase64UrlEncoding(sha256(codeVerifier))],
+  ]);
+  return Uri.parse(
+    `https://${environment}.superoffice.com/login/common/oauth/authorize?${searchParams.toString()}`,
+  );
+}
 
-    const response = await fetch(
-      `https://${this._environment}.superoffice.com/login/common/oauth/tokens`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-          Accept: "application/json",
-        },
-        body,
-      },
+/**
+ * Exchanges an authorization code for a token.
+ * @param environment - The SuperOffice environment, `sod` or `online`.
+ * @param code - The authorization code from the redirect.
+ * @param codeVerifier - The PKCE code verifier this sign-in sent the challenge for.
+ * @returns The token response.
+ */
+async function requestToken(
+  environment: string,
+  code: string,
+  codeVerifier: string,
+): Promise<Token> {
+  const response = await fetch(`https://${environment}.superoffice.com/login/common/oauth/tokens`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      Accept: "application/json",
+    },
+    body: tokenRequestBody({ clientId: CLIENT_ID, code, redirectUri: REDIRECT_URI, codeVerifier }),
+  });
+
+  if (!response.ok) {
+    // The body only adds detail to the error below; without it the status code still explains.
+    const details = await response.text().catch(() => "");
+    throw new Error(
+      `The token endpoint returned HTTP ${response.status}${details ? `: ${details}` : ""}.`,
     );
+  }
 
-    if (!response.ok) {
-      const details = await response.text().catch(() => "");
-      reject(
-        new Error(
-          `The token endpoint returned HTTP ${response.status}${details ? `: ${details}` : ""}.`,
-        ),
-      );
-      return;
-    }
-
-    resolve(parseToken(await response.json()));
-  };
+  return parseToken(await response.json());
 }
 
 function toBase64UrlEncoding(buffer: Buffer): string {
@@ -190,39 +186,4 @@ function toBase64UrlEncoding(buffer: Buffer): string {
 
 function sha256(buffer: string | Uint8Array): Buffer {
   return createHash("sha256").update(buffer).digest();
-}
-
-function cancellation(token: CancellationToken): Promise<never> {
-  return promiseFromEvent<void, never>(token.onCancellationRequested, (_, __, reject) =>
-    reject(new SignInCancelledError()),
-  ).promise;
-}
-
-/**
- * Returns a promise that settles when the adapter resolves or rejects it for one of the events.
- * Based on https://github.com/estruyf/vscode-auth-sample/blob/main/src/util.ts.
- * @param event - The event to listen to.
- * @param adapter - Decides, for each event, whether to resolve or reject.
- * @returns The promise, and an emitter that rejects it when fired.
- */
-function promiseFromEvent<T, U>(
-  event: Event<T>,
-  adapter: EventAdapter<T, U>,
-): { promise: Promise<U>; cancel: EventEmitter<void> } {
-  let subscription: Disposable | undefined;
-  const cancel = new EventEmitter<void>();
-
-  return {
-    promise: new Promise<U>((resolve, reject) => {
-      cancel.event(() => reject(new SignInCancelledError()));
-      subscription = event((value: T) => {
-        try {
-          Promise.resolve(adapter(value, resolve, reject)).catch(reject);
-        } catch (error) {
-          reject(error);
-        }
-      });
-    }).finally(() => subscription?.dispose()),
-    cancel,
-  };
 }

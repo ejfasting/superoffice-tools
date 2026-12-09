@@ -71,7 +71,7 @@ export async function activate(context: ExtensionContext): Promise<void> {
   /**
    * Reloads the explorer for the new session, or clears it when signed out. Details and request
    * tabs are closed, since they show data from, or send to, the previous session.
-   * Registered before any await, so a session restored during activation is not missed.
+   * A session restored before this listener existed fired no event, so the check below loads it.
    */
   const onSessionChanged = (): void => {
     detailsPanels.closeAll();

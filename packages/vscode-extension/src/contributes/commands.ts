@@ -38,7 +38,8 @@ export interface CommandDependencies {
   /** The SuperOffice authentication provider's ID. */
   readonly authProviderId: string;
   readonly scriptService: IScriptService;
-  readonly scmService: IScmService;
+  /** `undefined` when no folder is open; its commands are only offered in the source control view. */
+  readonly scmService: IScmService | undefined;
   readonly explorerStore: IExplorerStore;
   readonly detailsPanels: DetailsPanels;
   readonly apiSpecService: IApiSpecService;
@@ -181,7 +182,7 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
       }
 
       try {
-        await scmService.discardChanges(resourceUri);
+        await scmService?.discardChanges(resourceUri);
       } catch (error) {
         window.showErrorMessage(
           `Could not discard changes to ${filename}: ${errorSentence(error)}`,
@@ -195,7 +196,7 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
         return;
       }
       try {
-        await scmService.openFile(resourceUri);
+        await scmService?.openFile(resourceUri);
       } catch (error) {
         window.showErrorMessage(`Could not open ${resourceUri.path}: ${errorSentence(error)}`);
       }
