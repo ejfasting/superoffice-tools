@@ -11,7 +11,8 @@ import {
   workspace,
 } from "vscode";
 import { ScmTextDocumentContentProvider } from "../providers/scmTextDocumentContentProvider";
-import { parseStringRecord } from "../shared/unknownValue";
+import type { Logger } from "../shared/logger";
+import { isRecord, parseJson, parseStringRecord } from "../shared/unknownValue";
 import type { ITextFileService } from "./textFileService";
 
 /** Tracks downloaded scripts in the SuperOffice source control view. */
@@ -97,11 +98,13 @@ export class ScmService implements IScmService, Disposable {
    * @param textFiles - Reads and writes the tracked files.
    * @param scmTextDocumentContentProvider - Holds the server versions of the tracked scripts.
    * @param workspaceRoot - The workspace folder that holds the downloaded scripts.
+   * @param log - Records tracked scripts that cannot be restored.
    */
   constructor(
     private readonly textFiles: ITextFileService,
     private readonly scmTextDocumentContentProvider: ScmTextDocumentContentProvider,
     workspaceRoot: Uri,
+    private readonly log: Logger,
   ) {
     this._workspaceRoot = workspaceRoot;
 
@@ -134,12 +137,16 @@ export class ScmService implements IScmService, Disposable {
 
     for (const [relativePath, sha1] of entries) {
       const content = await this.textFiles.readFile(this._objectUri(sha1));
-      if (content !== undefined) {
-        const localUri = this._workspaceRoot.with({
-          path: `${this._workspaceRoot.path}${relativePath}`,
-        });
-        this.scmTextDocumentContentProvider.store(localUri, content);
+      if (content === undefined) {
+        this.log.warn(
+          `The server version of ${relativePath} is missing from .superoffice/objects, so it is not tracked.`,
+        );
+        continue;
       }
+      const localUri = this._workspaceRoot.with({
+        path: `${this._workspaceRoot.path}${relativePath}`,
+      });
+      this.scmTextDocumentContentProvider.store(localUri, content);
     }
 
     await this._refresh();
@@ -200,7 +207,14 @@ export class ScmService implements IScmService, Disposable {
    */
   private async _readIndex(): Promise<Record<string, string>> {
     const raw = await this.textFiles.readFile(this._indexUri);
-    return raw === undefined ? {} : parseStringRecord(raw);
+    if (raw === undefined) {
+      return {};
+    }
+    if (!isRecord(parseJson(raw))) {
+      this.log.warn(".superoffice/index.json is not valid, so no downloaded scripts are tracked.");
+      return {};
+    }
+    return parseStringRecord(raw);
   }
 
   /**

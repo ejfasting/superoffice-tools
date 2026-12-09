@@ -3,6 +3,7 @@ import { ScmTextDocumentContentProvider } from "../providers/scmTextDocumentCont
 import { ScmService } from "../services/scmService";
 import type { IScmService } from "../services/scmService";
 import type { ITextFileService } from "../services/textFileService";
+import type { Logger } from "../shared/logger";
 
 /** URI scheme for the server version of a downloaded script, shown on the left of a diff. */
 export const ORIGINAL_SCHEME = "superoffice-original";
@@ -13,11 +14,13 @@ export const ORIGINAL_SCHEME = "superoffice-original";
  * so nothing is registered; VS Code restarts the extension when the first folder is opened.
  * @param context - The extension context; registrations are disposed with it.
  * @param textFiles - Reads and writes the tracked files.
+ * @param log - Records tracked scripts that cannot be restored.
  * @returns The source control service, or `undefined` when no folder is open.
  */
 export async function registerSourceControl(
   context: ExtensionContext,
   textFiles: ITextFileService,
+  log: Logger,
 ): Promise<IScmService | undefined> {
   const workspaceRoot = workspace.workspaceFolders?.[0]?.uri;
   if (!workspaceRoot) {
@@ -31,7 +34,7 @@ export async function registerSourceControl(
   );
   context.subscriptions.push(scmTextDocumentContentProvider);
 
-  const scmService = new ScmService(textFiles, scmTextDocumentContentProvider, workspaceRoot);
+  const scmService = new ScmService(textFiles, scmTextDocumentContentProvider, workspaceRoot, log);
   context.subscriptions.push(scmService);
   await scmService.initialize();
 

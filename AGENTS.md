@@ -102,7 +102,7 @@ Each folder under `packages/vscode-extension/src/` has one job:
 
 - No other top-level folders, and no catch-all files such as `utils.ts` or `helpers.ts`. Name a file after what it does.
 - If a function does not need `vscode` or I/O, it goes in `shared/`, even if only the host uses it. Nothing in `shared/` imports `vscode` _(lint)_.
-- `shared/` has one folder per feature and per topic that several features use. Put a file in the folder it belongs to; only helpers used across features (`errors.ts`, `unknownValue.ts`) sit directly in `shared/`. A new folder needs the same justification as any other (see Scope).
+- `shared/` has one folder per feature and per topic that several features use. Put a file in the folder it belongs to; only helpers used across features (`errors.ts`, `unknownValue.ts`, `logger.ts`) sit directly in `shared/`. A new folder needs the same justification as any other (see Scope).
 
   | `shared/` folder   | Holds                                                                        |
   | ------------------ | ---------------------------------------------------------------------------- |
@@ -143,7 +143,8 @@ Each folder under `packages/vscode-extension/src/` has one job:
 - Declare a custom `Error` class next to the code that throws it, and set its `name`.
 - User-facing text is a full sentence that ends with a period. It says what failed and, when the user can do something, what to do: "Script not found. Try refreshing the explorer."
 - Do not swallow errors. A deliberate ignore gets a comment that says why.
-- No `console.log` or `console.error` in extension host code _(lint)_: throw, or ignore on purpose. If logging is needed later, add one shared "SuperOffice" `LogOutputChannel` created in `extension.ts`, and update this file. The language server may write to stderr.
+- No `console.log` or `console.error` in extension host code _(lint)_. Log through the one "SuperOffice" `LogOutputChannel` created in `extension.ts`; classes receive it through their constructor as `Logger` (`shared/logger.ts`), which tests fake. The language server may write to stderr.
+- Log a failure that is ignored on purpose or replaced by a default, as a warning, so it is not silent. Errors shown to the user are not logged again. Never log tokens, sessions or response bodies.
 
 ## Types and untrusted data
 

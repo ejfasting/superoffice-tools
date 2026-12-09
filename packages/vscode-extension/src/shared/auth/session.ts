@@ -85,20 +85,40 @@ export function parseIdTokenClaims(idToken: string): IdTokenClaims {
   return { contextIdentifier, webApiUri };
 }
 
+/** The sessions read from VS Code's secret storage. */
+export interface StoredSessions {
+  readonly sessions: SuperOfficeAuthenticationSession[];
+  /** What could not be read and was left out, as a sentence for the log; `undefined` when nothing. */
+  readonly problem: string | undefined;
+}
+
 /**
  * Reads the sessions kept in VS Code's secret storage.
  * @param text - The stored JSON, or `undefined` when nothing is stored.
- * @returns The valid sessions. Invalid entries are left out, so a corrupt store means signed out.
+ * @returns The valid sessions, and what was left out. Invalid entries are dropped, so a corrupt
+ * store means signed out.
  */
-export function parseStoredSessions(text: string | undefined): SuperOfficeAuthenticationSession[] {
-  const value = text === undefined ? undefined : parseJson(text);
-  if (!Array.isArray(value)) {
-    return [];
+export function parseStoredSessions(text: string | undefined): StoredSessions {
+  if (text === undefined) {
+    return { sessions: [], problem: undefined };
   }
-  return value.flatMap((entry: unknown) => {
+  const value = parseJson(text);
+  if (!Array.isArray(value)) {
+    return {
+      sessions: [],
+      problem: "The stored SuperOffice sessions are not a list; none were read.",
+    };
+  }
+  const sessions = value.flatMap((entry: unknown) => {
     const session = toSession(entry);
     return session ? [session] : [];
   });
+  const dropped = value.length - sessions.length;
+  return {
+    sessions,
+    problem:
+      dropped === 0 ? undefined : `${dropped} stored SuperOffice session(s) could not be read.`,
+  };
 }
 
 /**

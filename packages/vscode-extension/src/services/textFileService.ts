@@ -1,4 +1,6 @@
-import { Uri, workspace } from "vscode";
+import { FileSystemError, Uri, workspace } from "vscode";
+import { errorMessage } from "../shared/errors";
+import type { Logger } from "../shared/logger";
 
 /**
  * Reads and writes UTF-8 text files at any path. It knows nothing about SuperOffice; the services
@@ -33,12 +35,18 @@ export interface ITextFileService {
  * The only code that calls `workspace.fs`, so file access has one place to look at and one to fake.
  */
 export class TextFileService implements ITextFileService {
+  constructor(private readonly log: Logger) {}
+
   public async readFile(fileUri: Uri): Promise<string | undefined> {
     try {
       const fileData = await workspace.fs.readFile(fileUri);
       return Buffer.from(fileData).toString("utf8");
-    } catch {
-      // Callers treat a missing file as "nothing stored yet", so the reason does not matter.
+    } catch (error) {
+      // Callers treat an unreadable file as "nothing stored yet". A missing file is the normal
+      // case; any other reason, such as a permission error, is worth a line in the log.
+      if (!(error instanceof FileSystemError && error.code === "FileNotFound")) {
+        this.log.warn(`Could not read ${fileUri.fsPath}: ${errorMessage(error)}`);
+      }
       return undefined;
     }
   }
