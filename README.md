@@ -87,12 +87,14 @@ vp install
 vp run langium:bundle
 vp check
 vp test
+vp run vscode:bundle
 ```
 
 ## Contributing
 
-- Keep changes focused and scoped.
-- Run `vp check` and `vp test` before opening a PR.
+- Keep changes focused and scoped: one task per PR.
+- Before opening a PR, run `vp check`, `vp test` and `vp run vscode:bundle` (the production build; it does not publish).
+- Fill in the PR template. The rules for code and for agents are in [AGENTS.md](AGENTS.md).
 
 ## License
 

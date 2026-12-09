@@ -20,3 +20,4 @@ jobs:
       - run: vp run langium:bundle
       - run: vp check
       - run: vp test
+      - run: vp run vscode:bundle
