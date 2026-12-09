@@ -10,6 +10,8 @@ import type {
 } from "../../shared/webviewProtocol/messages";
 import { initialRequestInput } from "../../shared/webapiTester/requestTab";
 import { Codicon } from "../components/Codicon";
+import { ErrorMessage, Note } from "../components/Status";
+import { isSendShortcut } from "../../shared/keyboard/sendShortcut";
 import { MethodBadge } from "../components/MethodBadge";
 import { PageHeader } from "../components/PageHeader";
 import { usePersistedState } from "../host/usePersistedState";
@@ -51,7 +53,7 @@ export function RequestForm({ content, outcome, send }: RequestFormProps): React
     }
   };
   const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+    if (isSendShortcut(event)) {
       event.preventDefault();
       sendRequest();
     }
@@ -100,10 +102,9 @@ export function RequestForm({ content, outcome, send }: RequestFormProps): React
       {attempted && !built.ok && <ValidationErrors errors={built.errors} />}
 
       {operation.fileUpload && (
-        <p className="status" role="note">
-          <Codicon name="info" /> This endpoint takes a file upload, which the tester cannot send
-          yet.
-        </p>
+        <Note icon="info" role="note">
+          This endpoint takes a file upload, which the tester cannot send yet.
+        </Note>
       )}
 
       <section aria-labelledby="parameters-heading">
@@ -147,14 +148,5 @@ export function RequestForm({ content, outcome, send }: RequestFormProps): React
 }
 
 function ValidationErrors({ errors }: { readonly errors: readonly string[] }): ReactElement {
-  return (
-    <div className="status status-error" role="alert">
-      <p>Fix these before sending:</p>
-      <ul>
-        {errors.map((error, index) => (
-          <li key={index}>{error}</li>
-        ))}
-      </ul>
-    </div>
-  );
+  return <ErrorMessage details={errors}>Fix these before sending:</ErrorMessage>;
 }

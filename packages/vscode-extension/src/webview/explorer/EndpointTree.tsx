@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { Note } from "../components/Status";
 import {
   displayPath,
   endpointKey,
@@ -46,7 +47,7 @@ export function EndpointTree(props: EndpointTreeProps): ReactElement {
   const { onKeyDown, itemAttributes } = useTreeKeyboard(rows, activate, !props.expandAll);
 
   if (props.groups.length === 0) {
-    return <p className="status">No endpoints match.</p>;
+    return <Note>No endpoints match.</Note>;
   }
 
   const endpointItem = (endpoint: EndpointSummary): ReactElement | null => {

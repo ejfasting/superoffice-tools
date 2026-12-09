@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { ScriptTreeEntry } from "../src/shared/explorer/explorerData";
 import { buildScriptTree } from "../src/shared/explorer/scriptTree";
-import { treeNavigationAction, visibleRows } from "../src/shared/keyboard/treeNavigation";
+import {
+  isActivationKey,
+  treeNavigationAction,
+  visibleRows,
+} from "../src/shared/keyboard/treeNavigation";
 import { script } from "./helpers/scripts";
 
 // Customer/            folder:Customer
@@ -18,6 +22,14 @@ const TREE: readonly ScriptTreeEntry[] = buildScriptTree([
 function rows(open: readonly string[]): ReturnType<typeof visibleRows> {
   return visibleRows(TREE, (path) => open.includes(path));
 }
+
+describe("isActivationKey", () => {
+  it("activates on Enter and Space only", () => {
+    expect(isActivationKey("Enter")).toBe(true);
+    expect(isActivationKey(" ")).toBe(true);
+    expect(isActivationKey("ArrowRight")).toBe(false);
+  });
+});
 
 describe("visibleRows", () => {
   it("lists top-level rows and the children of open folders, with levels and parents", () => {

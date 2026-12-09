@@ -14,7 +14,7 @@ import type { ApiResponse, DisplayBody } from "../../shared/webapiTester/respons
 import { Codicon } from "../components/Codicon";
 import { DataTable } from "../components/DataTable";
 import { MethodBadge } from "../components/MethodBadge";
-import { ErrorMessage, Loading } from "../components/Status";
+import { ErrorMessage, Loading, Note } from "../components/Status";
 import { Tabs } from "../components/Tabs";
 import { oneOf } from "../../shared/unknownValue";
 import { usePersistedState } from "../host/usePersistedState";
@@ -42,7 +42,7 @@ export function ResponseView({ outcome, send }: ResponseViewProps): ReactElement
     <section className="response" aria-labelledby="response-heading">
       <h2 id="response-heading">Response</h2>
       {outcome === undefined ? (
-        <p className="status">Send the request to see the response here.</p>
+        <Note>Send the request to see the response here.</Note>
       ) : (
         <>
           <p className="response-target mono">
@@ -116,11 +116,10 @@ function ResponseDetails({
       </p>
 
       {response.truncated && (
-        <p className="status">
-          <Codicon name="warning" /> The body is {formatBytes(response.sizeBytes)}, so only the
-          first {formatBytes(MAX_DISPLAY_BYTES)} is shown here. Copy and Open in editor use all of
-          it.
-        </p>
+        <Note icon="warning">
+          The body is {formatBytes(response.sizeBytes)}, so only the first{" "}
+          {formatBytes(MAX_DISPLAY_BYTES)} is shown here. Copy and Open in editor use all of it.
+        </Note>
       )}
 
       <Tabs
@@ -165,7 +164,7 @@ function ResponsePanel({
   }
   switch (body.kind) {
     case "empty":
-      return <p className="status">The response has no body.</p>;
+      return <Note>The response has no body.</Note>;
     case "json":
       return tab === "body" ? <JsonTree value={body.value} /> : <RawBody text={body.pretty} />;
     case "text":

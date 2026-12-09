@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { Note } from "../components/Status";
 import type {
   ScriptFolderEntry,
   ScriptLeafEntry,
@@ -46,7 +47,7 @@ export function ScriptTree(props: ScriptTreeProps): ReactElement {
   const keyboard = useTreeKeyboard(rows, (row) => activate(row.entry, props), !props.expandAll);
 
   if (props.entries.length === 0) {
-    return <p className="status">No scripts match.</p>;
+    return <Note>No scripts match.</Note>;
   }
 
   const tree: TreeContext = {

@@ -64,6 +64,16 @@ export function isTreeNavigationKey(key: string): key is TreeNavigationKey {
 }
 
 /**
+ * Checks whether a keyboard key activates the focused tree row, as the WAI-ARIA tree pattern
+ * allows: Enter, and Space for a row that has no other use for it.
+ * @param key - `KeyboardEvent.key`.
+ * @returns `true` for Enter and Space.
+ */
+export function isActivationKey(key: string): boolean {
+  return key === "Enter" || key === " ";
+}
+
+/**
  * Lists the rows the tree shows: every top-level entry, and the children of open folders.
  * @param entries - The top-level entries of the tree.
  * @param isOpen - Whether the folder with the given path is open.
