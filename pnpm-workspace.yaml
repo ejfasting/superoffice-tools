@@ -9,7 +9,7 @@ catalogs:
     vite: npm:@voidzero-dev/vite-plus-core@8.4.0
     vite-plus: 1.9.0
     vscode-languageserver: 10.1.1
-    vscode-languageclient: 10.1.1
+    vscode-languageclient: 12.0.0
     "@types/node": 22.18.0
     "@types/mocha": 10.0.10
     "@types/vscode": 1.107.0
