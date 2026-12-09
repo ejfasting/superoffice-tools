@@ -76,7 +76,7 @@ export function EndpointTree(props: EndpointTreeProps): ReactElement {
             attributes={itemAttributes(row, group.name)}
             onActivate={() => activate(row)}
           >
-            {group.endpoints.map(endpointItem)}
+            {row.expanded && group.endpoints.map(endpointItem)}
           </GroupItem>
         );
       })}
@@ -104,7 +104,7 @@ interface GroupItemProps {
   /** The `treeitem` attributes from {@link useTreeKeyboard}. */
   readonly attributes: TreeItemAttributes;
   readonly onActivate: () => void;
-  /** The group's endpoint items, shown while it is open. */
+  /** The group's endpoint items. Only built while the group is open, so closed groups cost nothing. */
   readonly children: ReactNode;
 }
 
