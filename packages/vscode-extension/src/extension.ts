@@ -8,10 +8,12 @@ import { registerSourceControl } from "./contributes/sourceControl";
 import { registerViews } from "./contributes/views";
 import { DetailsPanels } from "./providers/detailsPanels";
 import { RequestPanels } from "./providers/requestPanels";
+import type { SuperOfficeAuthenticationProvider } from "./providers/authenticationProvider";
 import { ApiRequestService } from "./services/apiRequestService";
 import { ApiSpecService } from "./services/apiSpecService";
 import { AuthenticationService } from "./services/authenticationService";
 import { ExplorerStore } from "./services/explorerStore";
+import type { IExplorerStore } from "./services/explorerStore";
 import { TextFileService } from "./services/textFileService";
 import { FileSystemService } from "./services/fileSystemService";
 import { HttpService } from "./services/httpService";
@@ -71,27 +73,38 @@ export async function activate(context: ExtensionContext): Promise<void> {
   });
   registerViews(context, explorerStore);
 
-  /**
-   * Reloads the explorer for the new session, or clears it when signed out. Details and request
-   * tabs are closed, since they show data from, or send to, the previous session.
-   * A session restored before this listener existed fired no event, so the check below loads it.
-   */
+  followSession(context, authProvider, explorerStore, [detailsPanels, requestPanels]);
+  registerBuiltinsFileSystem(context);
+  client = await startLanguageClient(context);
+}
+
+/**
+ * Reloads the explorer for each new session, or clears it when signed out. Open tabs are closed,
+ * since they show data from, or send to, the previous session. A session restored before the
+ * listener existed fired no event, so it is loaded here.
+ * @param context - The extension context; the listener is disposed with it.
+ * @param authProvider - Tells when the session changes, and which session is current.
+ * @param explorerStore - The explorer's data.
+ * @param tabs - The details and request tabs.
+ */
+function followSession(
+  context: ExtensionContext,
+  authProvider: SuperOfficeAuthenticationProvider,
+  explorerStore: IExplorerStore,
+  tabs: readonly { closeAll(): void }[],
+): void {
   const onSessionChanged = (): void => {
-    detailsPanels.closeAll();
-    requestPanels.closeAll();
-    if (!currentSession()) {
+    tabs.forEach((panels) => panels.closeAll());
+    if (!authProvider.getCurrentSession()) {
       explorerStore.clear();
       return;
     }
     void explorerStore.load();
   };
   context.subscriptions.push(authProvider.onDidChangeSessions(onSessionChanged));
-  if (currentSession()) {
+  if (authProvider.getCurrentSession()) {
     onSessionChanged();
   }
-
-  registerBuiltinsFileSystem(context);
-  client = await startLanguageClient(context);
 }
 
 /**

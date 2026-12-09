@@ -1,12 +1,4 @@
-import {
-  authentication,
-  commands,
-  Disposable,
-  ExtensionContext,
-  ProgressLocation,
-  Uri,
-  window,
-} from "vscode";
+import { authentication, commands, ExtensionContext, ProgressLocation, Uri, window } from "vscode";
 import { DetailsPanels } from "../providers/detailsPanels";
 import { RequestPanels } from "../providers/requestPanels";
 import type { IApiSpecService } from "../services/apiSpecService";
@@ -48,6 +40,9 @@ export interface CommandDependencies {
   readonly currentWebApiUri: () => string | undefined;
 }
 
+/** Handles one command; `arg` is whatever VS Code or the webview passed. */
+type CommandHandler = (arg: unknown) => unknown;
+
 /**
  * Registers the extension's commands.
  * Explorer commands take a plain object argument (`{ primaryKey }`, `{ path }`, `{ name }` or `{ id }`). The explorer
@@ -58,150 +53,151 @@ export interface CommandDependencies {
  * @returns Nothing; the registrations are added to `context.subscriptions`.
  */
 export function registerCommands(context: ExtensionContext, deps: CommandDependencies): void {
-  const { authProviderId, scriptService, scmService, explorerStore, detailsPanels } = deps;
-  const { apiSpecService, requestPanels, currentWebApiUri } = deps;
+  // A record keyed by the enum, so a command without a handler does not compile.
+  const handlers: Readonly<Record<Commands, CommandHandler>> = {
+    [Commands.Authenticate]: () => signIn(deps.authProviderId),
+    [Commands.RefreshExplorer]: () => deps.explorerStore.load(),
+    [Commands.ViewScriptDetails]: (arg) => viewScriptDetails(deps, arg),
+    [Commands.DownloadScript]: (arg) => downloadScript(deps, arg),
+    [Commands.DownloadScriptFolder]: (arg) => downloadScriptFolder(deps, arg),
+    [Commands.ViewExtraTable]: (arg) => viewExtraTable(deps, arg),
+    [Commands.OpenEndpoint]: (arg) => openEndpoint(deps, arg),
+    [Commands.DiscardChanges]: (arg) => discardChanges(deps.scmService, arg),
+    [Commands.OpenFile]: (arg) => openFile(deps.scmService, arg),
+  };
+  for (const command of Object.values(Commands)) {
+    context.subscriptions.push(commands.registerCommand(command, handlers[command]));
+  }
+}
 
-  const register = (command: Commands, handler: (arg: unknown) => unknown): Disposable =>
-    commands.registerCommand(command, handler);
+async function signIn(authProviderId: string): Promise<void> {
+  try {
+    const session = await authentication.getSession(authProviderId, [], { createIfNone: true });
+    window.showInformationMessage(`Signed in to ${session.account.label}.`);
+  } catch (error) {
+    if (isSignInCancelled(error)) {
+      return;
+    }
+    window.showErrorMessage(`Could not sign in to SuperOffice: ${errorSentence(error)}`);
+  }
+}
 
-  context.subscriptions.push(
-    register(Commands.Authenticate, async () => {
-      try {
-        const session = await authentication.getSession(authProviderId, [], { createIfNone: true });
-        window.showInformationMessage(`Signed in to ${session.account.label}.`);
-      } catch (error) {
-        if (isSignInCancelled(error)) {
-          return;
-        }
-        window.showErrorMessage(`Could not sign in to SuperOffice: ${errorSentence(error)}`);
-      }
-    }),
+function viewScriptDetails(deps: CommandDependencies, arg: unknown): void {
+  const script = findScript(deps.explorerStore, arg);
+  if (!script) {
+    showScriptNotFound();
+    return;
+  }
+  deps.detailsPanels.show({ kind: "script", script });
+}
 
-    register(Commands.RefreshExplorer, () => explorerStore.load()),
+async function downloadScript(deps: CommandDependencies, arg: unknown): Promise<void> {
+  const script = findScript(deps.explorerStore, arg);
+  if (!script) {
+    showScriptNotFound();
+    return;
+  }
+  try {
+    await window.withProgress(
+      { location: ProgressLocation.Notification, title: `Downloading ${script.name}...` },
+      () => deps.scriptService.downloadScript(script),
+    );
+  } catch (error) {
+    if (error instanceof SessionExpiredError) {
+      return; // Signing out already told the user to sign in again.
+    }
+    window.showErrorMessage(`Failed to download ${script.name}: ${errorSentence(error)}`);
+  }
+}
 
-    register(Commands.ViewScriptDetails, (arg) => {
-      const script = findScript(explorerStore, arg);
-      if (!script) {
-        showScriptNotFound();
-        return;
-      }
-      detailsPanels.show({ kind: "script", script });
-    }),
-
-    register(Commands.DownloadScript, async (arg) => {
-      const script = findScript(explorerStore, arg);
-      if (!script) {
-        showScriptNotFound();
-        return;
-      }
-      try {
-        await window.withProgress(
-          { location: ProgressLocation.Notification, title: `Downloading ${script.name}...` },
-          () => scriptService.downloadScript(script),
-        );
-      } catch (error) {
-        if (error instanceof SessionExpiredError) {
-          return; // Signing out already told the user to sign in again.
-        }
-        window.showErrorMessage(`Failed to download ${script.name}: ${errorSentence(error)}`);
-      }
-    }),
-
-    register(Commands.DownloadScriptFolder, async (arg) => {
-      const path = stringField(arg, "path");
-      if (path === undefined) {
-        window.showErrorMessage(
-          "No script folder was given. Right-click a folder in the explorer.",
-        );
-        return;
-      }
-      const scripts = scriptsInFolder(explorerStore.allScripts(), path);
-      const results = await window.withProgress(
-        {
-          location: ProgressLocation.Notification,
-          title: `Downloading ${scripts.length} scripts from ${path}...`,
-        },
-        () => scriptService.downloadScripts(scripts),
-      );
-      const summary = `Downloaded ${results.downloadedCount} of ${scripts.length} scripts from ${path}.`;
-      if (results.errors.length > 0) {
-        window.showWarningMessage(
-          `${summary} ${results.errors.length} failed: ${results.errors.join("; ")}`,
-        );
-      } else {
-        window.showInformationMessage(summary);
-      }
-    }),
-
-    register(Commands.ViewExtraTable, (arg) => {
-      const name = stringField(arg, "name");
-      const table = name === undefined ? undefined : explorerStore.findExtraTable(name);
-      if (!table) {
-        window.showErrorMessage("Extra table not found. Try refreshing the explorer.");
-        return;
-      }
-      detailsPanels.show({ kind: "extraTable", table });
-    }),
-
-    register(Commands.OpenEndpoint, async (arg) => {
-      const id = stringField(arg, "id");
-      try {
-        const found = id === undefined ? undefined : await apiSpecService.findOperation("rest", id);
-        if (!found) {
-          window.showErrorMessage("Endpoint not found. Try refreshing the explorer.");
-          return;
-        }
-        const schemas = await apiSpecService.bodySchemas("rest");
-        // Read the session only after the awaits: a sign-out or tenant switch during the reads
-        // has closed every request tab, and this tab must not reopen for the old tenant.
-        const webApiUri = currentWebApiUri();
-        if (webApiUri === undefined) {
-          window.showErrorMessage("Sign in to SuperOffice to send requests.");
-          return;
-        }
-        requestPanels.show(requestTabContent(found.catalog, found.operation, schemas, webApiUri));
-      } catch (error) {
-        window.showErrorMessage(`Could not open the endpoint: ${errorSentence(error)}`);
-      }
-    }),
-
-    register(Commands.DiscardChanges, async (arg) => {
-      const resourceUri = resourceUriOf(arg);
-      if (!resourceUri) {
-        return;
-      }
-      const filename = resourceUri.path.split("/").pop() ?? resourceUri.path;
-      const confirmed = await window.showWarningMessage(
-        `Discard changes to ${filename}? This will restore the version last downloaded from SuperOffice (might not be latest!).`,
-        { modal: true },
-        "Discard",
-      );
-
-      if (confirmed !== "Discard") {
-        return;
-      }
-
-      try {
-        await scmService?.discardChanges(resourceUri);
-      } catch (error) {
-        window.showErrorMessage(
-          `Could not discard changes to ${filename}: ${errorSentence(error)}`,
-        );
-      }
-    }),
-
-    register(Commands.OpenFile, async (arg) => {
-      const resourceUri = resourceUriOf(arg);
-      if (!resourceUri) {
-        return;
-      }
-      try {
-        await scmService?.openFile(resourceUri);
-      } catch (error) {
-        window.showErrorMessage(`Could not open ${resourceUri.path}: ${errorSentence(error)}`);
-      }
-    }),
+async function downloadScriptFolder(deps: CommandDependencies, arg: unknown): Promise<void> {
+  const path = stringField(arg, "path");
+  if (path === undefined) {
+    window.showErrorMessage("No script folder was given. Right-click a folder in the explorer.");
+    return;
+  }
+  const scripts = scriptsInFolder(deps.explorerStore.allScripts(), path);
+  const results = await window.withProgress(
+    {
+      location: ProgressLocation.Notification,
+      title: `Downloading ${scripts.length} scripts from ${path}...`,
+    },
+    () => deps.scriptService.downloadScripts(scripts),
   );
+  const summary = `Downloaded ${results.downloadedCount} of ${scripts.length} scripts from ${path}.`;
+  if (results.errors.length > 0) {
+    window.showWarningMessage(
+      `${summary} ${results.errors.length} failed: ${results.errors.join("; ")}`,
+    );
+  } else {
+    window.showInformationMessage(summary);
+  }
+}
+
+function viewExtraTable(deps: CommandDependencies, arg: unknown): void {
+  const name = stringField(arg, "name");
+  const table = name === undefined ? undefined : deps.explorerStore.findExtraTable(name);
+  if (!table) {
+    window.showErrorMessage("Extra table not found. Try refreshing the explorer.");
+    return;
+  }
+  deps.detailsPanels.show({ kind: "extraTable", table });
+}
+
+async function openEndpoint(deps: CommandDependencies, arg: unknown): Promise<void> {
+  const id = stringField(arg, "id");
+  try {
+    const found =
+      id === undefined ? undefined : await deps.apiSpecService.findOperation("rest", id);
+    if (!found) {
+      window.showErrorMessage("Endpoint not found. Try refreshing the explorer.");
+      return;
+    }
+    const schemas = await deps.apiSpecService.bodySchemas("rest");
+    // Read the session only after the awaits: a sign-out or tenant switch during the reads
+    // has closed every request tab, and this tab must not reopen for the old tenant.
+    const webApiUri = deps.currentWebApiUri();
+    if (webApiUri === undefined) {
+      window.showErrorMessage("Sign in to SuperOffice to send requests.");
+      return;
+    }
+    deps.requestPanels.show(requestTabContent(found.catalog, found.operation, schemas, webApiUri));
+  } catch (error) {
+    window.showErrorMessage(`Could not open the endpoint: ${errorSentence(error)}`);
+  }
+}
+
+async function discardChanges(scmService: IScmService | undefined, arg: unknown): Promise<void> {
+  const resourceUri = resourceUriOf(arg);
+  if (!resourceUri) {
+    return;
+  }
+  const filename = resourceUri.path.split("/").pop() ?? resourceUri.path;
+  const confirmed = await window.showWarningMessage(
+    `Discard changes to ${filename}? This will restore the version last downloaded from SuperOffice (might not be latest!).`,
+    { modal: true },
+    "Discard",
+  );
+  if (confirmed !== "Discard") {
+    return;
+  }
+  try {
+    await scmService?.discardChanges(resourceUri);
+  } catch (error) {
+    window.showErrorMessage(`Could not discard changes to ${filename}: ${errorSentence(error)}`);
+  }
+}
+
+async function openFile(scmService: IScmService | undefined, arg: unknown): Promise<void> {
+  const resourceUri = resourceUriOf(arg);
+  if (!resourceUri) {
+    return;
+  }
+  try {
+    await scmService?.openFile(resourceUri);
+  } catch (error) {
+    window.showErrorMessage(`Could not open ${resourceUri.path}: ${errorSentence(error)}`);
+  }
 }
 
 function findScript(store: IExplorerStore, arg: unknown): ScriptInfo | undefined {
