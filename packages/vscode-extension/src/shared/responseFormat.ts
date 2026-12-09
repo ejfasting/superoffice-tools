@@ -1,3 +1,4 @@
+import { indentJson } from "./jsonText";
 import type { JsonValue } from "@ejfasting/webapi-spec";
 
 /** The largest body, in bytes, that a request tab shows. Larger bodies open in an editor instead. */
@@ -69,7 +70,7 @@ export function statusCategory(status: number): StatusCategory {
 }
 
 /**
- * Decides how to show a body: JSON is parsed for the tree view and pretty-printed for the raw
+ * Decides how to show a body: JSON is parsed for the tree view and indented, unchanged, for the raw
  * view; anything else, including a truncated or invalid JSON body, is shown as text.
  * @param body - The body text.
  * @param contentType - The `Content-Type` header.
@@ -85,7 +86,8 @@ export function displayBody(body: string, contentType: string, truncated: boolea
   }
   try {
     const value = JSON.parse(body) as JsonValue;
-    return { kind: "json", value, pretty: JSON.stringify(value, null, 2) };
+    // Indent the received text rather than re-serializing `value`, which would round large numbers.
+    return { kind: "json", value, pretty: indentJson(body) };
   } catch {
     return { kind: "text", text: body };
   }

@@ -1,20 +1,23 @@
 import type { ApiParameter } from "@ejfasting/webapi-spec";
+import { indentJson } from "./jsonText";
 
 /** The fewest and most rows the body editor shows before it scrolls. */
 const MIN_BODY_ROWS = 6;
 const MAX_BODY_ROWS = 24;
 
 /**
- * Pretty-prints JSON for the body editor. Invalid JSON is left as typed, since sending reports it.
+ * Pretty-prints JSON for the body editor without changing any value. Invalid JSON is left as
+ * typed, since sending reports it.
  * @param text - The body as typed.
  * @returns The formatted JSON, or the text unchanged.
  */
 export function formatJson(text: string): string {
   try {
-    return JSON.stringify(JSON.parse(text), null, 2);
+    JSON.parse(text);
   } catch {
     return text;
   }
+  return indentJson(text);
 }
 
 /**

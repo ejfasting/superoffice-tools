@@ -11,6 +11,12 @@ describe("formatJson", () => {
     expect(formatJson('{"a":[1]}')).toBe('{\n  "a": [\n    1\n  ]\n}');
     expect(formatJson("{oops")).toBe("{oops");
   });
+
+  it("keeps numbers exactly as typed", () => {
+    expect(formatJson('{"Id":9007199254740993,"Rate":1.50}')).toBe(
+      '{\n  "Id": 9007199254740993,\n  "Rate": 1.50\n}',
+    );
+  });
 });
 
 describe("parameterType", () => {

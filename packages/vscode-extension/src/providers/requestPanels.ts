@@ -21,6 +21,11 @@ interface RequestTabState {
   outcome: RequestOutcome | undefined;
   /** The last response's full body, for Copy and "Open in editor". */
   fullBody: string;
+  /**
+   * Set from the first `sendRequest` until its request finishes, including while the confirmation
+   * dialog is open, so a second Send (for example Ctrl+Enter pressed twice) is ignored.
+   */
+  busy: boolean;
 }
 
 type RequestTab = OpenTab<RequestTabState, ExtensionToRequestMessage>;
@@ -67,6 +72,7 @@ export class RequestPanels implements Disposable {
       content,
       outcome: undefined,
       fullBody: "",
+      busy: false,
     });
   }
 
@@ -101,9 +107,18 @@ export class RequestPanels implements Disposable {
   }
 
   private async send(tab: RequestTab, input: RequestInput): Promise<void> {
-    if (tab.state.outcome?.kind === "sending") {
+    if (tab.state.busy) {
       return;
     }
+    tab.state.busy = true;
+    try {
+      await this.checkAndSend(tab, input);
+    } finally {
+      tab.state.busy = false;
+    }
+  }
+
+  private async checkAndSend(tab: RequestTab, input: RequestInput): Promise<void> {
     const { operation, webApiUri, mutating } = tab.state.content;
     const built = buildRequest(operation, input, webApiUri);
     if (!built.ok) {

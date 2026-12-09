@@ -100,5 +100,9 @@ describe("responseText", () => {
       language: "json",
     });
     expect(responseText("<p/>", "text/html")).toEqual({ text: "<p/>", language: "plaintext" });
+    // Large numbers and number spellings stay as the server sent them.
+    expect(responseText('{"Id":9007199254740993,"Rate":1.50}', "application/json").text).toBe(
+      '{\n  "Id": 9007199254740993,\n  "Rate": 1.50\n}',
+    );
   });
 });

@@ -135,11 +135,6 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
 
     register(Commands.OpenEndpoint, async (arg) => {
       const id = stringProperty(arg, "id");
-      const webApiUri = currentWebApiUri();
-      if (webApiUri === undefined) {
-        window.showErrorMessage("Sign in to SuperOffice to send requests.");
-        return;
-      }
       try {
         const found = id === undefined ? undefined : await apiSpecService.findOperation("rest", id);
         if (!found) {
@@ -147,6 +142,13 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
           return;
         }
         const schemas = await apiSpecService.bodySchemas("rest");
+        // Read the session only after the awaits: a sign-out or tenant switch during the reads
+        // has closed every request tab, and this tab must not reopen for the old tenant.
+        const webApiUri = currentWebApiUri();
+        if (webApiUri === undefined) {
+          window.showErrorMessage("Sign in to SuperOffice to send requests.");
+          return;
+        }
         requestPanels.show(requestTabContent(found.catalog, found.operation, schemas, webApiUri));
       } catch (error) {
         window.showErrorMessage(`Could not open the endpoint: ${errorMessage(error)}`);
