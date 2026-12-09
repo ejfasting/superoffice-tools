@@ -11,6 +11,8 @@ interface Directive {
  * Returns the `#include` directives in `text`: lines consisting solely of the directive, outside
  * of line comments, block comments and string literals. A block comment or string without a
  * closing delimiter is not treated as one.
+ * @param text - The script.
+ * @returns The directives, in order.
  */
 function findDirectives(text: string): Directive[] {
   const directives: Directive[] = [];
@@ -80,6 +82,12 @@ function indexOfLineEnd(text: string, from: number): number {
 /**
  * Expands the includes in `text`. Yields each location whose content is needed and expects
  * that content to be passed back through `next()`.
+ * @param text - The script to expand.
+ * @param location - Where `text` comes from.
+ * @param host - Resolves include names.
+ * @param seen - The locations being expanded, to detect cycles.
+ * @yields The location of each included script whose content is needed.
+ * @returns The expanded text and its segments.
  */
 function* expand(
   text: string,
@@ -139,6 +147,14 @@ function* expand(
   return { expanded: result, segments };
 }
 
+/**
+ * Replaces every `#include` directive with the included script's text, recursively.
+ * @param text - The script to expand.
+ * @param location - Where `text` comes from, used to resolve relative includes.
+ * @param host - Finds and reads included scripts; may answer asynchronously.
+ * @returns The expanded text and the segments that map it back to the original files.
+ * @throws Error when scripts include each other in a cycle.
+ */
 export async function expandIncludes(
   text: string,
   location: string,
@@ -152,6 +168,14 @@ export async function expandIncludes(
   return step.value;
 }
 
+/**
+ * Synchronous version of {@link expandIncludes}, for hosts that read scripts synchronously.
+ * @param text - The script to expand.
+ * @param location - Where `text` comes from, used to resolve relative includes.
+ * @param host - Finds and reads included scripts; `readContent` must return a string.
+ * @returns The expanded text and the segments that map it back to the original files.
+ * @throws Error when the host returns a Promise, or scripts include each other in a cycle.
+ */
 export function expandIncludesSync(
   text: string,
   location: string,
@@ -175,6 +199,9 @@ export function expandIncludesSync(
  * Returns the segment whose `[generatedStart, generatedEnd)` range contains `offset`. An
  * offset equal to the end of the last segment (the end of the document) returns the last
  * segment.
+ * @param segments - The segments from {@link expandIncludes}.
+ * @param offset - An offset in the expanded text.
+ * @returns The segment, or `undefined` when the offset is outside every segment.
  */
 export function findSegment(
   segments: IncludeSegment[],
@@ -197,6 +224,12 @@ export function findSegment(
   return last && offset === last.generatedEnd ? last : undefined;
 }
 
+/**
+ * Maps an offset in expanded text back to the file and offset it came from.
+ * @param segments - The segments from {@link expandIncludes}.
+ * @param offset - An offset in the expanded text.
+ * @returns The original location and offset, or `undefined` when the offset is outside every segment.
+ */
 export function offsetToOriginal(
   segments: IncludeSegment[],
   offset: number,

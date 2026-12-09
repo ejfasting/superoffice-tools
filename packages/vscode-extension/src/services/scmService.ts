@@ -10,15 +10,47 @@ import {
   window,
   workspace,
 } from "vscode";
-import { IFileSystemHandler } from "../handlers/fileSystemHandler";
 import { ScmTextDocumentContentProvider } from "../providers/scmTextDocumentContentProvider";
+import { parseStringRecord } from "../shared/unknownValue";
+import type { ITextFileService } from "./textFileService";
 
+/** Tracks downloaded scripts in the SuperOffice source control view. */
 export interface IScmService {
+  /**
+   * Restores tracked originals from disk on extension activation.
+   * Reads index.json to find all tracked paths, resolves the SHA1 object for each,
+   * and repopulates the in-memory OriginalContentProvider map.
+   */
   initialize(): Promise<void>;
+
+  /**
+   * Stores the server-side original for a script both in memory and on disk.
+   *
+   * On disk this writes two things (mirroring Git):
+   *   1. A content-addressable object file at .superoffice/objects/<sha1>
+   *      (skipped if an identical object already exists — free deduplication).
+   *   2. An updated .superoffice/index.json entry mapping the file's
+   *      workspace-relative path to its SHA1 hash.
+   *
+   * Called immediately after a script is downloaded and written to disk.
+   * @param localUri - The downloaded script's file.
+   * @param originalContent - The script's source code on the server.
+   */
   trackScript(localUri: Uri, originalContent: string): Promise<void>;
+
+  /**
+   * Overwrites the local file with the original server content captured at download
+   * time, discarding any local edits — analogous to `git checkout -- <file>`.
+   * @param localUri - The downloaded script's file.
+   * @throws FileSystemError when the file cannot be written.
+   */
   discardChanges(localUri: Uri): Promise<void>;
+
+  /**
+   * Opens a local file in the editor.
+   * @param localUri - The file to open.
+   */
   openFile(localUri: Uri): Promise<void>;
-  dispose(): void;
 }
 
 /**
@@ -31,7 +63,7 @@ export interface IScmService {
  *   .superoffice/objects/<sha1>  — deduplicated content blobs
  *   .superoffice/index.json      — maps workspace-relative path → sha1
  */
-export class ScmService implements IScmService {
+export class ScmService implements IScmService, Disposable {
   private readonly _sourceControl: SourceControl;
   private readonly _changesGroup: SourceControlResourceGroup;
   private readonly _watcher: FileSystemWatcher;
@@ -39,14 +71,21 @@ export class ScmService implements IScmService {
   private readonly _workspaceRoot: Uri;
   private _debounceTimer: ReturnType<typeof setTimeout> | undefined;
 
-  /** URI of the index file that maps workspace-relative paths to SHA1 hashes. */
+  /**
+   * URI of the index file that maps workspace-relative paths to SHA1 hashes.
+   * @returns The index file's URI.
+   */
   private get _indexUri(): Uri {
     return this._workspaceRoot.with({
       path: `${this._workspaceRoot.path}/.superoffice/index.json`,
     });
   }
 
-  /** URI of a content object identified by its SHA1 hash. */
+  /**
+   * URI of a content object identified by its SHA1 hash.
+   * @param sha1 - The content's hash.
+   * @returns The object file's URI.
+   */
   private _objectUri(sha1: string): Uri {
     return this._workspaceRoot.with({
       path: `${this._workspaceRoot.path}/.superoffice/objects/${sha1}`,
@@ -54,7 +93,7 @@ export class ScmService implements IScmService {
   }
 
   constructor(
-    private readonly fileSystemHandler: IFileSystemHandler,
+    private readonly textFiles: ITextFileService,
     private readonly scmTextDocumentContentProvider: ScmTextDocumentContentProvider,
   ) {
     const workspaceRoot = workspace.workspaceFolders?.[0]?.uri;
@@ -84,11 +123,6 @@ export class ScmService implements IScmService {
     );
   }
 
-  /**
-   * Restores tracked originals from disk on extension activation.
-   * Reads index.json to find all tracked paths, resolves the SHA1 object for each,
-   * and repopulates the in-memory OriginalContentProvider map.
-   */
   public async initialize(): Promise<void> {
     const index = await this._readIndex();
     const entries = Object.entries(index);
@@ -98,7 +132,7 @@ export class ScmService implements IScmService {
     }
 
     for (const [relativePath, sha1] of entries) {
-      const content = await this.fileSystemHandler.readFile(this._objectUri(sha1));
+      const content = await this.textFiles.readFile(this._objectUri(sha1));
       if (content !== undefined) {
         const localUri = this._workspaceRoot.with({
           path: `${this._workspaceRoot.path}${relativePath}`,
@@ -110,39 +144,21 @@ export class ScmService implements IScmService {
     await this._refresh();
   }
 
-  /**
-   * Stores the server-side original for a script both in memory and on disk.
-   *
-   * On disk this writes two things (mirroring Git):
-   *   1. A content-addressable object file at .superoffice/objects/<sha1>
-   *      (skipped if an identical object already exists — free deduplication).
-   *   2. An updated .superoffice/index.json entry mapping the file's
-   *      workspace-relative path to its SHA1 hash.
-   *
-   * Called immediately after a script is downloaded and written to disk.
-   */
   public async trackScript(localUri: Uri, originalContent: string): Promise<void> {
     this.scmTextDocumentContentProvider.store(localUri, originalContent);
     await this._persistOriginal(localUri, originalContent);
     await this._refresh();
   }
 
-  /**
-   * Overwrites the local file with the original server content captured at download
-   * time, discarding any local edits — analogous to `git checkout -- <file>`.
-   */
   public async discardChanges(localUri: Uri): Promise<void> {
     const original = this.scmTextDocumentContentProvider.getOriginalContent(localUri);
     if (original === undefined) {
       return;
     }
-    await this.fileSystemHandler.writeFile(localUri, original);
+    await this.textFiles.writeFile(localUri, original);
     await this._refresh();
   }
 
-  /**
-   * Opens a local file in the editor.
-   */
   public async openFile(localUri: Uri): Promise<void> {
     const document = await workspace.openTextDocument(localUri);
     await window.showTextDocument(document);
@@ -168,45 +184,46 @@ export class ScmService implements IScmService {
     this._debounceTimer = setTimeout(() => void this._refresh(), 300);
   }
 
-  /** Computes the SHA1 hex digest of the given string content (UTF-8). */
+  /**
+   * Computes the SHA1 hex digest of the given string content (UTF-8).
+   * @param content - The text to hash.
+   * @returns The hash as 40 hex characters.
+   */
   private _computeSha1(content: string): string {
     return createHash("sha1").update(content, "utf8").digest("hex");
   }
 
-  /** Reads and parses index.json, returning an empty object if it doesn't exist yet. */
+  /**
+   * Reads and parses index.json, returning an empty object if it doesn't exist yet.
+   * @returns The index: workspace-relative path → SHA1.
+   */
   private async _readIndex(): Promise<Record<string, string>> {
-    const raw = await this.fileSystemHandler.readFile(this._indexUri);
-    if (!raw) {
-      return {};
-    }
-    try {
-      return JSON.parse(raw) as Record<string, string>;
-    } catch {
-      return {};
-    }
+    const raw = await this.textFiles.readFile(this._indexUri);
+    return raw === undefined ? {} : parseStringRecord(raw);
   }
 
-  /** Persists the updated index to .superoffice/index.json. */
+  /**
+   * Persists the updated index to .superoffice/index.json.
+   * @param index - The index: workspace-relative path → SHA1.
+   * @returns Resolves once the file is written.
+   */
   private async _writeIndex(index: Record<string, string>): Promise<void> {
-    const dirUri = this._indexUri.with({
-      path: this._indexUri.path.replace(/\/[^/]+$/, ""),
-    });
-    await workspace.fs.createDirectory(dirUri);
-    await this.fileSystemHandler.writeFile(this._indexUri, JSON.stringify(index, null, 2));
+    await this.textFiles.writeFile(this._indexUri, JSON.stringify(index, null, 2));
   }
 
   /**
    * Persists a script's original content using a Git-style content-addressable store.
    * The object file is only written when the SHA1 is not yet present (deduplication).
+   * @param localUri - The downloaded script's file.
+   * @param content - The script's source code on the server.
+   * @returns Resolves once the object and the index are written.
    */
   private async _persistOriginal(localUri: Uri, content: string): Promise<void> {
     const sha1 = this._computeSha1(content);
     const objectUri = this._objectUri(sha1);
 
-    if (!(await this.fileSystemHandler.exists(objectUri))) {
-      const objectsDir = objectUri.with({ path: objectUri.path.replace(/\/[^/]+$/, "") });
-      await workspace.fs.createDirectory(objectsDir);
-      await this.fileSystemHandler.writeFile(objectUri, content);
+    if (!(await this.textFiles.exists(objectUri))) {
+      await this.textFiles.writeFile(objectUri, content);
     }
 
     const relativePath = localUri.path.slice(this._workspaceRoot.path.length);
@@ -221,7 +238,7 @@ export class ScmService implements IScmService {
 
     for (const localUri of trackedUris) {
       const originalContent = this.scmTextDocumentContentProvider.getOriginalContent(localUri);
-      const localContent = await this.fileSystemHandler.readFile(localUri);
+      const localContent = await this.textFiles.readFile(localUri);
 
       // Only surface the file if its local content differs from the server original
       if (localContent === undefined || localContent === originalContent) {

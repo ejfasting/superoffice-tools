@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { nextTabIndex } from "../src/shared/tabNavigation";
+import { nextTabIndex } from "../src/shared/keyboard/tabNavigation";
 
 describe("nextTabIndex", () => {
   it("moves left and right, wrapping around", () => {

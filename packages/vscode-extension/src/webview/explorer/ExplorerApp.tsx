@@ -1,22 +1,32 @@
 import { useState } from "react";
 import type { ReactElement } from "react";
-import { countEndpoints, filterEndpointGroups } from "../../shared/apiEndpoints";
-import { EXPLORER_LOADING } from "../../shared/explorerData";
-import type { ExplorerState, LoadState } from "../../shared/explorerData";
-import type { ExplorerToExtensionMessage, ExtensionToExplorerMessage } from "../../shared/messages";
-import { countScripts, filterExtraTables, filterScriptTree } from "../../shared/scriptTree";
+import { countEndpoints, filterEndpointGroups } from "../../shared/webapiTester/apiEndpoints";
+import { EXPLORER_LOADING } from "../../shared/explorer/explorerData";
+import type { ExplorerState, LoadState } from "../../shared/explorer/explorerData";
+import type {
+  ExplorerToExtensionMessage,
+  ExtensionToExplorerMessage,
+} from "../../shared/webviewProtocol/messages";
+import {
+  countScripts,
+  filterExtraTables,
+  filterScriptTree,
+} from "../../shared/explorer/scriptTree";
 import { Codicon } from "../components/Codicon";
 import { LoadStateView } from "../components/LoadStateView";
 import { Tabs } from "../components/Tabs";
 import type { TabItem } from "../components/Tabs";
 import { useHost } from "../host/useHost";
+import { isString, isStringArray, oneOf } from "../../shared/unknownValue";
 import { usePersistedState } from "../host/usePersistedState";
 import { EndpointTree } from "./EndpointTree";
 import { ExtraTableList } from "./ExtraTableList";
 import { ScriptTree } from "./ScriptTree";
 import "./explorer.css";
 
-type ExplorerTab = "scripts" | "extraTables" | "endpoints";
+const EXPLORER_TABS = ["scripts", "extraTables", "endpoints"] as const;
+type ExplorerTab = (typeof EXPLORER_TABS)[number];
+const isExplorerTab = oneOf(EXPLORER_TABS);
 
 const TAB_LABELS: Readonly<Record<ExplorerTab, string>> = {
   scripts: "Scripts",
@@ -39,8 +49,8 @@ type Send = (message: ExplorerToExtensionMessage) => void;
  */
 export function ExplorerApp(): ReactElement {
   const [data, setData] = useState<ExplorerState>(EXPLORER_LOADING);
-  const [tab, setTab] = usePersistedState<ExplorerTab>("tab", "scripts");
-  const [filter, setFilter] = usePersistedState("filter", "");
+  const [tab, setTab] = usePersistedState<ExplorerTab>("tab", "scripts", isExplorerTab);
+  const [filter, setFilter] = usePersistedState("filter", "", isString);
   const send = useHost<ExtensionToExplorerMessage, ExplorerToExtensionMessage>((message) =>
     setData(message.state),
   );
@@ -50,9 +60,11 @@ export function ExplorerApp(): ReactElement {
     extraTables: loadedCount(data.extraTables, (tables) => tables.length),
     endpoints: loadedCount(data.endpoints, countEndpoints),
   };
-  const tabs: readonly TabItem<ExplorerTab>[] = (Object.keys(TAB_LABELS) as ExplorerTab[]).map(
-    (id) => ({ id, label: TAB_LABELS[id], count: counts[id] }),
-  );
+  const tabs: readonly TabItem<ExplorerTab>[] = EXPLORER_TABS.map((id) => ({
+    id,
+    label: TAB_LABELS[id],
+    count: counts[id],
+  }));
 
   return (
     <div className="explorer">
@@ -81,12 +93,16 @@ interface TabPanelProps {
   readonly send: Send;
 }
 
-/** The selected tab's content. */
+/**
+ * The selected tab's content.
+ * @param props - The tab, the explorer data, the filter and how to message the host.
+ * @returns The panel content.
+ */
 function TabPanel({ tab, data, filter, send }: TabPanelProps): ReactElement {
   const refresh = (): void => send({ type: "refresh" });
   const filtering = filter.trim().length > 0;
-  const [openFolders, setOpenFolders] = usePersistedState<readonly string[]>("openFolders", []);
-  const [openGroups, setOpenGroups] = usePersistedState<readonly string[]>("openGroups", []);
+  const [openFolders, setOpenFolders] = usePersistedState("openFolders", [], isStringArray);
+  const [openGroups, setOpenGroups] = usePersistedState("openGroups", [], isStringArray);
 
   switch (tab) {
     case "scripts":
@@ -133,7 +149,12 @@ function TabPanel({ tab, data, filter, send }: TabPanelProps): ReactElement {
   }
 }
 
-/** Adds a key to the list, or removes it when it is there. */
+/**
+ * Adds a key to the list, or removes it when it is there.
+ * @param list - The current keys.
+ * @param key - The key to add or remove.
+ * @returns A new list.
+ */
 function toggled(list: readonly string[], key: string): readonly string[] {
   return list.includes(key) ? list.filter((item) => item !== key) : [...list, key];
 }

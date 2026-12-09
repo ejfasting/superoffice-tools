@@ -85,6 +85,7 @@ export function displayBody(body: string, contentType: string, truncated: boolea
     return { kind: "text", text: body };
   }
   try {
+    // Safe: JSON.parse only ever returns JSON values.
     const value = JSON.parse(body) as JsonValue;
     // Indent the received text rather than re-serializing `value`, which would round large numbers.
     return { kind: "json", value, pretty: indentJson(body) };

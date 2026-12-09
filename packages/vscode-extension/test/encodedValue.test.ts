@@ -4,7 +4,7 @@ import {
   localizeEncoded,
   parseEncoded,
   parseEncodedInt,
-} from "../src/shared/encodedValue";
+} from "../src/shared/superoffice/encodedValue";
 
 describe("parseEncoded", () => {
   it("decodes numbers", () => {

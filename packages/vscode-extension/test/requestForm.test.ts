@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { ApiParameter } from "@ejfasting/webapi-spec";
-import { formatJson, parameterType } from "../src/shared/requestForm";
+import { formatJson, parameterType } from "../src/shared/webapiTester/requestForm";
 
 function param(extra: Partial<ApiParameter>): ApiParameter {
   return { name: "p", in: "query", description: "", required: false, type: "string", ...extra };

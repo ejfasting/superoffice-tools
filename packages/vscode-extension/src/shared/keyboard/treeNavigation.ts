@@ -1,4 +1,4 @@
-import type { ScriptTreeEntry } from "./explorerData";
+import type { ScriptTreeEntry } from "../explorer/explorerData";
 
 /** What keyboard navigation needs to know about a row of any tree, in display order. */
 export interface NavigableRow {

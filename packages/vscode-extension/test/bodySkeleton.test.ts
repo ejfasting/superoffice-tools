@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { ApiSchemas } from "@ejfasting/webapi-spec";
-import { bodySkeleton } from "../src/shared/bodySkeleton";
+import { bodySkeleton } from "../src/shared/webapiTester/bodySkeleton";
 
 const schemas: ApiSchemas = {
   Contact: {

@@ -5,34 +5,18 @@ import {
   requestErrorMessage,
   TenantChangedError,
 } from "../src/services/apiRequestService";
-import type { ApiSession, FetchFunction } from "../src/services/apiRequestService";
+import type { FetchFunction } from "../src/services/apiRequestService";
+import type { ApiSession } from "../src/shared/auth/session";
 import {
   NotSignedInError,
   SessionExpiredError,
   SESSION_EXPIRED_MESSAGE,
-} from "../src/services/sessionGuard";
-import type { SessionGuard } from "../src/services/sessionGuard";
-import type { HttpRequest } from "../src/shared/apiRequest";
-import { MAX_DISPLAY_BYTES } from "../src/shared/responseFormat";
+} from "../src/shared/auth/sessionGuard";
+import type { HttpRequest } from "../src/shared/webapiTester/apiRequest";
+import { MAX_DISPLAY_BYTES } from "../src/shared/webapiTester/responseFormat";
+import { FakeGuard } from "./helpers/fakeGuard";
 
 const SESSION: ApiSession = { webApiUri: "https://host/Cust1/api/", accessToken: "token-1" };
-
-class FakeGuard implements SessionGuard {
-  sessionId: string | undefined = "session-a";
-  readonly rejected: string[] = [];
-
-  async signOutIfExpired(): Promise<boolean> {
-    return false;
-  }
-
-  currentSessionId(): string | undefined {
-    return this.sessionId;
-  }
-
-  async signOutRejectedSession(sessionId: string): Promise<void> {
-    this.rejected.push(sessionId);
-  }
-}
 
 interface Call {
   readonly url: string;
@@ -46,7 +30,10 @@ function fakeFetch(response: Response, calls: Call[]): FetchFunction {
   };
 }
 
-/** A clock that advances 25 ms per reading. */
+/**
+ * A clock that advances 25 ms per reading.
+ * @returns A function that gives the next reading.
+ */
 function clock(): () => number {
   let time = 0;
   return () => (time += 25);
@@ -131,7 +118,7 @@ describe("ApiRequestService.send", () => {
     await expect(service.send(REQUEST, SESSION.webApiUri)).rejects.toBeInstanceOf(
       SessionExpiredError,
     );
-    expect(guard.rejected).toEqual(["session-a"]);
+    expect(guard.rejectedSessionIds).toEqual(["session-a"]);
   });
 
   it("sends nothing when signed out", async () => {
@@ -182,7 +169,7 @@ describe("requestErrorMessage", () => {
 
   it("passes session and other errors through", () => {
     expect(requestErrorMessage(new SessionExpiredError(), url)).toBe(SESSION_EXPIRED_MESSAGE);
-    expect(requestErrorMessage(new Error("Other"), url)).toBe("Other");
-    expect(requestErrorMessage("text", url)).toBe("text");
+    expect(requestErrorMessage(new Error("Other"), url)).toBe("Other.");
+    expect(requestErrorMessage("text", url)).toBe("text.");
   });
 });

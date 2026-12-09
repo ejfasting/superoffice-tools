@@ -1,5 +1,5 @@
 import { Disposable, Uri, ViewColumn, WebviewPanel, window } from "vscode";
-import type { WebviewKind } from "../shared/messages";
+import type { WebviewKind } from "../shared/webviewProtocol/messages";
 import { renderWebviewHtml, webviewOptions } from "./webviewAssets";
 
 /** An open editor tab with its own state. */

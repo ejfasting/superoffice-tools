@@ -34,9 +34,13 @@ release. Add a tool name to select part of the graph. For example, run
 
 Setup, scripts, repository layout and CI are documented in [README.md](README.md); read it before building or testing. Extension features are documented in [packages/vscode-extension/README.md](packages/vscode-extension/README.md).
 
+The rules below exist so a human can still read the code after many agent changes. When a rule and existing code disagree, the rule wins: fix the code you touch, or say in the PR that it is left as is.
+
+`vp check` enforces the rules marked _(lint)_ through the `lint` block in the root `vite.config.ts`. When you change one of those rules here, change the lint config in the same PR. Do not silence a lint rule in code; if an exception is really needed, add it as an override in `vite.config.ts` with a comment that says why.
+
 ## Packages
 
-- `packages/vscode-extension` (`superoffice-tools`): the VS Code extension. Entry point is `src/extension.ts`. The other folders under `src/` are `contributes/` (VS Code contribution points), `providers/` (tree view, auth, virtual file system), `services/` (HTTP, authentication, file system, scripts), `handlers/` (used by services) and `language/` (CRMScript language server entry point).
+- `packages/vscode-extension` (`superoffice-tools`): the VS Code extension. Entry point is `src/extension.ts`.
 - `packages/langium-crmscript` (`crmscript-language`): the CRMScript Langium grammar (`src/*.langium`), the validator and the type system.
 - `packages/script-core` (`@ejfasting/script-core`): shared CRMScript include handling.
 - `packages/webapi-spec` (`@ejfasting/webapi-spec`): the SuperOffice WebAPI Swagger definitions in compact form for the WebAPI tester, with the converter and update script. See its README.
@@ -51,12 +55,109 @@ Setup, scripts, repository layout and CI are documented in [README.md](README.md
 
 - Before starting work on a new branch, including one in a new worktree, update `main` from GitHub and branch from it: `git checkout main && git pull --ff-only` (in a worktree: `git fetch origin` and branch from `origin/main`). Then run `vp install`. Merged pull requests must be in the new branch.
 
-## Code conventions
+## Scope
 
-- TypeScript in strict mode. Do not use `any`. Give exported functions explicit return types.
-- Use `interface` for object shapes. Use `type` for what an interface cannot express: unions (including a one-member union that is meant to grow, such as a set of messages), intersections, literal types and types derived from other types. Prefer `const` and `readonly`.
-- Webview messages live in `packages/vscode-extension/src/shared/messages.ts`. Name each message as an interface with a JSDoc comment saying who sends it and when, and build each direction's union from those names.
-- Keep modules small with one responsibility. Return early instead of nesting conditionals. Keep side effects out of utility functions.
-- Exported functions need JSDoc comments with a description, `@param` for each parameter and `@returns`.
+- Do not add a new pattern, library, folder or abstraction when an existing one does the job. If one is really needed, say so in the PR and update this file in the same PR.
+- Do not change files outside the task, unless the PR names the refactor.
+- Mention every new runtime dependency and every new generated or committed data file in the PR, with its size.
+
+## Where code goes (extension)
+
+Each folder under `packages/vscode-extension/src/` has one job:
+
+| Folder         | Holds                                                                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `extension.ts` | `activate`: creates every service and provider and passes them their dependencies.                                                                            |
+| `contributes/` | Registration with VS Code: commands, views, source control, authentication, language client. One file per contribution point, named after it (`commands.ts`). |
+| `providers/`   | Classes that implement a VS Code provider interface, and the webview views and panels.                                                                        |
+| `services/`    | I/O (HTTP, files, secrets) and state. Services throw; they do not show messages.                                                                              |
+| `shared/`      | Pure logic and types: no `vscode` import, no I/O. Used by the host and the webviews, and where most unit tests point.                                         |
+| `webview/`     | The React app. `host/` talks to the extension, `components/` holds reusable parts, one folder per view.                                                       |
+| `language/`    | The CRMScript language server entry point.                                                                                                                    |
+
+- No other top-level folders, and no catch-all files such as `utils.ts` or `helpers.ts`. Name a file after what it does.
+- If a function does not need `vscode` or I/O, it goes in `shared/`, even if only the host uses it. Nothing in `shared/` imports `vscode` _(lint)_.
+- `shared/` has one folder per feature and per topic that several features use. Put a file in the folder it belongs to; only helpers used across features (`errors.ts`, `unknownValue.ts`) sit directly in `shared/`. A new folder needs the same justification as any other (see Scope).
+
+  | `shared/` folder   | Holds                                                                        |
+  | ------------------ | ---------------------------------------------------------------------------- |
+  | `auth/`            | Sign-in and sessions: token and session types, their parsers, expiry.        |
+  | `superoffice/`     | SuperOffice data formats: archive rows, paging, encoded values, field types. |
+  | `explorer/`        | The explorer sidebar's data and the script folder tree.                      |
+  | `webapiTester/`    | The WebAPI tester: endpoint list, request building, response display.        |
+  | `webviewProtocol/` | How the host and the webviews talk: messages and the webview HTML page.      |
+  | `keyboard/`        | Key handling for widgets, following the WAI-ARIA patterns.                   |
+
+- Two files must not share a name across folders.
+
+## Services and dependencies
+
+- Services follow the Dependency Injection pattern. A service never creates or imports the services it uses: it receives them through its constructor, typed as their interfaces. `extension.ts`, or a `register…` function it calls, creates every service and wires them together.
+- No mutable module state: do not export `let`, and do not import a service instance from another module.
+- Every service in `services/` is an interface plus a class, in the same file: `IHttpService` and `class HttpService implements IHttpService`. The interface lists the public members that callers use.
+- Callers depend on the interface: constructor parameters, function parameters and dependency objects such as `CommandDependencies` use `IHttpService`, never `HttpService`. Only `extension.ts` (and the `register…` function that creates a service) names the class.
+- Only one `@superoffice/webapi` `WebApi` client exists, inside `HttpService`: the library keeps the token in static options that every new client replaces.
+- The JSDoc for a public member goes on the interface. The class does not repeat it.
+- `dispose()` is not part of the interface; the class implements `Disposable` separately, and whoever creates it disposes it.
+- Tests fake a service by implementing its interface.
+- Only `TextFileService` calls `workspace.fs` _(lint)_. It reads and writes text files at any path and knows nothing about SuperOffice. Services that know which files to use (`FileSystemService` for the `.suo` file and downloaded scripts, `ScmService` for `.superoffice/index.json` and `objects/`) go through `ITextFileService`.
+- An interface for something that is not a service, such as `SessionGuard` (what the HTTP layer needs from the authentication provider), is named for its role, without `I`.
+
+## Talking to SuperOffice
+
+- SuperOffice API calls go through `@superoffice/webapi`, in `HttpService`.
+- Raw `fetch` is only for the WebAPI tester (`ApiRequestService`) and the OAuth token exchange (`AuthenticationService`).
+- Every call that sends the access token goes through `runWithSession`, so an expired or rejected session signs the user out once.
+- The host checks every webview message again before acting on it (for example, `requestPanels` runs `buildRequest` again). Webviews never receive tokens.
+
+## Errors and messages
+
+- Services throw. Only commands (`contributes/`) and providers show messages to the user.
+- Turn a caught value into text with `errorMessage()` from `shared/errors.ts`, or `errorSentence()` when the text is shown to the user (it adds the final period that library messages often lack).
+- Declare a custom `Error` class next to the code that throws it, and set its `name`.
+- User-facing text is a full sentence that ends with a period. It says what failed and, when the user can do something, what to do: "Script not found. Try refreshing the explorer."
+- Do not swallow errors. A deliberate ignore gets a comment that says why.
+- No `console.log` or `console.error` in extension host code _(lint)_: throw, or ignore on purpose. If logging is needed later, add one shared "SuperOffice" `LogOutputChannel` created in `extension.ts`, and update this file. The language server may write to stderr.
+
+## Types and untrusted data
+
+- TypeScript in strict mode. Do not use `any` _(lint)_. Give exported functions explicit return types _(lint)_.
+- Use `interface` for object shapes _(lint)_. Use `type` for what an interface cannot express: unions (including a one-member union that is meant to grow, such as a set of messages), intersections, literal types and types derived from other types. Prefer `const` and `readonly`.
+- Do not use `as` on data from outside the code: `JSON.parse`, HTTP responses, secret storage, `getState`, command arguments, `data-*` attributes. Check it with a guard function (`parseToken`, `asSwaggerDocument`); put the guard in `shared/` unless it needs `vscode`. Any other `as` needs a comment that says why it is safe.
+- Put a type in the module that owns it, or in `shared/` when several modules use it. No `.types.ts` files.
+- Webview messages live in `packages/vscode-extension/src/shared/webviewProtocol/messages.ts`. Name each message as an interface with a JSDoc comment saying who sends it and when, and build each direction's union from those names.
+
+## Imports
+
+- Import named members: `import { window } from "vscode"`, `import { join } from "node:path"`. No `import * as` _(lint)_.
+- No default exports _(lint)_, except `vite.config.ts`, which Vite loads through one.
+- The ESM packages (`webapi-spec`, `script-core`, `langium-crmscript`) use `.js` extensions on relative imports. The extension is bundled as CommonJS and uses none.
 - Before referencing a dependency, check that it is declared in the package's `package.json`. Versions live in the catalog in `pnpm-workspace.yaml`.
+
+## Webviews
+
+- A view talks to the host only through `useHost`.
+- UI state that must survive hiding goes through `usePersistedState`, as JSON values only (arrays, not sets), with a guard for the saved value (from `shared/unknownValue.ts` or next to the type).
+- Reuse `components/` (`Tabs`, `DataTable`, `PageHeader`, `Status`, `LoadStateView`) before writing new markup.
+- Interactive widgets follow the WAI-ARIA patterns. Put their key handling in `shared/keyboard/`, with tests.
+- Each view folder has its own `.css` file; shared styles go in `webview/styles.css`. Style only with `--vscode-*` theme variables.
+
+## Comments and JSDoc
+
+- Every exported function, including `register…` functions, has a JSDoc comment with a description, `@param` for each parameter, and `@returns` when it returns a value. A function that returns nothing (`void` or `Promise<void>`) needs no `@returns`.
+- Any JSDoc comment, also on a private helper, lists every parameter and the return value _(lint)_. For a destructured parameter such as React props, one `@param props` is enough.
+- Lint cannot check that a JSDoc comment exists, only that it is complete, and it does not check interface members at all. Reviewers check exported functions for a missing comment and service interfaces for missing tags.
+- Comments say why, not what the next line does.
+
+## Code shape
+
+- Keep modules small with one responsibility: at most 300 lines per file and 50 lines per function _(lint, warning)_. Test files and the CRMScript built-in definitions in `langium-crmscript/src/builtin/` are exempt.
+- Existing code over the limits shows as warnings in `vp check`. Do not add new warnings: split a function you are changing when it goes over the limit, and leave other oversized code for its own task.
+- Return early instead of nesting conditionals. Keep side effects out of `shared/`.
+
+## Tests
+
 - Tests are in `packages/*/test/**/*.test.ts`. Put logic in plain functions so it can be unit tested.
+- Name each test file after the module it tests (`shared/superoffice/paging.ts` → `test/paging.test.ts`). `test/` stays flat; it does not mirror the folders in `src/`, one module per file.
+- Shared fakes and builders go in `test/helpers/`. Do not copy a helper into a second test file.
+- Test behaviour, not constants or one-line wrappers. One test per behaviour.

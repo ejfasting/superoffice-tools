@@ -4,33 +4,8 @@ import {
   NotSignedInError,
   runWithSession,
   SessionExpiredError,
-  SessionGuard,
-} from "../src/services/sessionGuard";
-
-/** Records what the HTTP layer asked of the authentication provider. */
-class FakeGuard implements SessionGuard {
-  expired = false;
-  sessionId: string | undefined = "session-a";
-  expiryChecks = 0;
-  readonly rejectedSessionIds: string[] = [];
-
-  get rejectedSignOuts(): number {
-    return this.rejectedSessionIds.length;
-  }
-
-  async signOutIfExpired(): Promise<boolean> {
-    this.expiryChecks++;
-    return this.expired;
-  }
-
-  currentSessionId(): string | undefined {
-    return this.sessionId;
-  }
-
-  async signOutRejectedSession(sessionId: string): Promise<void> {
-    this.rejectedSessionIds.push(sessionId);
-  }
-}
+} from "../src/shared/auth/sessionGuard";
+import { FakeGuard } from "./helpers/fakeGuard";
 
 function axiosError(status: number): Error {
   return Object.assign(new Error(`Request failed with status code ${status}`), {
@@ -67,7 +42,7 @@ describe("runWithSession", () => {
     const guard = new FakeGuard();
     await expect(runWithSession(guard, async () => 42)).resolves.toBe(42);
     expect(guard.expiryChecks).toBe(1);
-    expect(guard.rejectedSignOuts).toBe(0);
+    expect(guard.rejectedSessionIds).toEqual([]);
   });
 
   it("does not send the request when the session has expired", async () => {
@@ -117,6 +92,6 @@ describe("runWithSession", () => {
         throw error;
       }),
     ).rejects.toBe(error);
-    expect(guard.rejectedSignOuts).toBe(0);
+    expect(guard.rejectedSessionIds).toEqual([]);
   });
 });

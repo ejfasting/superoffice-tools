@@ -2,7 +2,7 @@ import type { ApiCatalog, ApiOperation, ApiSchemas, JsonValue } from "@ejfasting
 import { isMutating } from "./apiRequest";
 import type { RequestInput } from "./apiRequest";
 import { bodySkeleton } from "./bodySkeleton";
-import type { RequestTabContent } from "./messages";
+import type { RequestTabContent } from "../webviewProtocol/messages";
 
 /**
  * Builds what a request tab shows for an endpoint, with a body skeleton from the schema

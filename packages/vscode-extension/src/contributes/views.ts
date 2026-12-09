@@ -1,6 +1,6 @@
 import { ExtensionContext, window } from "vscode";
 import { ExplorerViewProvider } from "../providers/explorerViewProvider";
-import { ExplorerStore } from "../services/explorerStore";
+import type { IExplorerStore } from "../services/explorerStore";
 
 export enum Views {
   Explorer = "ejfasting.view.explorer",
@@ -14,7 +14,7 @@ export enum Views {
  */
 export function registerViews(
   context: ExtensionContext,
-  explorerStore: ExplorerStore,
+  explorerStore: IExplorerStore,
 ): ExplorerViewProvider {
   const explorerViewProvider = new ExplorerViewProvider(context.extensionUri, explorerStore);
   context.subscriptions.push(

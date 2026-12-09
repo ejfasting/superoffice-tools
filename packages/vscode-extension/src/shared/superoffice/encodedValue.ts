@@ -244,6 +244,10 @@ function toUtc(date: CalendarDate, time?: TimeOfDay): number {
 /**
  * Midnight UTC on a date. Unlike `Date.UTC`, years 0–99 are not mapped to 1900–1999,
  * so `.NET`'s `DateTime.MinValue` (`01/01/0001`) is kept as year 1.
+ * @param year - The full year, for example 1 or 2024.
+ * @param month - The month, 1 for January.
+ * @param day - The day of the month.
+ * @returns The time in milliseconds since the epoch.
  */
 function utcDate(year: number, month: number, day: number): number {
   const date = new Date(0);

@@ -4,7 +4,7 @@ import {
   DetailsContent,
   DetailsToExtensionMessage,
   ExtensionToDetailsMessage,
-} from "../shared/messages";
+} from "../shared/webviewProtocol/messages";
 import { WebviewTabs } from "./webviewTabs";
 import type { OpenTab } from "./webviewTabs";
 

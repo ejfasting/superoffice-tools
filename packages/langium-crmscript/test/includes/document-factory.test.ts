@@ -40,6 +40,9 @@ let documentCounter = 0;
  * Parses `text` against a fresh in-memory workspace whose `#include "lib"` resolves to a real
  * virtual file containing `content`. This exercises the real, production-wired document
  * factory, including `WorkspaceIncludeHost`.
+ * @param text - The document's text.
+ * @param content - The included file's text.
+ * @returns The parsed document.
  */
 async function parseWithInclude(text: string, content = VALID_CONTENT) {
   const { shared } = await createMemoryWorkspace({

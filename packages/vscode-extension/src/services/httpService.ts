@@ -1,16 +1,34 @@
-import type { CRMScriptEntity, WebApi } from "@superoffice/webapi";
-import { webApi } from "../extension";
-import type { ExtraTable, ScriptInfo } from "../shared/explorerData";
-import { groupExtraTables, toScriptInfos } from "./archiveMappers";
-import { fetchAllPages } from "./paging";
-import { NotSignedInError, runWithSession, SessionGuard } from "./sessionGuard";
+import { WebApi } from "@superoffice/webapi";
+import type { CRMScriptEntity } from "@superoffice/webapi";
+import type { ExtraTable, ScriptInfo } from "../shared/explorer/explorerData";
+import { groupExtraTables, toScriptInfos } from "../shared/superoffice/archiveMappers";
+import { fetchAllPages } from "../shared/superoffice/paging";
+import type { ApiSession } from "../shared/auth/session";
+import { NotSignedInError, runWithSession } from "../shared/auth/sessionGuard";
+import type { SessionGuard } from "../shared/auth/sessionGuard";
 
 const SCRIPT_PAGE_SIZE = 200;
 const EXTRA_TABLE_PAGE_SIZE = 500;
 
+/** Calls the SuperOffice WebAPI for the signed-in user. */
 export interface IHttpService {
+  /**
+   * Fetches every script (ID, name, include ID and folder path) from the `crmscripts` archive, page by page.
+   * @returns All scripts the current user can see.
+   */
   fetchAllScripts(): Promise<ScriptInfo[]>;
+
+  /**
+   * Fetches the full script entity, including the source code.
+   * @param scriptId - The script's primary key.
+   * @returns The script entity.
+   */
   getScriptEntity(scriptId: number): Promise<CRMScriptEntity>;
+
+  /**
+   * Fetches every extra table field from the `dynamic` archive, page by page, grouped by table.
+   * @returns All extra tables with their fields.
+   */
   getExtraTables(): Promise<ExtraTable[]>;
 }
 
@@ -19,12 +37,22 @@ export interface IHttpService {
  * rejects the token, the user is signed out and the call fails with a `SessionExpiredError`.
  */
 export class HttpService implements IHttpService {
-  constructor(private readonly sessionGuard: SessionGuard) {}
+  /**
+   * The client for the session it was made for; made again when the session changes.
+   * `@superoffice/webapi` keeps the token in static options that every `new WebApi()` replaces,
+   * so the extension must only ever have one client: this one.
+   */
+  private client: { readonly session: ApiSession; readonly api: WebApi } | undefined;
 
   /**
-   * Fetches every script (ID, name, include ID and folder path) from the `crmscripts` archive, page by page.
-   * @returns All scripts the current user can see.
+   * @param sessionGuard - Checks expiry and signs the user out.
+   * @param currentSession - Gives the signed-in session, or `undefined` when signed out.
    */
+  constructor(
+    private readonly sessionGuard: SessionGuard,
+    private readonly currentSession: () => ApiSession | undefined,
+  ) {}
+
   public async fetchAllScripts(): Promise<ScriptInfo[]> {
     const rows = await fetchAllPages(
       (page, pageSize) =>
@@ -44,19 +72,10 @@ export class HttpService implements IHttpService {
     return toScriptInfos(rows);
   }
 
-  /**
-   * Fetches the full script entity, including the source code.
-   * @param scriptId - The script's primary key.
-   * @returns The script entity.
-   */
   public async getScriptEntity(scriptId: number): Promise<CRMScriptEntity> {
     return this.request((api) => api.getCRMScriptAgent().getCRMScriptEntityAsync(scriptId));
   }
 
-  /**
-   * Fetches every extra table field from the `dynamic` archive, page by page, grouped by table.
-   * @returns All extra tables with their fields.
-   */
   public async getExtraTables(): Promise<ExtraTable[]> {
     const rows = await fetchAllPages(
       (page, pageSize) =>
@@ -78,13 +97,20 @@ export class HttpService implements IHttpService {
   }
 
   private request<T>(call: (api: WebApi) => Promise<T>): Promise<T> {
-    return runWithSession(this.sessionGuard, () => call(requireWebApi()));
+    return runWithSession(this.sessionGuard, () => call(this.webApi()));
   }
-}
 
-function requireWebApi(): WebApi {
-  if (!webApi) {
-    throw new NotSignedInError();
+  private webApi(): WebApi {
+    const session = this.currentSession();
+    if (!session) {
+      this.client = undefined;
+      throw new NotSignedInError();
+    }
+    if (this.client?.session !== session) {
+      const api = new WebApi(session.webApiUri);
+      api.authenticateWithToken(session.accessToken);
+      this.client = { session, api };
+    }
+    return this.client.api;
   }
-  return webApi;
 }

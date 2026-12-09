@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import type { ApiBody } from "@ejfasting/webapi-spec";
-import { bodyEditorRows, formatJson } from "../../shared/requestForm";
+import { bodyEditorRows, formatJson } from "../../shared/webapiTester/requestForm";
 import { Codicon } from "../components/Codicon";
 import { RequiredMark } from "../components/Status";
 

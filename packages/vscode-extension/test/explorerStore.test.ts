@@ -2,8 +2,9 @@ import { describe, expect, it } from "vite-plus/test";
 import type { CRMScriptEntity } from "@superoffice/webapi";
 import { ExplorerStore } from "../src/services/explorerStore";
 import type { IHttpService } from "../src/services/httpService";
-import type { EndpointGroup } from "../src/shared/apiEndpoints";
-import type { ExplorerState, ExtraTable, ScriptInfo } from "../src/shared/explorerData";
+import type { EndpointGroup } from "../src/shared/webapiTester/apiEndpoints";
+import type { ExplorerState, ExtraTable, ScriptInfo } from "../src/shared/explorer/explorerData";
+import { script } from "./helpers/scripts";
 
 interface Deferred<T> {
   readonly promise: Promise<T>;
@@ -41,10 +42,6 @@ class FakeHttpService implements IHttpService {
   getScriptEntity(): Promise<CRMScriptEntity> {
     return Promise.reject(new Error("not used"));
   }
-}
-
-function script(primaryKey: number, name: string, path = ""): ScriptInfo {
-  return { primaryKey, name, path, includeId: "", ejscriptId: "", columns: {} };
 }
 
 const TABLE: ExtraTable = { name: "y_car", fields: [] };
@@ -89,12 +86,17 @@ describe("ExplorerStore", () => {
     const store = new ExplorerStore(http, loadEndpoints);
 
     const load = store.load();
-    http.scriptCalls[0]?.reject(new Error("Not signed in to SuperOffice."));
+    http.scriptCalls[0]?.reject(
+      new Error("You are not signed in to SuperOffice. Sign in to continue."),
+    );
     http.tableCalls[0]?.resolve([TABLE]);
     await load;
 
     expect(store.state).toEqual({
-      scripts: { status: "error", message: "Not signed in to SuperOffice." },
+      scripts: {
+        status: "error",
+        message: "You are not signed in to SuperOffice. Sign in to continue.",
+      },
       extraTables: { status: "loaded", data: [TABLE] },
       endpoints: { status: "loaded", data: GROUPS },
     });

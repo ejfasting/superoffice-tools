@@ -6,14 +6,16 @@ import {
   filterScriptTree,
   scriptsInFolder,
   splitScriptPath,
-} from "../src/shared/scriptTree";
-import type { ExtraTable, ScriptInfo, ScriptTreeEntry } from "../src/shared/explorerData";
+} from "../src/shared/explorer/scriptTree";
+import type { ExtraTable, ScriptTreeEntry } from "../src/shared/explorer/explorerData";
+import { script } from "./helpers/scripts";
 
-function script(primaryKey: number, name: string, path: string): ScriptInfo {
-  return { primaryKey, name, path, includeId: name, ejscriptId: String(primaryKey), columns: {} };
-}
-
-/** Renders a tree as indented lines, so expectations stay readable. */
+/**
+ * Renders a tree as indented lines, so expectations stay readable.
+ * @param entries - The tree.
+ * @param depth - The indent level of `entries`.
+ * @returns One line per entry.
+ */
 function outline(entries: readonly ScriptTreeEntry[], depth = 0): string[] {
   return entries.flatMap((entry) =>
     entry.kind === "script"

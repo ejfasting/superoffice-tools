@@ -1,14 +1,14 @@
 import { useState } from "react";
 import type { KeyboardEvent, ReactElement } from "react";
-import { displayPath } from "../../shared/apiEndpoints";
-import { buildRequest, hostOf } from "../../shared/apiRequest";
-import type { RequestInput } from "../../shared/apiRequest";
+import { displayPath } from "../../shared/webapiTester/apiEndpoints";
+import { buildRequest, hostOf, isRequestInput } from "../../shared/webapiTester/apiRequest";
+import type { RequestInput } from "../../shared/webapiTester/apiRequest";
 import type {
   RequestOutcome,
   RequestTabContent,
   RequestToExtensionMessage,
-} from "../../shared/messages";
-import { initialRequestInput } from "../../shared/requestTab";
+} from "../../shared/webviewProtocol/messages";
+import { initialRequestInput } from "../../shared/webapiTester/requestTab";
 import { Codicon } from "../components/Codicon";
 import { MethodBadge } from "../components/MethodBadge";
 import { PageHeader } from "../components/PageHeader";
@@ -32,8 +32,10 @@ export interface RequestFormProps {
  */
 export function RequestForm({ content, outcome, send }: RequestFormProps): ReactElement {
   const { operation } = content;
-  const [input, setInput] = usePersistedState<RequestInput>(`input:${operation.id}`, () =>
-    initialRequestInput(content),
+  const [input, setInput] = usePersistedState<RequestInput>(
+    `input:${operation.id}`,
+    () => initialRequestInput(content),
+    isRequestInput,
   );
   // Errors show only after the user tried to send, and disappear as soon as they are fixed.
   const [attempted, setAttempted] = useState(false);

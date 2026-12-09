@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { ScriptInfo, ScriptTreeEntry } from "../src/shared/explorerData";
-import { buildScriptTree } from "../src/shared/scriptTree";
-import { treeNavigationAction, visibleRows } from "../src/shared/treeNavigation";
-
-function script(primaryKey: number, name: string, path: string): ScriptInfo {
-  return { primaryKey, name, path, includeId: "", ejscriptId: "", columns: {} };
-}
+import type { ScriptTreeEntry } from "../src/shared/explorer/explorerData";
+import { buildScriptTree } from "../src/shared/explorer/scriptTree";
+import { treeNavigationAction, visibleRows } from "../src/shared/keyboard/treeNavigation";
+import { script } from "./helpers/scripts";
 
 // Customer/            folder:Customer
 //   Hooks/             folder:Customer/Hooks

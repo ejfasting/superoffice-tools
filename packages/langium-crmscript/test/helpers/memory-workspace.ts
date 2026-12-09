@@ -14,6 +14,8 @@ export const MEMORY_WORKSPACE_ROOT = URI.parse("memory:///workspace");
  * already initialized at {@link MEMORY_WORKSPACE_ROOT}. `files` is keyed by absolute URI string;
  * the returned `store` is the live backing map and can be mutated to change what the workspace's
  * files "on disk" contain.
+ * @param files - File contents, keyed by absolute URI string.
+ * @returns The shared services and the live file store.
  */
 export async function createMemoryWorkspace(
   files: Record<string, string> = {},

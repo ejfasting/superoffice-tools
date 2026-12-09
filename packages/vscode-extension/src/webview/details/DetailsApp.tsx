@@ -4,7 +4,7 @@ import type {
   DetailsContent,
   DetailsToExtensionMessage,
   ExtensionToDetailsMessage,
-} from "../../shared/messages";
+} from "../../shared/webviewProtocol/messages";
 import { Loading } from "../components/Status";
 import { useHost } from "../host/useHost";
 import { ExtraTableDetails } from "./ExtraTableDetails";

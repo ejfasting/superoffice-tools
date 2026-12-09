@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { indentJson } from "../src/shared/jsonText";
+import { indentJson } from "../src/shared/webapiTester/jsonText";
 
 describe("indentJson", () => {
   it("indents like JSON.stringify with two spaces", () => {

@@ -8,7 +8,7 @@ import {
   responseText,
   statusCategory,
   truncateUtf8,
-} from "../src/shared/responseFormat";
+} from "../src/shared/webapiTester/responseFormat";
 
 describe("formatBytes", () => {
   it("uses B, KB and MB", () => {

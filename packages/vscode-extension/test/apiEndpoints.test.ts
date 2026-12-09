@@ -6,8 +6,8 @@ import {
   endpointRows,
   filterEndpointGroups,
   summarizeCatalog,
-} from "../src/shared/apiEndpoints";
-import type { EndpointGroup } from "../src/shared/apiEndpoints";
+} from "../src/shared/webapiTester/apiEndpoints";
+import type { EndpointGroup } from "../src/shared/webapiTester/apiEndpoints";
 
 const catalog: ApiCatalog = {
   kind: "rest",

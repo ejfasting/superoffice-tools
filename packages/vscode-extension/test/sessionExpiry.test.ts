@@ -5,7 +5,7 @@ import {
   EXPIRY_MARGIN_MS,
   expiryTimerDelay,
   isExpired,
-} from "../src/providers/sessionExpiry";
+} from "../src/shared/auth/sessionExpiry";
 
 const NOW = 1_700_000_000_000;
 

@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import type { ExtraTable } from "../../shared/explorerData";
+import type { ExtraTable } from "../../shared/explorer/explorerData";
 import { Codicon } from "../components/Codicon";
 
 /** Props for {@link ExtraTableList}. */

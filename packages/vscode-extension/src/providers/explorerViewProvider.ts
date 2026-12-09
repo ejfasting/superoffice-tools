@@ -8,9 +8,12 @@ import {
   WebviewViewResolveContext,
 } from "vscode";
 import { Commands } from "../contributes/commands";
-import { ExplorerStore } from "../services/explorerStore";
-import type { ExplorerState } from "../shared/explorerData";
-import { ExplorerToExtensionMessage, ExtensionToExplorerMessage } from "../shared/messages";
+import type { IExplorerStore } from "../services/explorerStore";
+import type { ExplorerState } from "../shared/explorer/explorerData";
+import {
+  ExplorerToExtensionMessage,
+  ExtensionToExplorerMessage,
+} from "../shared/webviewProtocol/messages";
 import { renderWebviewHtml, webviewOptions } from "./webviewAssets";
 
 /**
@@ -23,7 +26,7 @@ export class ExplorerViewProvider implements WebviewViewProvider, Disposable {
 
   constructor(
     private readonly extensionUri: Uri,
-    private readonly store: ExplorerStore,
+    private readonly store: IExplorerStore,
   ) {
     this.disposables.push(store.onDidChange((state) => this.postState(state)));
   }

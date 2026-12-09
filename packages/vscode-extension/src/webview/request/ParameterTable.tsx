@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import type { ApiParameter } from "@ejfasting/webapi-spec";
-import { parameterType } from "../../shared/requestForm";
+import { parameterType } from "../../shared/webapiTester/requestForm";
 import { DataTable } from "../components/DataTable";
 import { RequiredMark } from "../components/Status";
 
@@ -85,7 +85,11 @@ interface ParameterInputProps {
   readonly onChange: (value: string) => void;
 }
 
-/** A drop-down for enums and booleans, otherwise a text box. */
+/**
+ * A drop-down for enums and booleans, otherwise a text box.
+ * @param props - The input's ID, the parameter, its value and the change handler.
+ * @returns The input element.
+ */
 function ParameterInput({ id, parameter, value, onChange }: ParameterInputProps): ReactElement {
   const common = {
     id,

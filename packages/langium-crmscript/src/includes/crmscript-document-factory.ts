@@ -23,6 +23,8 @@ const ASYNC_READ_MESSAGE = "returned a Promise; use expandIncludes() for asynchr
 /**
  * Returns the include expansion that produced this document's AST, or `undefined` if the
  * document contained no includes or expansion failed.
+ * @param document - The parsed document.
+ * @returns The expansion, or `undefined`.
  */
 export function getIncludeExpansion(document: LangiumDocument): ExpandResult | undefined {
   return expansions.get(document.parseResult.value);
@@ -31,6 +33,8 @@ export function getIncludeExpansion(document: LangiumDocument): ExpandResult | u
 /**
  * Returns the error that prevented include expansion for this document, e.g. a circular or
  * unresolvable include. When set, the document was parsed from its unexpanded text.
+ * @param document - The parsed document.
+ * @returns The error, or `undefined` when expansion succeeded.
  */
 export function getIncludeExpansionError(document: LangiumDocument): unknown {
   return expansionErrors.get(document.parseResult.value);
@@ -105,6 +109,9 @@ export class CrmscriptDocumentFactory extends DefaultLangiumDocumentFactory {
 
   /**
    * Records `failure`, if any, for {@link getIncludeExpansionError}.
+   * @param result - The parse result.
+   * @param failure - The expansion error, or `undefined` when there was none.
+   * @returns `result`, unchanged.
    */
   private withFailure<T extends AstNode>(result: ParseResult<T>, failure: unknown): ParseResult<T> {
     if (failure !== undefined) {

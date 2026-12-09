@@ -7,8 +7,10 @@ import { TypeDescription } from "./type-system/descriptions.js";
 
 /**
  * Register custom validation checks.
+ * @param services - The CRMScript language services, whose validation registry gets the checks.
+ * @returns Nothing; the checks are added to the registry.
  */
-export function registerValidationChecks(services: CrmscriptServices) {
+export function registerValidationChecks(services: CrmscriptServices): void {
   const registry = services.validation.ValidationRegistry;
   const validator = services.validation.CrmscriptValidator;
   const checks: ValidationChecks<CrmscriptAstType> = {

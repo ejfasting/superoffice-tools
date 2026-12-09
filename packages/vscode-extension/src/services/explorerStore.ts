@@ -1,8 +1,8 @@
-import type { EndpointGroup } from "../shared/apiEndpoints";
-import { EXPLORER_IDLE, EXPLORER_LOADING } from "../shared/explorerData";
-import type { ExplorerState, ExtraTable, ScriptInfo } from "../shared/explorerData";
-import { errorMessage } from "../shared/errors";
-import { buildScriptTree } from "../shared/scriptTree";
+import type { EndpointGroup } from "../shared/webapiTester/apiEndpoints";
+import { EXPLORER_IDLE, EXPLORER_LOADING } from "../shared/explorer/explorerData";
+import type { ExplorerState, ExtraTable, ScriptInfo } from "../shared/explorer/explorerData";
+import { errorSentence } from "../shared/errors";
+import { buildScriptTree } from "../shared/explorer/scriptTree";
 import type { IHttpService } from "./httpService";
 
 /** Something that can be disposed. Matches `vscode.Disposable`, without depending on `vscode`. */
@@ -16,12 +16,57 @@ export type ExplorerStateListener = (state: ExplorerState) => void;
 /** Loads the WebAPI endpoints for the API tab. */
 export type EndpointLoader = () => Promise<readonly EndpointGroup[]>;
 
+/** Holds what the explorer shows, and tells listeners when it changes. */
+export interface IExplorerStore {
+  /** What the explorer shows now. */
+  readonly state: ExplorerState;
+
+  /**
+   * Subscribes to state changes.
+   * @param listener - Called with the new state after every change.
+   * @returns A disposable that unsubscribes the listener.
+   */
+  onDidChange(listener: ExplorerStateListener): DisposableLike;
+
+  /**
+   * Fetches scripts, extra tables and endpoints. Each part updates the state on its own, so one
+   * failure does not hide the others.
+   * @returns Resolves when every fetch has finished.
+   */
+  load(): Promise<void>;
+
+  /**
+   * Forgets all data, for example after signing out.
+   */
+  clear(): void;
+
+  /**
+   * Finds a loaded script by its primary key.
+   * @param primaryKey - The script's primary key.
+   * @returns The script, or `undefined` if it is not loaded.
+   */
+  findScript(primaryKey: number): ScriptInfo | undefined;
+
+  /**
+   * Lists all loaded scripts.
+   * @returns The scripts.
+   */
+  allScripts(): readonly ScriptInfo[];
+
+  /**
+   * Finds a loaded extra table by name.
+   * @param name - The table name.
+   * @returns The table, or `undefined` if it is not loaded.
+   */
+  findExtraTable(name: string): ExtraTable | undefined;
+}
+
 /**
  * Holds the scripts and extra tables fetched from SuperOffice and the WebAPI endpoints, and tells
  * listeners when they change. The explorer webview renders this state; commands look scripts up
  * here by primary key. It does not import `vscode`, so it can be unit tested.
  */
-export class ExplorerStore implements DisposableLike {
+export class ExplorerStore implements IExplorerStore, DisposableLike {
   private readonly listeners = new Set<ExplorerStateListener>();
 
   private currentState: ExplorerState = EXPLORER_IDLE;
@@ -43,21 +88,11 @@ export class ExplorerStore implements DisposableLike {
     return this.currentState;
   }
 
-  /**
-   * Subscribes to state changes.
-   * @param listener - Called with the new state after every change.
-   * @returns A disposable that unsubscribes the listener.
-   */
   public onDidChange(listener: ExplorerStateListener): DisposableLike {
     this.listeners.add(listener);
     return { dispose: () => this.listeners.delete(listener) };
   }
 
-  /**
-   * Fetches scripts, extra tables and endpoints. Each part updates the state on its own, so one
-   * failure does not hide the others.
-   * @returns Resolves when every fetch has finished.
-   */
   public async load(): Promise<void> {
     const generation = ++this.generation;
     this.setState(EXPLORER_LOADING);
@@ -77,9 +112,6 @@ export class ExplorerStore implements DisposableLike {
     ]);
   }
 
-  /**
-   * Forgets all data, for example after signing out.
-   */
   public clear(): void {
     this.generation++;
     this.scripts = [];
@@ -87,28 +119,14 @@ export class ExplorerStore implements DisposableLike {
     this.setState(EXPLORER_IDLE);
   }
 
-  /**
-   * Finds a loaded script by its primary key.
-   * @param primaryKey - The script's primary key.
-   * @returns The script, or `undefined` if it is not loaded.
-   */
   public findScript(primaryKey: number): ScriptInfo | undefined {
     return this.scripts.find((script) => script.primaryKey === primaryKey);
   }
 
-  /**
-   * Lists all loaded scripts.
-   * @returns The scripts.
-   */
   public allScripts(): readonly ScriptInfo[] {
     return this.scripts;
   }
 
-  /**
-   * Finds a loaded extra table by name.
-   * @param name - The table name.
-   * @returns The table, or `undefined` if it is not loaded.
-   */
   public findExtraTable(name: string): ExtraTable | undefined {
     return this.extraTables.find((table) => table.name === name);
   }
@@ -138,7 +156,7 @@ export class ExplorerStore implements DisposableLike {
       if (generation === this.generation) {
         this.setState({
           ...this.currentState,
-          [key]: { status: "error", message: errorMessage(error) },
+          [key]: { status: "error", message: errorSentence(error) },
         });
       }
       return;

@@ -44,6 +44,8 @@ const origins = new WeakMap<CstNode, IncludeOrigin>();
  * Returns the source location of a CST node that came from included content, or `undefined`
  * if the node belongs to the document itself. Composite nodes report the origin of their first
  * non-hidden leaf.
+ * @param node - The CST node.
+ * @returns The origin, or `undefined` for the document's own content.
  */
 export function getIncludeOrigin(node: CstNode): IncludeOrigin | undefined {
   const leaf = isLeafCstNode(node)
@@ -59,6 +61,12 @@ export function getIncludeOrigin(node: CstNode): IncludeOrigin | undefined {
  * - Content owned by the document maps to its original position.
  * - Content from an include (at any depth) maps to the `#include` directive in the document
  *   and is tagged with its origin (see {@link getIncludeOrigin}).
+ * @param parseResult - The result of parsing the expanded text; changed in place.
+ * @param originalText - The document's text before expansion.
+ * @param segments - The expansion's segments.
+ * @param uri - The document's URI.
+ * @param languageId - The document's language ID.
+ * @returns Nothing; `parseResult` is changed in place.
  */
 export function remapParseResult<T extends AstNode>(
   parseResult: ParseResult<T>,
@@ -164,6 +172,9 @@ class PositionMapper {
    * Maps the span `[expandedOffset, expandedOffset + length)` to the original text. The start
    * and the last character are mapped independently; a span that crosses an include covers
    * everything between its original start and end.
+   * @param expandedOffset - Where the span starts in the expanded text.
+   * @param length - The span's length.
+   * @returns The span in the original text, or `undefined` when it cannot be mapped.
    */
   mapSpan(expandedOffset: number, length: number): MappedSpan | undefined {
     const startSegment = findSegment(this.segments, expandedOffset);

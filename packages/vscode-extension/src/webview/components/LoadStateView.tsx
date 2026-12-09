@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from "react";
-import type { LoadState } from "../../shared/explorerData";
+import type { LoadState } from "../../shared/explorer/explorerData";
 import { ErrorMessage, Loading } from "./Status";
 
 /** Props for {@link LoadStateView}. */
