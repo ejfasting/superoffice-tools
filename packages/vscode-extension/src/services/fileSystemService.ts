@@ -3,6 +3,7 @@ import { posix } from "path";
 import { CRMScriptEntity, ScriptType } from "@superoffice/webapi";
 import type { ITextFileService } from "./textFileService";
 import { parseSuoFile } from "../shared/auth/session";
+import { scriptFilePath } from "../shared/explorer/scriptFilePath";
 import type { SuoFile } from "../shared/auth/session";
 
 /** Where the workspace's `.suo` file lives, relative to the workspace root. */
@@ -30,8 +31,9 @@ export interface IFileSystemService {
    * @param crmscriptEntity - The script, with its source code.
    * @param folderPath - The script's folder in SuperOffice, used as the folder in the workspace.
    * @returns The written file.
-   * @throws Error when the script has no include ID or an unknown type, no workspace is open, or
-   * the file cannot be written.
+   * @throws UnsafeScriptPathError when the folder path or include ID would leave the workspace
+   * folder, or Error when the script has no include ID or an unknown type, no workspace is open,
+   * or the file cannot be written.
    */
   writeScriptToFile(crmscriptEntity: CRMScriptEntity, folderPath: string): Promise<Uri>;
 }
@@ -64,7 +66,7 @@ export class FileSystemService implements IFileSystemService {
       throw new Error("The script has no include ID or is not a CRMScript or TypeScript script.");
     }
 
-    const filePath = joinPaths(folderPath, crmscriptEntity.includeId + fileType);
+    const filePath = scriptFilePath(folderPath, crmscriptEntity.includeId, fileType);
     const fileUri = this.getFileUriInWorkspace(filePath);
     await this.textFiles.writeFile(fileUri, crmscriptEntity.sourceCode ?? "");
     return fileUri;
@@ -79,13 +81,6 @@ export class FileSystemService implements IFileSystemService {
       path: posix.join(workspaceFolder.uri.path, relativePath),
     });
   }
-}
-
-function joinPaths(...paths: string[]): string {
-  return paths
-    .filter((p) => p)
-    .join("/")
-    .replace(/\/+/g, "/");
 }
 
 function fileTypeOf(scriptEntity: CRMScriptEntity): string | undefined {

@@ -34,7 +34,7 @@ export class ScriptService implements IScriptService {
   constructor(
     private readonly httpService: IHttpService,
     private readonly fileSystemService: IFileSystemService,
-    private readonly scriptSourceControlService: IScmService,
+    private readonly scriptSourceControlService: IScmService | undefined,
   ) {}
 
   public async downloadScript(script: ScriptInfo): Promise<void> {
@@ -71,7 +71,7 @@ export class ScriptService implements IScriptService {
   private async saveScript(script: ScriptInfo): Promise<Uri> {
     const scriptEntity = await this.httpService.getScriptEntity(script.primaryKey);
     const filePath = await this.fileSystemService.writeScriptToFile(scriptEntity, script.path);
-    await this.scriptSourceControlService.trackScript(filePath, scriptEntity.sourceCode ?? "");
+    await this.scriptSourceControlService?.trackScript(filePath, scriptEntity.sourceCode ?? "");
     return filePath;
   }
 }
