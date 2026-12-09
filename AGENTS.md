@@ -34,9 +34,26 @@ release. Add a tool name to select part of the graph. For example, run
 
 Setup, scripts, repository layout and CI are documented in [README.md](README.md); read it before building or testing. Extension features are documented in [packages/vscode-extension/README.md](packages/vscode-extension/README.md).
 
-The rules below exist so a human can still read the code after many agent changes. When a rule and existing code disagree, the rule wins: fix the code you touch, or say in the PR that it is left as is.
+The rules below exist so a human can still read the code after many agent changes. When a rule and existing code disagree, the rule wins in the files the task already changes: fix the code there, or say in the PR that it is left as is. Do not open other files only to fix them; that is a task of its own.
 
 `vp check` enforces the rules marked _(lint)_ through the `lint` block in the root `vite.config.ts`. When you change one of those rules here, change the lint config in the same PR. Do not silence a lint rule in code; if an exception is really needed, add it as an override in `vite.config.ts` with a comment that says why.
+
+## Working with the maintainer
+
+- Answer questions and reviews without editing files.
+- Before a code or design change, propose the plan and wait for a yes.
+- One PR holds one agreed task. Problems found along the way become follow-ups (a list in the PR, or an issue), not extra changes.
+- Ask before committing, pushing, opening a PR or commenting on GitHub.
+
+## Definition of done
+
+A change is ready for review when:
+
+- `vp check` passes with no new warnings, and `vp test` passes.
+- `vp run vscode:bundle` builds. It runs the production build that publishing uses (`vp pack --minify` in `packages/vscode-extension`), the only step that catches bundling problems; it does not publish anything.
+- The PR fills in `.github/pull_request_template.md`, including the manual checks in VS Code that are still needed.
+
+Commit messages are one imperative sentence that says what changed ("Fix sign-in when two run at once"), without a prefix. GitHub adds the PR number when the PR is squash-merged.
 
 ## Packages
 
@@ -60,6 +77,14 @@ The rules below exist so a human can still read the code after many agent change
 - Do not add a new pattern, library, folder or abstraction when an existing one does the job. If one is really needed, say so in the PR and update this file in the same PR.
 - Do not change files outside the task, unless the PR names the refactor.
 - Mention every new runtime dependency and every new generated or committed data file in the PR, with its size.
+
+## Language package (`langium-crmscript`)
+
+- Change the grammar in `src/*.langium`, then run `vp run langium:generate`. Never edit the generated files.
+- Services are registered through Langium's dependency injection in `crmscript-module.ts`: declare them in `CrmscriptAddedServices` (or override a Langium default in the module) and create them there. Other code receives them through the services object, never with `new`.
+- Validation checks are methods on `CrmscriptValidator`, registered in `registerValidationChecks`. Their messages follow the rules for user-facing text: a full sentence that ends with a period.
+- `src/type-system/` holds pure functions over the syntax tree: no services, no I/O. Test them directly.
+- File names in this package are kebab-case (`crmscript-validator.ts`). The CRMScript built-in definitions in `src/builtin/` keep their own names.
 
 ## Where code goes (extension)
 
@@ -109,6 +134,7 @@ Each folder under `packages/vscode-extension/src/` has one job:
 - Raw `fetch` is only for the WebAPI tester (`ApiRequestService`) and the OAuth token exchange (`AuthenticationService`).
 - Every call that sends the access token goes through `runWithSession`, so an expired or rejected session signs the user out once.
 - The host checks every webview message again before acting on it (for example, `requestPanels` runs `buildRequest` again). Webviews never receive tokens.
+- Do not loosen the webview Content Security Policy in `shared/webviewProtocol/webviewHtml.ts`: our own files through `cspSource`, and scripts only through the per-page nonce. No `unsafe-inline`, no `unsafe-eval`, no remote hosts. Webviews get data only through messages.
 
 ## Errors and messages
 
@@ -124,8 +150,13 @@ Each folder under `packages/vscode-extension/src/` has one job:
 - TypeScript in strict mode. Do not use `any` _(lint)_. Give exported functions explicit return types _(lint)_.
 - Use `interface` for object shapes _(lint)_. Use `type` for what an interface cannot express: unions (including a one-member union that is meant to grow, such as a set of messages), intersections, literal types and types derived from other types. Prefer `const` and `readonly`.
 - Do not use `as` on data from outside the code: `JSON.parse`, HTTP responses, secret storage, `getState`, command arguments, `data-*` attributes. Check it with a guard function (`parseToken`, `asSwaggerDocument`); put the guard in `shared/` unless it needs `vscode`. Any other `as` needs a comment that says why it is safe.
+- Data that our own scripts generate and that ships inside the extension (the WebAPI spec files from `@ejfasting/webapi-spec`) is not outside data: it may be read with `as` and a comment that names the script that writes it.
 - Put a type in the module that owns it, or in `shared/` when several modules use it. No `.types.ts` files.
 - Webview messages live in `packages/vscode-extension/src/shared/webviewProtocol/messages.ts`. Name each message as an interface with a JSDoc comment saying who sends it and when, and build each direction's union from those names.
+
+## Commands
+
+- Every member of the `Commands` enum in `contributes/commands.ts` has an entry in `contributes.commands` in the extension's `package.json`, and every entry there has a member in the enum. Change both in the same PR.
 
 ## Imports
 
