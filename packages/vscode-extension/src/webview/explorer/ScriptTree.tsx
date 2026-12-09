@@ -8,8 +8,8 @@ import type { ExplorerItemContext } from "../../shared/messages";
 import { treeEntryKey, visibleRows } from "../../shared/treeNavigation";
 import type { VisibleRow } from "../../shared/treeNavigation";
 import { Codicon } from "../components/Codicon";
-import { useTreeKeyboard } from "../useTreeKeyboard";
-import type { TreeItemAttributes, TreeKeyboard } from "../useTreeKeyboard";
+import { useTreeKeyboard } from "../components/useTreeKeyboard";
+import type { TreeItemAttributes, TreeKeyboard } from "../components/useTreeKeyboard";
 
 /** Props for {@link ScriptTree}. */
 export interface ScriptTreeProps {

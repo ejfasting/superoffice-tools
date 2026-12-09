@@ -92,6 +92,22 @@ export function displayBody(body: string, contentType: string, truncated: boolea
 }
 
 /**
+ * Gives a response body as text to copy or open in an editor: pretty-printed when it is JSON.
+ * @param body - The full body.
+ * @param contentType - The `Content-Type` header.
+ * @returns The text, and the editor language to show it in.
+ */
+export function responseText(
+  body: string,
+  contentType: string,
+): { readonly text: string; readonly language: "json" | "plaintext" } {
+  const display = displayBody(body, contentType, false);
+  return display.kind === "json"
+    ? { text: display.pretty, language: "json" }
+    : { text: body, language: "plaintext" };
+}
+
+/**
  * Cuts text to at most a number of UTF-8 bytes, without splitting a character.
  * @param text - The text.
  * @param maxBytes - The most bytes to keep.

@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from "react";
 import type { LoadState } from "../../shared/explorerData";
-import { Codicon } from "./Codicon";
+import { ErrorMessage, Loading } from "./Status";
 
 /** Props for {@link LoadStateView}. */
 export interface LoadStateViewProps<T> {
@@ -26,21 +26,18 @@ export function LoadStateView<T>({
     case "loaded":
       return <>{children(state.data)}</>;
     case "loading":
-      return (
-        <p className="status" role="status">
-          <Codicon name="loading" spin /> Loading {noun}...
-        </p>
-      );
+      return <Loading>Loading {noun}...</Loading>;
     case "error":
       return (
-        <div className="status status-error" role="alert">
-          <p>
-            <Codicon name="error" /> Could not load {noun}: {state.message}
-          </p>
-          <button type="button" className="button" onClick={onRetry}>
-            Retry
-          </button>
-        </div>
+        <ErrorMessage
+          actions={
+            <button type="button" className="button" onClick={onRetry}>
+              Retry
+            </button>
+          }
+        >
+          Could not load {noun}: {state.message}
+        </ErrorMessage>
       );
     case "idle":
       return (

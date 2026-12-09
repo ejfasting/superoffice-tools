@@ -3,7 +3,7 @@ import { displayPath, endpointKey, endpointRows, groupKey } from "../../shared/a
 import type { EndpointGroup, EndpointRow, EndpointSummary } from "../../shared/apiEndpoints";
 import { Codicon } from "../components/Codicon";
 import { MethodBadge } from "../components/MethodBadge";
-import { useTreeKeyboard } from "../useTreeKeyboard";
+import { useTreeKeyboard } from "../components/useTreeKeyboard";
 
 /** Props for {@link EndpointTree}. */
 export interface EndpointTreeProps {

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import type { ComponentPropsWithRef, KeyboardEvent } from "react";
-import { isTreeNavigationKey, treeNavigationAction } from "../shared/treeNavigation";
-import type { NavigableRow } from "../shared/treeNavigation";
+import { isTreeNavigationKey, treeNavigationAction } from "../../shared/treeNavigation";
+import type { NavigableRow } from "../../shared/treeNavigation";
 
 /** Props for a focusable `treeitem` element, including `data-*` attributes. */
 export type TreeItemAttributes = ComponentPropsWithRef<"li"> & Record<`data-${string}`, string>;

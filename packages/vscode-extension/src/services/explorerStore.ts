@@ -1,5 +1,6 @@
 import type { EndpointGroup } from "../shared/apiEndpoints";
-import type { ExplorerState, ExtraTable, LoadState, ScriptInfo } from "../shared/explorerData";
+import { EXPLORER_IDLE, EXPLORER_LOADING } from "../shared/explorerData";
+import type { ExplorerState, ExtraTable, ScriptInfo } from "../shared/explorerData";
 import { errorMessage } from "../shared/errors";
 import { buildScriptTree } from "../shared/scriptTree";
 import type { IHttpService } from "./httpService";
@@ -15,22 +16,6 @@ export type ExplorerStateListener = (state: ExplorerState) => void;
 /** Loads the WebAPI endpoints for the API tab. */
 export type EndpointLoader = () => Promise<readonly EndpointGroup[]>;
 
-/** The data a part of the state holds once loaded, for example the script tree for `scripts`. */
-type LoadedData<K extends keyof ExplorerState> =
-  ExplorerState[K] extends LoadState<infer T> ? T : never;
-
-const IDLE: ExplorerState = {
-  scripts: { status: "idle" },
-  extraTables: { status: "idle" },
-  endpoints: { status: "idle" },
-};
-
-const LOADING: ExplorerState = {
-  scripts: { status: "loading" },
-  extraTables: { status: "loading" },
-  endpoints: { status: "loading" },
-};
-
 /**
  * Holds the scripts and extra tables fetched from SuperOffice and the WebAPI endpoints, and tells
  * listeners when they change. The explorer webview renders this state; commands look scripts up
@@ -39,7 +24,7 @@ const LOADING: ExplorerState = {
 export class ExplorerStore implements DisposableLike {
   private readonly listeners = new Set<ExplorerStateListener>();
 
-  private currentState: ExplorerState = IDLE;
+  private currentState: ExplorerState = EXPLORER_IDLE;
   private scripts: readonly ScriptInfo[] = [];
   private extraTables: readonly ExtraTable[] = [];
   /** Increases on every load or clear, so a slow load cannot overwrite a newer one. */
@@ -75,18 +60,20 @@ export class ExplorerStore implements DisposableLike {
    */
   public async load(): Promise<void> {
     const generation = ++this.generation;
-    this.setState(LOADING);
+    this.setState(EXPLORER_LOADING);
 
     await Promise.all([
       this.loadPart(generation, "scripts", this.httpService.fetchAllScripts(), (scripts) => {
         this.scripts = scripts;
-        return buildScriptTree(scripts);
+        return { scripts: { status: "loaded", data: buildScriptTree(scripts) } };
       }),
       this.loadPart(generation, "extraTables", this.httpService.getExtraTables(), (tables) => {
         this.extraTables = tables;
-        return tables;
+        return { extraTables: { status: "loaded", data: tables } };
       }),
-      this.loadPart(generation, "endpoints", this.loadEndpoints(), (groups) => groups),
+      this.loadPart(generation, "endpoints", this.loadEndpoints(), (groups) => ({
+        endpoints: { status: "loaded", data: groups },
+      })),
     ]);
   }
 
@@ -97,7 +84,7 @@ export class ExplorerStore implements DisposableLike {
     this.generation++;
     this.scripts = [];
     this.extraTables = [];
-    this.setState(IDLE);
+    this.setState(EXPLORER_IDLE);
   }
 
   /**
@@ -134,31 +121,31 @@ export class ExplorerStore implements DisposableLike {
    * Waits for one part and puts it, or its error, in the state. Does nothing if a newer load or a
    * clear has started meanwhile, so stale data is never kept.
    * @param generation - The load this part belongs to.
-   * @param key - Which part of the state.
+   * @param key - Which part of the state shows the error if the fetch fails.
    * @param fetching - The pending fetch.
-   * @param commit - Keeps what lookups need and gives the data for the state. Only called for the current load.
+   * @param onLoaded - Keeps what lookups need and returns the state change. Only called for the current load.
    */
-  private async loadPart<K extends keyof ExplorerState, T>(
+  private async loadPart<T>(
     generation: number,
-    key: K,
+    key: keyof ExplorerState,
     fetching: Promise<T>,
-    commit: (data: T) => LoadedData<K>,
+    onLoaded: (data: T) => Partial<ExplorerState>,
   ): Promise<void> {
-    let fetched:
-      | { readonly ok: true; readonly data: T }
-      | { readonly ok: false; readonly error: unknown };
+    let data: T;
     try {
-      fetched = { ok: true, data: await fetching };
+      data = await fetching;
     } catch (error) {
-      fetched = { ok: false, error };
-    }
-    if (generation !== this.generation) {
+      if (generation === this.generation) {
+        this.setState({
+          ...this.currentState,
+          [key]: { status: "error", message: errorMessage(error) },
+        });
+      }
       return;
     }
-    const part: LoadState<LoadedData<K>> = fetched.ok
-      ? { status: "loaded", data: commit(fetched.data) }
-      : { status: "error", message: errorMessage(fetched.error) };
-    this.setState({ ...this.currentState, [key]: part });
+    if (generation === this.generation) {
+      this.setState({ ...this.currentState, ...onLoaded(data) });
+    }
   }
 
   private setState(state: ExplorerState): void {

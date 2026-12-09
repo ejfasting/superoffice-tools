@@ -5,6 +5,7 @@ import {
   formatDuration,
   jsonChildren,
   jsonPreview,
+  responseText,
   statusCategory,
   truncateUtf8,
 } from "../src/shared/responseFormat";
@@ -89,5 +90,15 @@ describe("jsonPreview and jsonChildren", () => {
     ]);
     expect(jsonChildren({ a: 1 })).toEqual([["a", 1]]);
     expect(jsonChildren(3)).toEqual([]);
+  });
+});
+
+describe("responseText", () => {
+  it("pretty-prints JSON for the JSON editor and keeps other text", () => {
+    expect(responseText('{"a":1}', "application/json")).toEqual({
+      text: '{\n  "a": 1\n}',
+      language: "json",
+    });
+    expect(responseText("<p/>", "text/html")).toEqual({ text: "<p/>", language: "plaintext" });
   });
 });

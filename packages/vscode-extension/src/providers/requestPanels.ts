@@ -10,7 +10,7 @@ import type {
   RequestTabContent,
   RequestToExtensionMessage,
 } from "../shared/messages";
-import { displayBody } from "../shared/responseFormat";
+import { responseText } from "../shared/responseFormat";
 import { WebviewTabs } from "./webviewTabs";
 import type { OpenTab } from "./webviewTabs";
 
@@ -19,7 +19,7 @@ interface RequestTabState {
   readonly content: RequestTabContent;
   /** The last request's outcome, re-sent whenever the webview reloads. */
   outcome: RequestOutcome | undefined;
-  /** The last response's full body, for "Open in editor". */
+  /** The last response's full body, for Copy and "Open in editor". */
   fullBody: string;
 }
 
@@ -88,15 +88,14 @@ export class RequestPanels implements Disposable {
         tab.post({ type: "show", content: tab.state.content });
         tab.post({ type: "outcome", outcome: tab.state.outcome });
         return;
-      case "send":
+      case "sendRequest":
         await this.send(tab, message.input);
         return;
       case "openResponseInEditor":
         await openInEditor(tab.state);
         return;
-      case "copy":
-        await env.clipboard.writeText(message.text);
-        window.setStatusBarMessage("Copied to the clipboard.", 2000);
+      case "copyResponse":
+        await copyResponse(tab.state);
         return;
     }
   }
@@ -149,12 +148,19 @@ async function openInEditor(state: RequestTabState): Promise<void> {
   if (state.outcome?.kind !== "response") {
     return;
   }
-  const body = displayBody(state.fullBody, state.outcome.response.contentType, false);
-  const document = await workspace.openTextDocument({
-    content: body.kind === "json" ? body.pretty : state.fullBody,
-    language: body.kind === "json" ? "json" : "plaintext",
-  });
+  const { text, language } = responseText(state.fullBody, state.outcome.response.contentType);
+  const document = await workspace.openTextDocument({ content: text, language });
   await window.showTextDocument(document, { preview: false });
+}
+
+/** Copies the full response body, not the part the tab shows, which may be cut. */
+async function copyResponse(state: RequestTabState): Promise<void> {
+  if (state.outcome?.kind !== "response") {
+    return;
+  }
+  const { text } = responseText(state.fullBody, state.outcome.response.contentType);
+  await env.clipboard.writeText(text);
+  window.setStatusBarMessage("Copied the response to the clipboard.", 2000);
 }
 
 /**

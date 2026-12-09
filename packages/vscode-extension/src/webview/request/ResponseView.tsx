@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { ReactElement } from "react";
 import type { RequestOutcome, RequestToExtensionMessage } from "../../shared/messages";
 import {
@@ -8,37 +7,33 @@ import {
   MAX_DISPLAY_BYTES,
   statusCategory,
 } from "../../shared/responseFormat";
-import type { ApiResponse } from "../../shared/responseFormat";
+import type { ApiResponse, DisplayBody } from "../../shared/responseFormat";
 import { Codicon } from "../components/Codicon";
+import { DataTable } from "../components/DataTable";
 import { MethodBadge } from "../components/MethodBadge";
-import { vscode } from "../vscodeApi";
+import { ErrorMessage, Loading } from "../components/Status";
+import { Tabs } from "../components/Tabs";
+import { usePersistedState } from "../host/usePersistedState";
 import { JsonTree } from "./JsonTree";
 
 type ResponseTab = "body" | "raw" | "headers";
 
-const TABS: readonly { readonly id: ResponseTab; readonly label: string }[] = [
-  { id: "body", label: "Body" },
-  { id: "raw", label: "Raw" },
-  { id: "headers", label: "Headers" },
-];
-
-function send(message: RequestToExtensionMessage): void {
-  vscode.postMessage(message);
+/** Props for {@link ResponseView}. */
+export interface ResponseViewProps {
+  /** The last request's outcome, or `undefined` before the first request. */
+  readonly outcome: RequestOutcome | undefined;
+  readonly send: (message: RequestToExtensionMessage) => void;
 }
 
 /**
  * The result of the last request: progress, an error, or the response with its status, time,
  * size, body (as a tree or raw text) and headers.
- * @param props - The outcome, or `undefined` before the first request.
+ * @param props - The outcome and how to message the host.
  * @returns The response section.
  */
-export function ResponseView({
-  outcome,
-}: {
-  readonly outcome: RequestOutcome | undefined;
-}): ReactElement {
+export function ResponseView({ outcome, send }: ResponseViewProps): ReactElement {
   return (
-    <section className="response" aria-labelledby="response-heading" aria-live="polite">
+    <section className="response" aria-labelledby="response-heading">
       <h2 id="response-heading">Response</h2>
       {outcome === undefined ? (
         <p className="status">Send the request to see the response here.</p>
@@ -47,31 +42,44 @@ export function ResponseView({
           <p className="response-target mono">
             <MethodBadge method={outcome.method} /> {outcome.url}
           </p>
-          {outcome.kind === "sending" && (
-            <p className="status" role="status">
-              <Codicon name="loading" spin /> Sending...
-            </p>
-          )}
-          {outcome.kind === "error" && (
-            <div className="status status-error" role="alert">
-              <Codicon name="error" /> {outcome.message}
-            </div>
-          )}
-          {outcome.kind === "response" && <ResponseDetails response={outcome.response} />}
+          <Outcome outcome={outcome} send={send} />
         </>
       )}
     </section>
   );
 }
 
-function ResponseDetails({ response }: { readonly response: ApiResponse }): ReactElement {
-  const [tab, setTab] = useState<ResponseTab>("body");
+function Outcome({
+  outcome,
+  send,
+}: {
+  readonly outcome: RequestOutcome;
+  readonly send: ResponseViewProps["send"];
+}): ReactElement {
+  switch (outcome.kind) {
+    case "sending":
+      return <Loading>Sending...</Loading>;
+    case "error":
+      return <ErrorMessage>{outcome.message}</ErrorMessage>;
+    case "response":
+      return <ResponseDetails response={outcome.response} send={send} />;
+  }
+}
+
+function ResponseDetails({
+  response,
+  send,
+}: {
+  readonly response: ApiResponse;
+  readonly send: ResponseViewProps["send"];
+}): ReactElement {
+  const [tab, setTab] = usePersistedState<ResponseTab>("responseTab", "body");
   const body = displayBody(response.body, response.contentType, response.truncated);
-  const rawText = body.kind === "json" ? body.pretty : response.body;
+  const empty = body.kind === "empty";
 
   return (
     <>
-      <div className="response-summary">
+      <p className="response-summary" role="status">
         <span className={`http-status status-${statusCategory(response.status)}`}>
           {response.status} {response.statusText}
         </span>
@@ -85,8 +93,8 @@ function ResponseDetails({ response }: { readonly response: ApiResponse }): Reac
           <button
             type="button"
             className="button button-secondary"
-            onClick={() => send({ type: "copy", text: rawText })}
-            disabled={body.kind === "empty"}
+            onClick={() => send({ type: "copyResponse" })}
+            disabled={empty}
           >
             <Codicon name="copy" /> Copy
           </button>
@@ -94,72 +102,75 @@ function ResponseDetails({ response }: { readonly response: ApiResponse }): Reac
             type="button"
             className="button button-secondary"
             onClick={() => send({ type: "openResponseInEditor" })}
-            disabled={body.kind === "empty"}
+            disabled={empty}
           >
             <Codicon name="go-to-file" /> Open in editor
           </button>
         </span>
-      </div>
+      </p>
 
       {response.truncated && (
-        <p className="status" role="status">
+        <p className="status">
           <Codicon name="warning" /> The body is {formatBytes(response.sizeBytes)}, so only the
-          first {formatBytes(MAX_DISPLAY_BYTES)} is shown here. Open it in an editor to see all of
+          first {formatBytes(MAX_DISPLAY_BYTES)} is shown here. Copy and Open in editor use all of
           it.
         </p>
       )}
 
-      <div className="tabs" role="tablist" aria-label="Response views">
-        {TABS.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            id={`response-tab-${id}`}
-            aria-selected={tab === id}
-            aria-controls="response-panel"
-            className={tab === id ? "tab tab-active" : "tab"}
-            onClick={() => setTab(id)}
-          >
-            {label}
-            {id === "headers" && <span className="tab-count">{response.headers.length}</span>}
-          </button>
-        ))}
-      </div>
-
-      <div
-        id="response-panel"
-        className="response-panel"
-        role="tabpanel"
-        aria-labelledby={`response-tab-${tab}`}
+      <Tabs
+        label="Response views"
+        idPrefix="response"
+        tabs={[
+          { id: "body", label: "Body" },
+          { id: "raw", label: "Raw" },
+          { id: "headers", label: "Headers", count: response.headers.length },
+        ]}
+        selected={tab}
+        onSelect={setTab}
       >
-        {tab === "headers" ? (
-          <table className="grid">
-            <thead>
-              <tr>
-                <th scope="col">Header</th>
-                <th scope="col">Value</th>
-              </tr>
-            </thead>
-            <tbody>
-              {response.headers.map(([name, value]) => (
-                <tr key={name}>
-                  <td className="mono">{name}</td>
-                  <td className="mono">{value}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : body.kind === "empty" ? (
-          <p className="status">The response has no body.</p>
-        ) : tab === "body" && body.kind === "json" ? (
-          <JsonTree value={body.value} />
-        ) : (
-          <pre className="raw-body mono" tabIndex={0}>
-            {rawText}
-          </pre>
-        )}
-      </div>
+        <div className="response-panel">
+          <ResponsePanel tab={tab} body={body} response={response} />
+        </div>
+      </Tabs>
     </>
+  );
+}
+
+function ResponsePanel({
+  tab,
+  body,
+  response,
+}: {
+  readonly tab: ResponseTab;
+  readonly body: DisplayBody;
+  readonly response: ApiResponse;
+}): ReactElement {
+  if (tab === "headers") {
+    return (
+      <DataTable
+        columns={[
+          { header: "Header", className: "mono", cell: ([name]) => name },
+          { header: "Value", className: "mono", cell: ([, value]) => value },
+        ]}
+        rows={response.headers}
+        rowKey={(_header, index) => index}
+      />
+    );
+  }
+  switch (body.kind) {
+    case "empty":
+      return <p className="status">The response has no body.</p>;
+    case "json":
+      return tab === "body" ? <JsonTree value={body.value} /> : <RawBody text={body.pretty} />;
+    case "text":
+      return <RawBody text={body.text} />;
+  }
+}
+
+function RawBody({ text }: { readonly text: string }): ReactElement {
+  return (
+    <pre className="raw-body mono" tabIndex={0}>
+      {text}
+    </pre>
   );
 }

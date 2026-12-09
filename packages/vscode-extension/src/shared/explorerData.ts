@@ -69,3 +69,17 @@ export interface ExplorerState {
   /** WebAPI endpoints for the API tab. */
   readonly endpoints: LoadState<readonly EndpointGroup[]>;
 }
+
+/** The explorer's state before anything is loaded, for example after signing out. */
+export const EXPLORER_IDLE: ExplorerState = {
+  scripts: { status: "idle" },
+  extraTables: { status: "idle" },
+  endpoints: { status: "idle" },
+};
+
+/** The explorer's state while everything is being fetched. */
+export const EXPLORER_LOADING: ExplorerState = {
+  scripts: { status: "loading" },
+  extraTables: { status: "loading" },
+  endpoints: { status: "loading" },
+};
