@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  newSession,
   parseIdTokenClaims,
   parseStoredSessions,
   parseSuoFile,
@@ -20,6 +21,22 @@ const STORED = {
   webApiUri: "https://sod.superoffice.com/Cust1/api/",
   expiresAt: 1000,
 };
+
+describe("newSession", () => {
+  it("builds a session for the tenant that expires after the token's lifetime", () => {
+    const session = newSession(
+      { contextIdentifier: "Cust1", webApiUri: "https://sod.superoffice.com/Cust1/api/" },
+      { access_token: "token", id_token: "id", refresh_token: "refresh", expires_in: 60 },
+      "session-a",
+      1000,
+    );
+    expect(session).toEqual({
+      ...STORED,
+      refreshToken: "refresh",
+      expiresAt: 61_000,
+    });
+  });
+});
 
 describe("parseToken", () => {
   it("keeps the fields the extension uses", () => {

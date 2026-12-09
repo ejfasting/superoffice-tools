@@ -1,4 +1,5 @@
 import { isRecord, numberField, parseJson, stringField } from "../unknownValue";
+import { computeExpiresAt } from "./sessionExpiry";
 
 const CONTEXT_CLAIM = "http://schemes.superoffice.net/identity/ctx";
 const WEBAPI_URL_CLAIM = "http://schemes.superoffice.net/identity/webapi_url";
@@ -83,6 +84,32 @@ export function parseIdTokenClaims(idToken: string): IdTokenClaims {
     throw new Error("The ID token has no tenant or WebAPI address.");
   }
   return { contextIdentifier, webApiUri };
+}
+
+/**
+ * Builds the session for a completed sign-in.
+ * @param claims - The tenant and WebAPI address from the ID token.
+ * @param token - The token response.
+ * @param id - A new, unique session ID.
+ * @param nowMs - The current time, in milliseconds since the epoch.
+ * @returns The session; the account is named after the tenant.
+ */
+export function newSession(
+  claims: IdTokenClaims,
+  token: Token,
+  id: string,
+  nowMs: number,
+): SuperOfficeAuthenticationSession {
+  return {
+    id,
+    contextIdentifier: claims.contextIdentifier,
+    accessToken: token.access_token,
+    refreshToken: token.refresh_token,
+    webApiUri: claims.webApiUri,
+    expiresAt: computeExpiresAt(nowMs, token.expires_in),
+    account: { label: claims.contextIdentifier, id: claims.contextIdentifier },
+    scopes: [],
+  };
 }
 
 /** The sessions read from VS Code's secret storage. */
