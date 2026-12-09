@@ -118,30 +118,78 @@ export function buildRequest(
   input: RequestInput,
   webApiUri: string,
 ): BuildResult {
-  const errors = operation.parameters.flatMap((parameter) =>
-    parameterErrors(parameter, value(input.params, parameter.name)),
-  );
   const body = operation.body ? input.body.trim() : "";
-  if (operation.body) {
-    errors.push(...bodyErrors(body, operation.body.required));
-  }
+  const errors = requestErrors(operation, input, body);
   if (errors.length > 0) {
     return { ok: false, errors };
   }
+  return {
+    ok: true,
+    request: {
+      method: operation.method.toUpperCase(),
+      url: requestUrl(operation, input, webApiUri),
+      headers: requestHeaders(operation, input, body !== ""),
+      ...(body !== "" && { body }),
+    },
+  };
+}
 
+/**
+ * Checks every parameter, and the body when the endpoint takes one.
+ * @param operation - The endpoint.
+ * @param input - What the user filled in.
+ * @param body - The trimmed body; empty when the endpoint takes none.
+ * @returns The problems, or an empty list.
+ */
+function requestErrors(operation: ApiOperation, input: RequestInput, body: string): string[] {
+  const errors = operation.parameters.flatMap((parameter) =>
+    parameterErrors(parameter, value(input.params, parameter.name)),
+  );
+  if (operation.body) {
+    errors.push(...bodyErrors(body, operation.body.required));
+  }
+  return errors;
+}
+
+/**
+ * Builds the URL: path parameters filled in, and query parameters that have a value.
+ * @param operation - The endpoint.
+ * @param input - What the user filled in.
+ * @param webApiUri - The tenant's WebAPI address.
+ * @returns The full URL.
+ */
+function requestUrl(operation: ApiOperation, input: RequestInput, webApiUri: string): string {
   const path = operation.path.replace(/\{([^}]+)\}/g, (_match, name: string) =>
     encodeURIComponent(value(input.params, name)),
   );
   const query = new URLSearchParams();
+  for (const parameter of operation.parameters) {
+    const parameterValue = value(input.params, parameter.name);
+    if (parameter.in === "query" && parameterValue !== "") {
+      query.append(parameter.name, parameterValue);
+    }
+  }
+  const queryString = query.toString();
+  return `${joinApiUrl(webApiUri, path)}${queryString === "" ? "" : `?${queryString}`}`;
+}
+
+/**
+ * Builds the headers: `Accept`, header parameters that have a value, the headers the user added,
+ * and `Content-Type` when there is a body.
+ * @param operation - The endpoint.
+ * @param input - What the user filled in.
+ * @param hasBody - Whether the request sends a body.
+ * @returns The headers.
+ */
+function requestHeaders(
+  operation: ApiOperation,
+  input: RequestInput,
+  hasBody: boolean,
+): Record<string, string> {
   const headers: Record<string, string> = { Accept: "application/json" };
   for (const parameter of operation.parameters) {
     const parameterValue = value(input.params, parameter.name);
-    if (parameterValue === "") {
-      continue;
-    }
-    if (parameter.in === "query") {
-      query.append(parameter.name, parameterValue);
-    } else if (parameter.in === "header") {
+    if (parameter.in === "header" && parameterValue !== "") {
       headers[parameter.name] = parameterValue;
     }
   }
@@ -150,20 +198,10 @@ export function buildRequest(
       headers[name] = headerValue.trim();
     }
   }
-  if (body !== "") {
+  if (hasBody) {
     headers["Content-Type"] = "application/json";
   }
-
-  const queryString = query.toString();
-  return {
-    ok: true,
-    request: {
-      method: operation.method.toUpperCase(),
-      url: `${joinApiUrl(webApiUri, path)}${queryString === "" ? "" : `?${queryString}`}`,
-      headers,
-      ...(body !== "" && { body }),
-    },
-  };
+  return headers;
 }
 
 /**

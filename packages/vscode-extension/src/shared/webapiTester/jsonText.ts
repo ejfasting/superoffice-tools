@@ -12,58 +12,75 @@ const CLOSING: Readonly<Record<string, string>> = { "{": "}", "[": "]" };
 export function indentJson(text: string): string {
   let out = "";
   let level = 0;
-  let inString = false;
-  const newline = (): string => `\n${INDENT.repeat(level)}`;
 
   for (let i = 0; i < text.length; i++) {
     const char = text.charAt(i);
-    if (inString) {
-      out += char;
-      if (char === "\\") {
-        out += text.charAt(++i);
-      } else if (char === '"') {
-        inString = false;
+    if (char === '"') {
+      const end = stringEnd(text, i);
+      out += text.slice(i, end + 1);
+      i = end;
+    } else if (char === "{" || char === "[") {
+      const next = nextNonSpace(text, i + 1);
+      if (text.charAt(next) === CLOSING[char]) {
+        out += char + CLOSING[char];
+        i = next;
+      } else {
+        level++;
+        out += char + newlineAt(level);
       }
-      continue;
-    }
-    switch (char) {
-      case '"':
-        inString = true;
-        out += char;
-        break;
-      case "{":
-      case "[": {
-        const next = nextNonSpace(text, i + 1);
-        if (text.charAt(next) === CLOSING[char]) {
-          out += char + CLOSING[char];
-          i = next;
-        } else {
-          level++;
-          out += char + newline();
-        }
-        break;
-      }
-      case "}":
-      case "]":
-        level--;
-        out += newline() + char;
-        break;
-      case ",":
-        out += char + newline();
-        break;
-      case ":":
-        out += ": ";
-        break;
-      case " ":
-      case "\t":
-      case "\n":
-      case "\r":
-        break;
-      default:
-        out += char;
+    } else if (char === "}" || char === "]") {
+      level--;
+      out += newlineAt(level) + char;
+    } else {
+      out += separatorText(char, level);
     }
   }
   return out;
+}
+
+/**
+ * Finds the closing quote of a JSON string, skipping escaped characters.
+ * @param text - The JSON text.
+ * @param start - The index of the opening quote.
+ * @returns The index of the closing quote, or the last index when the string is not closed.
+ */
+function stringEnd(text: string, start: number): number {
+  let i = start + 1;
+  while (i < text.length) {
+    const char = text.charAt(i);
+    if (char === '"') {
+      return i;
+    }
+    i += char === "\\" ? 2 : 1;
+  }
+  return text.length - 1;
+}
+
+/**
+ * Gives the text to write for a character outside strings and brackets: a comma ends the line,
+ * a colon gets a space after it, whitespace is dropped and anything else is kept.
+ * @param char - The character.
+ * @param level - The current nesting level.
+ * @returns The text to write.
+ */
+function separatorText(char: string, level: number): string {
+  switch (char) {
+    case ",":
+      return char + newlineAt(level);
+    case ":":
+      return ": ";
+    case " ":
+    case "\t":
+    case "\n":
+    case "\r":
+      return "";
+    default:
+      return char;
+  }
+}
+
+function newlineAt(level: number): string {
+  return `\n${INDENT.repeat(level)}`;
 }
 
 function nextNonSpace(text: string, from: number): number {
