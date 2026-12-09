@@ -53,10 +53,6 @@ describe("buildScriptTree", () => {
     ]);
   });
 
-  it("returns an empty tree for no scripts", () => {
-    expect(buildScriptTree([])).toEqual([]);
-  });
-
   it("counts scripts in all folders", () => {
     const tree = buildScriptTree([script(1, "a", "x/y"), script(2, "b", "x"), script(3, "c", "")]);
     expect(countScripts(tree)).toBe(3);

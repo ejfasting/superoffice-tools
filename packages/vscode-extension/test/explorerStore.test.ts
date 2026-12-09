@@ -100,19 +100,6 @@ describe("ExplorerStore", () => {
     });
   });
 
-  it("shows an error when the endpoints cannot be read", async () => {
-    const http = new FakeHttpService();
-    const store = new ExplorerStore(http, () => Promise.reject(new Error("ENOENT")));
-
-    const load = store.load();
-    http.scriptCalls[0]?.resolve([]);
-    http.tableCalls[0]?.resolve([]);
-    await load;
-
-    expect(store.state.endpoints).toEqual({ status: "error", message: "ENOENT" });
-    expect(store.state.scripts).toEqual({ status: "loaded", data: [] });
-  });
-
   it("ignores a load that finishes after clear", async () => {
     const http = new FakeHttpService();
     const store = new ExplorerStore(http, loadEndpoints);

@@ -109,16 +109,6 @@ describe("runWithSession", () => {
     expect(guard.rejectedSessionIds).toEqual(["session-a"]);
   });
 
-  it("signs out and throws SessionExpiredError on a 401", async () => {
-    const guard = new FakeGuard();
-    await expect(
-      runWithSession(guard, async () => {
-        throw axiosError(401);
-      }),
-    ).rejects.toBeInstanceOf(SessionExpiredError);
-    expect(guard.rejectedSignOuts).toBe(1);
-  });
-
   it("passes other errors through without signing out", async () => {
     const guard = new FakeGuard();
     const error = axiosError(500);

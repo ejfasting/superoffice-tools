@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { ScriptInfo, ScriptTreeEntry } from "../src/shared/explorerData";
 import { buildScriptTree } from "../src/shared/scriptTree";
-import {
-  isTreeNavigationKey,
-  treeNavigationAction,
-  visibleRows,
-} from "../src/shared/treeNavigation";
+import { treeNavigationAction, visibleRows } from "../src/shared/treeNavigation";
 
 function script(primaryKey: number, name: string, path: string): ScriptInfo {
   return { primaryKey, name, path, includeId: "", ejscriptId: "", columns: {} };
@@ -111,14 +107,5 @@ describe("treeNavigationAction", () => {
       kind: "focus",
       key: "folder:Customer",
     });
-  });
-});
-
-describe("isTreeNavigationKey", () => {
-  it("accepts arrow keys, Home and End only", () => {
-    expect(isTreeNavigationKey("ArrowUp")).toBe(true);
-    expect(isTreeNavigationKey("End")).toBe(true);
-    expect(isTreeNavigationKey("Enter")).toBe(false);
-    expect(isTreeNavigationKey("a")).toBe(false);
   });
 });

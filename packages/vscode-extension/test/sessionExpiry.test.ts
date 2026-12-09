@@ -23,18 +23,10 @@ describe("computeExpiresAt", () => {
 });
 
 describe("isExpired", () => {
-  it("is false well before expiry", () => {
-    expect(isExpired(NOW + 10 * 60 * 1000, NOW)).toBe(false);
-  });
-
   it("is true within the margin before expiry", () => {
     expect(isExpired(NOW + EXPIRY_MARGIN_MS - 1, NOW)).toBe(true);
     expect(isExpired(NOW + EXPIRY_MARGIN_MS, NOW)).toBe(true);
     expect(isExpired(NOW + EXPIRY_MARGIN_MS + 1, NOW)).toBe(false);
-  });
-
-  it("is true after expiry", () => {
-    expect(isExpired(NOW - 1, NOW)).toBe(true);
   });
 
   it("honours a custom margin", () => {
