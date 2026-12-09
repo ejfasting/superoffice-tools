@@ -1,6 +1,10 @@
 import { useRef, useState } from "react";
 import type { ComponentPropsWithRef, KeyboardEvent } from "react";
-import { isTreeNavigationKey, treeNavigationAction } from "../../shared/keyboard/treeNavigation";
+import {
+  isActivationKey,
+  isTreeNavigationKey,
+  treeNavigationAction,
+} from "../../shared/keyboard/treeNavigation";
 import type { NavigableRow } from "../../shared/keyboard/treeNavigation";
 
 /** Props for a focusable `treeitem` element, including `data-*` attributes. */
@@ -47,7 +51,7 @@ export function useTreeKeyboard<Row extends NavigableRow>(
     if (!row) {
       return;
     }
-    if (event.key === "Enter" || event.key === " ") {
+    if (isActivationKey(event.key)) {
       event.preventDefault();
       activate(row);
       return;

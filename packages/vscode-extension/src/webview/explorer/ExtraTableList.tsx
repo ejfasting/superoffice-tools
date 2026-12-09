@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { Note } from "../components/Status";
 import type { ExtraTable } from "../../shared/explorer/explorerData";
 import { Codicon } from "../components/Codicon";
 
@@ -15,7 +16,7 @@ export interface ExtraTableListProps {
  */
 export function ExtraTableList({ tables, onOpenTable }: ExtraTableListProps): ReactElement {
   if (tables.length === 0) {
-    return <p className="status">No extra tables match.</p>;
+    return <Note>No extra tables match.</Note>;
   }
   return (
     <ul className="tree" aria-label="Extra tables">

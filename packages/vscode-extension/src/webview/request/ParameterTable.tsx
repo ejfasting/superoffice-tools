@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import type { ApiParameter } from "@ejfasting/webapi-spec";
 import { parameterType } from "../../shared/webapiTester/requestForm";
 import { DataTable } from "../components/DataTable";
-import { RequiredMark } from "../components/Status";
+import { Note, RequiredMark } from "../components/Status";
 
 /** Props for {@link ParameterTable}. */
 export interface ParameterTableProps {
@@ -29,7 +29,7 @@ export function ParameterTable({
   empty,
 }: ParameterTableProps): ReactElement {
   if (parameters.length === 0) {
-    return <p className="status">{empty}</p>;
+    return <Note>{empty}</Note>;
   }
   const inputId = (parameter: ApiParameter): string =>
     `${idPrefix}-${parameter.in}-${parameter.name}`;

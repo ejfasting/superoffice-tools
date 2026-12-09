@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { Note } from "../components/Status";
 import type { ExtraTable } from "../../shared/explorer/explorerData";
 import { DataTable } from "../components/DataTable";
 import { PageHeader } from "../components/PageHeader";
@@ -18,7 +19,7 @@ export function ExtraTableDetails({ table }: { readonly table: ExtraTable }): Re
           Fields <span className="badge">{table.fields.length}</span>
         </h2>
         {table.fields.length === 0 ? (
-          <p className="status">This table has no fields.</p>
+          <Note>This table has no fields.</Note>
         ) : (
           <DataTable
             rows={table.fields}

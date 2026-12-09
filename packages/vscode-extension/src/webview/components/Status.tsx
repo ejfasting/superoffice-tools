@@ -15,15 +15,44 @@ export function Loading({ children }: { readonly children: ReactNode }): ReactEl
 }
 
 /**
+ * A short message shown in place of content, such as "No scripts match.", with an optional icon.
+ * @param props - The message, an optional codicon name, and `role="note"` for side remarks.
+ * @returns The message line.
+ */
+export function Note({
+  children,
+  icon,
+  role,
+}: {
+  readonly children: ReactNode;
+  readonly icon?: string;
+  readonly role?: "note";
+}): ReactElement {
+  return (
+    <p className="status" role={role}>
+      {icon !== undefined && (
+        <>
+          <Codicon name={icon} />{" "}
+        </>
+      )}
+      {children}
+    </p>
+  );
+}
+
+/**
  * An error, announced to screen readers as soon as it appears.
- * @param props - The message, and optionally actions such as Retry.
+ * @param props - The message, optionally a list of details below it, and optionally actions such
+ * as Retry.
  * @returns The error block.
  */
 export function ErrorMessage({
   children,
+  details,
   actions,
 }: {
   readonly children: ReactNode;
+  readonly details?: readonly string[];
   readonly actions?: ReactNode;
 }): ReactElement {
   return (
@@ -31,6 +60,13 @@ export function ErrorMessage({
       <p>
         <Codicon name="error" /> {children}
       </p>
+      {details !== undefined && (
+        <ul>
+          {details.map((detail, index) => (
+            <li key={index}>{detail}</li>
+          ))}
+        </ul>
+      )}
       {actions}
     </div>
   );
