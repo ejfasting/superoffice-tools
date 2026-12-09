@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { ExtensionContext } from "vscode";
+import { ExtensionContext, window } from "vscode";
 import type { LanguageClient } from "vscode-languageclient/node";
 import { registerAuthenticationProvider } from "./contributes/authentication";
 import { registerCommands } from "./contributes/commands";
@@ -31,8 +31,10 @@ let client: LanguageClient | undefined;
 export async function activate(context: ExtensionContext): Promise<void> {
   const publisher = publisherOf(context);
 
-  const textFiles = new TextFileService();
-  const fileSystemService = new FileSystemService(textFiles);
+  const log = window.createOutputChannel("SuperOffice", { log: true });
+  context.subscriptions.push(log);
+  const textFiles = new TextFileService(log);
+  const fileSystemService = new FileSystemService(textFiles, log);
   const authenticationService = new AuthenticationService();
   context.subscriptions.push(authenticationService);
   const authProvider = registerAuthenticationProvider(
@@ -40,11 +42,12 @@ export async function activate(context: ExtensionContext): Promise<void> {
     publisher,
     fileSystemService,
     authenticationService,
+    log,
   );
   const currentSession = (): SuperOfficeAuthenticationSession | undefined =>
     authProvider.getCurrentSession();
   const httpService = new HttpService(authProvider, currentSession);
-  const scmService = await registerSourceControl(context, textFiles);
+  const scmService = await registerSourceControl(context, textFiles, log);
   const scriptService = new ScriptService(httpService, fileSystemService, scmService);
 
   const apiSpecService = new ApiSpecService(context.asAbsolutePath(join("dist", "webapi-spec")));

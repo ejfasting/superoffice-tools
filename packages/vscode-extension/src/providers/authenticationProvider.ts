@@ -17,6 +17,8 @@ import type { IAuthenticationService } from "../services/authenticationService";
 import { SESSION_EXPIRED_MESSAGE, SessionGuard } from "../shared/auth/sessionGuard";
 import { computeExpiresAt, expiryTimerDelay, isExpired } from "../shared/auth/sessionExpiry";
 import { parseIdTokenClaims, parseStoredSessions } from "../shared/auth/session";
+import { errorMessage } from "../shared/errors";
+import type { Logger } from "../shared/logger";
 import type {
   IdTokenClaims,
   SuoFile,
@@ -45,6 +47,7 @@ export class SuperOfficeAuthenticationProvider
     private fileSystemService: IFileSystemService,
     private authenticationService: IAuthenticationService,
     private packagePublisher: string,
+    private log: Logger,
   ) {
     this._disposable = Disposable.from(
       authentication.registerAuthenticationProvider(
@@ -102,9 +105,10 @@ export class SuperOfficeAuthenticationProvider
   ): Promise<SuperOfficeAuthenticationSession[]> {
     try {
       return await this.restoreSession();
-    } catch {
+    } catch (error) {
       // Secret storage can fail, for example when the keyring on Linux is locked. Counting that as
       // signed out lets VS Code go on to createSession, so the user can still sign in fresh.
+      this.log.warn(`Could not restore the SuperOffice session: ${errorMessage(error)}`);
       return [];
     }
   }
@@ -266,7 +270,9 @@ export class SuperOfficeAuthenticationProvider
   }
 
   private async getAllSessions(): Promise<SuperOfficeAuthenticationSession[]> {
-    return parseStoredSessions(await this.context.secrets.get(this.sessionsKey));
+    const stored = parseStoredSessions(await this.context.secrets.get(this.sessionsKey));
+    if (stored.problem) this.log.warn(stored.problem);
+    return stored.sessions;
   }
 
   private removeSessionById(

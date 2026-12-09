@@ -55,13 +55,23 @@ describe("parseIdTokenClaims", () => {
 });
 
 describe("parseStoredSessions", () => {
-  it("keeps valid sessions and drops invalid entries", () => {
+  it("keeps valid sessions and reports how many entries it dropped", () => {
     const text = JSON.stringify([STORED, { id: "broken" }, "text"]);
-    expect(parseStoredSessions(text)).toEqual([{ ...STORED, refreshToken: undefined }]);
+    expect(parseStoredSessions(text)).toEqual({
+      sessions: [{ ...STORED, refreshToken: undefined }],
+      problem: "2 stored SuperOffice session(s) could not be read.",
+    });
   });
 
-  it.each([undefined, "not json", "{}"])("treats %s as no sessions", (text) => {
-    expect(parseStoredSessions(text)).toEqual([]);
+  it("reports nothing when nothing is stored or every entry is valid", () => {
+    expect(parseStoredSessions(undefined)).toEqual({ sessions: [], problem: undefined });
+    expect(parseStoredSessions(JSON.stringify([STORED])).problem).toBeUndefined();
+  });
+
+  it.each(["not json", "{}"])("treats %s as no sessions and reports it", (text) => {
+    const stored = parseStoredSessions(text);
+    expect(stored.sessions).toEqual([]);
+    expect(stored.problem).toMatch(/not a list/);
   });
 });
 

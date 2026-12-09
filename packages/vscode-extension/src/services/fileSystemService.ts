@@ -2,6 +2,7 @@ import { Uri, workspace } from "vscode";
 import { posix } from "path";
 import { CRMScriptEntity, ScriptType } from "@superoffice/webapi";
 import type { ITextFileService } from "./textFileService";
+import type { Logger } from "../shared/logger";
 import { parseSuoFile } from "../shared/auth/session";
 import { scriptFilePath } from "../shared/explorer/scriptFilePath";
 import type { SuoFile } from "../shared/auth/session";
@@ -43,11 +44,21 @@ export interface IFileSystemService {
  * downloaded scripts.
  */
 export class FileSystemService implements IFileSystemService {
-  constructor(private readonly textFiles: ITextFileService) {}
+  constructor(
+    private readonly textFiles: ITextFileService,
+    private readonly log: Logger,
+  ) {}
 
   public async readSuoFile(): Promise<SuoFile | undefined> {
     const content = await this.textFiles.readFile(this.getFileUriInWorkspace(SUO_FILE_PATH));
-    return content === undefined ? undefined : parseSuoFile(content);
+    if (content === undefined) {
+      return undefined;
+    }
+    const suoFile = parseSuoFile(content);
+    if (!suoFile) {
+      this.log.warn(".superoffice/.suo is not valid, so the workspace counts as signed out.");
+    }
+    return suoFile;
   }
 
   public async writeSuoFile(suoFile: SuoFile): Promise<void> {
