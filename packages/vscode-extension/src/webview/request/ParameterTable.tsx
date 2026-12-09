@@ -42,17 +42,7 @@ export function ParameterTable({
       columns={[
         {
           header: "Name",
-          cell: (parameter) => (
-            <>
-              <label htmlFor={inputId(parameter)} className="mono">
-                {parameter.name}
-                {parameter.required && <RequiredMark />}
-              </label>
-              <div className="hint">
-                {parameter.in} · {parameterType(parameter)}
-              </div>
-            </>
-          ),
+          cell: (parameter) => <ParameterName id={inputId(parameter)} parameter={parameter} />,
         },
         {
           header: "Value",
@@ -74,6 +64,31 @@ export function ParameterTable({
         },
       ]}
     />
+  );
+}
+
+/**
+ * The parameter's name as the label of its input, with where it goes and its type.
+ * @param props - The input's ID and the parameter.
+ * @returns The name cell's content.
+ */
+function ParameterName({
+  id,
+  parameter,
+}: {
+  readonly id: string;
+  readonly parameter: ApiParameter;
+}): ReactElement {
+  return (
+    <>
+      <label htmlFor={id} className="mono">
+        {parameter.name}
+        {parameter.required && <RequiredMark />}
+      </label>
+      <div className="hint">
+        {parameter.in} · {parameterType(parameter)}
+      </div>
+    </>
   );
 }
 

@@ -1,3 +1,4 @@
+import type { ApiOperation } from "@ejfasting/webapi-spec";
 import { useState } from "react";
 import type { KeyboardEvent, ReactElement } from "react";
 import { displayPath } from "../../shared/webapiTester/apiEndpoints";
@@ -61,52 +62,111 @@ export function RequestForm({ content, outcome, send }: RequestFormProps): React
 
   return (
     <main className="page" onKeyDown={onKeyDown}>
-      <PageHeader
-        icon="globe"
-        kind="WebAPI endpoint"
-        title={
-          <span className="request-title">
-            <MethodBadge method={operation.method} />
-            <span className="mono">{displayPath(operation.path)}</span>
-          </span>
-        }
-      >
-        {operation.summary && <p>{operation.summary}</p>}
-        {operation.description && operation.description !== operation.summary && (
-          <details className="raw">
-            <summary>Description</summary>
-            <p className="description">{operation.description}</p>
-          </details>
-        )}
-      </PageHeader>
-
-      <div className="send-bar">
-        <code className="send-url mono" title="The request URL">
-          {built.ok ? built.request.url : operation.path}
-        </code>
-        <button
-          type="button"
-          className="button"
-          onClick={sendRequest}
-          disabled={sending}
-          title="Send (Ctrl+Enter)"
-        >
-          <Codicon name={content.mutating ? "warning" : "play"} /> Send
-        </button>
-      </div>
-      <p className="hint">
-        Sends to {hostOf(content.webApiUri)} as the signed-in user.
-        {content.mutating && " This request may change data, so you are asked before it is sent."}
-      </p>
-
+      <OperationHeader operation={operation} />
+      <SendBar
+        url={built.ok ? built.request.url : operation.path}
+        webApiUri={content.webApiUri}
+        mutating={content.mutating}
+        sending={sending}
+        onSend={sendRequest}
+      />
       {attempted && !built.ok && <ValidationErrors errors={built.errors} />}
-
       {operation.fileUpload && (
         <Note icon="info" role="note">
           This endpoint takes a file upload, which the tester cannot send yet.
         </Note>
       )}
+      <RequestInputs content={content} input={input} setInput={setInput} />
+      <ResponseView outcome={outcome} send={send} />
+    </main>
+  );
+}
 
+/**
+ * The page header: method, path, summary, and the description when it says more.
+ * @param props - The endpoint.
+ * @returns The header element.
+ */
+function OperationHeader({ operation }: { readonly operation: ApiOperation }): ReactElement {
+  return (
+    <PageHeader
+      icon="globe"
+      kind="WebAPI endpoint"
+      title={
+        <span className="request-title">
+          <MethodBadge method={operation.method} />
+          <span className="mono">{displayPath(operation.path)}</span>
+        </span>
+      }
+    >
+      {operation.summary && <p>{operation.summary}</p>}
+      {operation.description && operation.description !== operation.summary && (
+        <details className="raw">
+          <summary>Description</summary>
+          <p className="description">{operation.description}</p>
+        </details>
+      )}
+    </PageHeader>
+  );
+}
+
+/** Props for {@link SendBar}. */
+interface SendBarProps {
+  /** The request URL, or the endpoint path while the input has errors. */
+  readonly url: string;
+  readonly webApiUri: string;
+  readonly mutating: boolean;
+  readonly sending: boolean;
+  readonly onSend: () => void;
+}
+
+/**
+ * The request URL, the Send button and where the request goes.
+ * @param props - The URL, the tenant, whether the request may change data and whether one is
+ * being sent, and what Send does.
+ * @returns The send bar and its hint.
+ */
+function SendBar({ url, webApiUri, mutating, sending, onSend }: SendBarProps): ReactElement {
+  return (
+    <>
+      <div className="send-bar">
+        <code className="send-url mono" title="The request URL">
+          {url}
+        </code>
+        <button
+          type="button"
+          className="button"
+          onClick={onSend}
+          disabled={sending}
+          title="Send (Ctrl+Enter)"
+        >
+          <Codicon name={mutating ? "warning" : "play"} /> Send
+        </button>
+      </div>
+      <p className="hint">
+        Sends to {hostOf(webApiUri)} as the signed-in user.
+        {mutating && " This request may change data, so you are asked before it is sent."}
+      </p>
+    </>
+  );
+}
+
+/** Props for {@link RequestInputs}. */
+interface RequestInputsProps {
+  readonly content: RequestTabContent;
+  readonly input: RequestInput;
+  readonly setInput: (input: RequestInput) => void;
+}
+
+/**
+ * The inputs for the parameters, the optional headers and the body.
+ * @param props - The endpoint, what the user filled in, and how to change it.
+ * @returns The input sections.
+ */
+function RequestInputs({ content, input, setInput }: RequestInputsProps): ReactElement {
+  const { operation } = content;
+  return (
+    <>
       <section aria-labelledby="parameters-heading">
         <h2 id="parameters-heading">Parameters</h2>
         <ParameterTable
@@ -141,9 +201,7 @@ export function RequestForm({ content, outcome, send }: RequestFormProps): React
           onChange={(body) => setInput({ ...input, body })}
         />
       )}
-
-      <ResponseView outcome={outcome} send={send} />
-    </main>
+    </>
   );
 }
 

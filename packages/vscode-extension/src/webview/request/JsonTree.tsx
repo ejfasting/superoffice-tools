@@ -67,23 +67,46 @@ function JsonNode({ name, value, defaultOpen }: JsonNodeProps): ReactElement {
         </span>
       </button>
       {open && children.length > 0 && (
-        <div className="json-children">
-          {children.slice(0, shown).map(([key, child]) => (
-            <JsonNode key={key} name={key} value={child} defaultOpen={false} />
-          ))}
-          {children.length > shown && (
-            <button
-              type="button"
-              className="link-button"
-              onClick={() => setShown(shown + PAGE_SIZE)}
-            >
-              Show {Math.min(PAGE_SIZE, children.length - shown)} more of {children.length - shown}{" "}
-              remaining
-            </button>
-          )}
-          <div className="json-punctuation json-close">{brackets[1]}</div>
-        </div>
+        <JsonChildren
+          entries={children}
+          shown={shown}
+          onShowMore={() => setShown(shown + PAGE_SIZE)}
+          closing={brackets[1]}
+        />
       )}
+    </div>
+  );
+}
+
+/** Props for {@link JsonChildren}. */
+interface JsonChildrenProps {
+  /** The children, as property name or array index and value. */
+  readonly entries: readonly (readonly [string, JsonValue])[];
+  /** How many children to render. The parent keeps it, so paging survives closing the node. */
+  readonly shown: number;
+  readonly onShowMore: () => void;
+  /** The closing bracket. */
+  readonly closing: string;
+}
+
+/**
+ * The children of an open array or object, in pages, and its closing bracket.
+ * @param props - The children, how many to show, what "Show more" does and the closing bracket.
+ * @returns The children element.
+ */
+function JsonChildren({ entries, shown, onShowMore, closing }: JsonChildrenProps): ReactElement {
+  const remaining = entries.length - shown;
+  return (
+    <div className="json-children">
+      {entries.slice(0, shown).map(([key, child]) => (
+        <JsonNode key={key} name={key} value={child} defaultOpen={false} />
+      ))}
+      {remaining > 0 && (
+        <button type="button" className="link-button" onClick={onShowMore}>
+          Show {Math.min(PAGE_SIZE, remaining)} more of {remaining} remaining
+        </button>
+      )}
+      <div className="json-punctuation json-close">{closing}</div>
     </div>
   );
 }
