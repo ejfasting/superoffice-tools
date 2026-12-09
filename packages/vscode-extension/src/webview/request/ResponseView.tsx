@@ -85,35 +85,7 @@ function ResponseDetails({
 
   return (
     <>
-      <p className="response-summary" role="status">
-        <span className={`http-status status-${statusCategory(response.status)}`}>
-          {response.status} {response.statusText}
-        </span>
-        <span title="Time taken">
-          <Codicon name="watch" /> {formatDuration(response.durationMs)}
-        </span>
-        <span title="Body size">
-          <Codicon name="file-binary" /> {formatBytes(response.sizeBytes)}
-        </span>
-        <span className="response-actions">
-          <button
-            type="button"
-            className="button button-secondary"
-            onClick={() => send({ type: "copyResponse" })}
-            disabled={empty}
-          >
-            <Codicon name="copy" /> Copy
-          </button>
-          <button
-            type="button"
-            className="button button-secondary"
-            onClick={() => send({ type: "openResponseInEditor" })}
-            disabled={empty}
-          >
-            <Codicon name="go-to-file" /> Open in editor
-          </button>
-        </span>
-      </p>
+      <ResponseSummary response={response} send={send} empty={empty} />
 
       {response.truncated && (
         <Note icon="warning">
@@ -138,6 +110,53 @@ function ResponseDetails({
         </div>
       </Tabs>
     </>
+  );
+}
+
+/**
+ * The status, time taken and size, with Copy and Open in editor.
+ * @param props - The response, how to message the host, and whether there is a body to copy.
+ * @returns The summary line.
+ */
+function ResponseSummary({
+  response,
+  send,
+  empty,
+}: {
+  readonly response: ApiResponse;
+  readonly send: ResponseViewProps["send"];
+  readonly empty: boolean;
+}): ReactElement {
+  return (
+    <p className="response-summary" role="status">
+      <span className={`http-status status-${statusCategory(response.status)}`}>
+        {response.status} {response.statusText}
+      </span>
+      <span title="Time taken">
+        <Codicon name="watch" /> {formatDuration(response.durationMs)}
+      </span>
+      <span title="Body size">
+        <Codicon name="file-binary" /> {formatBytes(response.sizeBytes)}
+      </span>
+      <span className="response-actions">
+        <button
+          type="button"
+          className="button button-secondary"
+          onClick={() => send({ type: "copyResponse" })}
+          disabled={empty}
+        >
+          <Codicon name="copy" /> Copy
+        </button>
+        <button
+          type="button"
+          className="button button-secondary"
+          onClick={() => send({ type: "openResponseInEditor" })}
+          disabled={empty}
+        >
+          <Codicon name="go-to-file" /> Open in editor
+        </button>
+      </span>
+    </p>
   );
 }
 
