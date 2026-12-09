@@ -60,3 +60,41 @@ export function parseStringRecord(text: string): Record<string, string> {
   }
   return result;
 }
+
+/**
+ * Tells whether a value is a string.
+ * @param value - Any value.
+ * @returns `true` for a string.
+ */
+export function isString(value: unknown): value is string {
+  return typeof value === "string";
+}
+
+/**
+ * Tells whether a value is an array of strings.
+ * @param value - Any value.
+ * @returns `true` for an array whose items are all strings.
+ */
+export function isStringArray(value: unknown): value is readonly string[] {
+  return Array.isArray(value) && value.every(isString);
+}
+
+/**
+ * Tells whether a value is an object whose fields are all strings.
+ * @param value - Any value.
+ * @returns `true` for such an object, including an empty one.
+ */
+export function isStringRecord(value: unknown): value is Readonly<Record<string, string>> {
+  return isRecord(value) && Object.values(value).every(isString);
+}
+
+/**
+ * Makes a guard for one of a fixed set of strings, such as the tabs of a view.
+ * @param allowed - The allowed values.
+ * @returns A guard that accepts exactly those values.
+ */
+export function oneOf<const T extends string>(
+  allowed: readonly T[],
+): (value: unknown) => value is T {
+  return (value: unknown): value is T => allowed.some((item) => item === value);
+}

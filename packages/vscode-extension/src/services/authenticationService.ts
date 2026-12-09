@@ -13,30 +13,11 @@ import { v4 as uuid } from "uuid";
 import { createHash, randomBytes } from "crypto";
 import { parseToken } from "../shared/auth/session";
 import type { Token } from "../shared/auth/session";
+import { SignInCancelledError } from "../shared/auth/signInCancelled";
 
 const CLIENT_ID = `1a5764a8090f136cc9d30f381626d5fa`;
 const REDIRECT_URI = "https://ejfasting.github.io/superoffice-tools/";
 const SIGN_IN_TIMEOUT_MS = 60_000;
-const SIGN_IN_CANCELLED = "SignInCancelledError";
-
-/** Thrown when the user cancels signing in, so callers can stay silent. */
-export class SignInCancelledError extends Error {
-  constructor() {
-    super("Sign-in was cancelled.");
-    this.name = SIGN_IN_CANCELLED;
-  }
-}
-
-/**
- * Tells whether signing in failed because the user cancelled it. Checks the name rather than the
- * class, because errors that pass through VS Code's authentication API may lose their class.
- * @param error - The caught error.
- * @returns `true` when the user cancelled.
- */
-export function isSignInCancelled(error: unknown): boolean {
-  return error instanceof Error && error.name === SIGN_IN_CANCELLED;
-}
-
 /** Resolves or rejects the pending promise for one event. */
 type EventAdapter<T, U> = (
   value: T,

@@ -137,7 +137,7 @@ Each folder under `packages/vscode-extension/src/` has one job:
 ## Webviews
 
 - A view talks to the host only through `useHost`.
-- UI state that must survive hiding goes through `usePersistedState`, as JSON values only (arrays, not sets).
+- UI state that must survive hiding goes through `usePersistedState`, as JSON values only (arrays, not sets), with a guard for the saved value (from `shared/unknownValue.ts` or next to the type).
 - Reuse `components/` (`Tabs`, `DataTable`, `PageHeader`, `Status`, `LoadStateView`) before writing new markup.
 - Interactive widgets follow the WAI-ARIA patterns. Put their key handling in `shared/keyboard/`, with tests.
 - Each view folder has its own `.css` file; shared styles go in `webview/styles.css`. Style only with `--vscode-*` theme variables.

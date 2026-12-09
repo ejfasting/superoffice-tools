@@ -16,10 +16,13 @@ import { DataTable } from "../components/DataTable";
 import { MethodBadge } from "../components/MethodBadge";
 import { ErrorMessage, Loading } from "../components/Status";
 import { Tabs } from "../components/Tabs";
+import { oneOf } from "../../shared/unknownValue";
 import { usePersistedState } from "../host/usePersistedState";
 import { JsonTree } from "./JsonTree";
 
-type ResponseTab = "body" | "raw" | "headers";
+const RESPONSE_TABS = ["body", "raw", "headers"] as const;
+type ResponseTab = (typeof RESPONSE_TABS)[number];
+const isResponseTab = oneOf(RESPONSE_TABS);
 
 /** Props for {@link ResponseView}. */
 export interface ResponseViewProps {
@@ -76,7 +79,7 @@ function ResponseDetails({
   readonly response: ApiResponse;
   readonly send: ResponseViewProps["send"];
 }): ReactElement {
-  const [tab, setTab] = usePersistedState<ResponseTab>("responseTab", "body");
+  const [tab, setTab] = usePersistedState<ResponseTab>("responseTab", "body", isResponseTab);
   const body = displayBody(response.body, response.contentType, response.truncated);
   const empty = body.kind === "empty";
 

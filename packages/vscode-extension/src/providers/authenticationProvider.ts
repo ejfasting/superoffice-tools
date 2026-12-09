@@ -12,7 +12,7 @@ import {
 } from "vscode";
 import { v4 as uuid } from "uuid";
 import type { IFileSystemService } from "../services/fileSystemService";
-import { SignInCancelledError } from "../services/authenticationService";
+import { SignInCancelledError } from "../shared/auth/signInCancelled";
 import type { IAuthenticationService } from "../services/authenticationService";
 import { SESSION_EXPIRED_MESSAGE, SessionGuard } from "../shared/auth/sessionGuard";
 import { computeExpiresAt, expiryTimerDelay, isExpired } from "../shared/auth/sessionExpiry";

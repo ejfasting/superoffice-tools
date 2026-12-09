@@ -11,7 +11,7 @@ import { DetailsPanels } from "../providers/detailsPanels";
 import { RequestPanels } from "../providers/requestPanels";
 import type { IApiSpecService } from "../services/apiSpecService";
 import type { IExplorerStore } from "../services/explorerStore";
-import { isSignInCancelled } from "../services/authenticationService";
+import { isSignInCancelled } from "../shared/auth/signInCancelled";
 import type { IScmService } from "../services/scmService";
 import type { IScriptService } from "../services/scriptService";
 import { SessionExpiredError } from "../shared/auth/sessionGuard";

@@ -1,5 +1,6 @@
 import type { ApiKind, ApiOperation, ApiParameter } from "@ejfasting/webapi-spec";
 import { errorSentence } from "../errors";
+import { isRecord, isStringRecord } from "../unknownValue";
 
 /** What the user filled in on a request tab. Empty strings mean "not set". */
 export interface RequestInput {
@@ -9,6 +10,20 @@ export interface RequestInput {
   readonly headers: Readonly<Record<string, string>>;
   /** The JSON body as typed. Ignored for endpoints without a body. */
   readonly body: string;
+}
+
+/**
+ * Checks request input that comes back from the webview's saved state.
+ * @param value - Any value.
+ * @returns `true` when it has string params, string headers and a string body.
+ */
+export function isRequestInput(value: unknown): value is RequestInput {
+  return (
+    isRecord(value) &&
+    isStringRecord(value.params) &&
+    isStringRecord(value.headers) &&
+    typeof value.body === "string"
+  );
 }
 
 /** A request ready to send, without the access token. */
