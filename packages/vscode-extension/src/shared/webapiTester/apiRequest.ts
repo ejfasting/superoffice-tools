@@ -1,5 +1,5 @@
 import type { ApiKind, ApiOperation, ApiParameter } from "@ejfasting/webapi-spec";
-import { errorMessage } from "../errors";
+import { errorSentence } from "../errors";
 
 /** What the user filled in on a request tab. Empty strings mean "not set". */
 export interface RequestInput {
@@ -179,7 +179,7 @@ function bodyErrors(body: string, required: boolean): string[] {
     JSON.parse(body);
     return [];
   } catch (error) {
-    return [`The body is not valid JSON: ${errorMessage(error)}`];
+    return [`The body is not valid JSON: ${errorSentence(error)}`];
   }
 }
 

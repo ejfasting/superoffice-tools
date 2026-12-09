@@ -3,9 +3,9 @@ import type { CRMScriptEntity } from "@superoffice/webapi";
 import type { ExtraTable, ScriptInfo } from "../shared/explorer/explorerData";
 import { groupExtraTables, toScriptInfos } from "../shared/superoffice/archiveMappers";
 import { fetchAllPages } from "../shared/superoffice/paging";
-import type { ApiSession } from "./apiRequestService";
-import { NotSignedInError, runWithSession } from "./sessionGuard";
-import type { SessionGuard } from "./sessionGuard";
+import type { ApiSession } from "../shared/auth/session";
+import { NotSignedInError, runWithSession } from "../shared/auth/sessionGuard";
+import type { SessionGuard } from "../shared/auth/sessionGuard";
 
 const SCRIPT_PAGE_SIZE = 200;
 const EXTRA_TABLE_PAGE_SIZE = 500;
@@ -37,7 +37,11 @@ export interface IHttpService {
  * rejects the token, the user is signed out and the call fails with a `SessionExpiredError`.
  */
 export class HttpService implements IHttpService {
-  /** The client for the session it was made for; made again when the session changes. */
+  /**
+   * The client for the session it was made for; made again when the session changes.
+   * `@superoffice/webapi` keeps the token in static options that every `new WebApi()` replaces,
+   * so the extension must only ever have one client: this one.
+   */
   private client: { readonly session: ApiSession; readonly api: WebApi } | undefined;
 
   /**

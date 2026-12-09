@@ -3,6 +3,12 @@ import { isRecord, numberField, parseJson, stringField } from "../unknownValue";
 const CONTEXT_CLAIM = "http://schemes.superoffice.net/identity/ctx";
 const WEBAPI_URL_CLAIM = "http://schemes.superoffice.net/identity/webapi_url";
 
+/** The parts of the signed-in session a request needs. */
+export interface ApiSession {
+  readonly webApiUri: string;
+  readonly accessToken: string;
+}
+
 /** The fields the extension uses from SuperOffice's OAuth token response. */
 export interface Token {
   readonly access_token: string;

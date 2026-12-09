@@ -1,7 +1,7 @@
 import type { EndpointGroup } from "../shared/webapiTester/apiEndpoints";
 import { EXPLORER_IDLE, EXPLORER_LOADING } from "../shared/explorer/explorerData";
 import type { ExplorerState, ExtraTable, ScriptInfo } from "../shared/explorer/explorerData";
-import { errorMessage } from "../shared/errors";
+import { errorSentence } from "../shared/errors";
 import { buildScriptTree } from "../shared/explorer/scriptTree";
 import type { IHttpService } from "./httpService";
 
@@ -156,7 +156,7 @@ export class ExplorerStore implements IExplorerStore, DisposableLike {
       if (generation === this.generation) {
         this.setState({
           ...this.currentState,
-          [key]: { status: "error", message: errorMessage(error) },
+          [key]: { status: "error", message: errorSentence(error) },
         });
       }
       return;

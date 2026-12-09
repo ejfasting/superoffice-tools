@@ -96,6 +96,7 @@ Each folder under `packages/vscode-extension/src/` has one job:
 - No mutable module state: do not export `let`, and do not import a service instance from another module.
 - Every service in `services/` is an interface plus a class, in the same file: `IHttpService` and `class HttpService implements IHttpService`. The interface lists the public members that callers use.
 - Callers depend on the interface: constructor parameters, function parameters and dependency objects such as `CommandDependencies` use `IHttpService`, never `HttpService`. Only `extension.ts` (and the `register…` function that creates a service) names the class.
+- Only one `@superoffice/webapi` `WebApi` client exists, inside `HttpService`: the library keeps the token in static options that every new client replaces.
 - The JSDoc for a public member goes on the interface. The class does not repeat it.
 - `dispose()` is not part of the interface; the class implements `Disposable` separately, and whoever creates it disposes it.
 - Tests fake a service by implementing its interface.
@@ -112,7 +113,7 @@ Each folder under `packages/vscode-extension/src/` has one job:
 ## Errors and messages
 
 - Services throw. Only commands (`contributes/`) and providers show messages to the user.
-- Turn a caught value into text with `errorMessage()` from `shared/errors.ts`.
+- Turn a caught value into text with `errorMessage()` from `shared/errors.ts`, or `errorSentence()` when the text is shown to the user (it adds the final period that library messages often lack).
 - Declare a custom `Error` class next to the code that throws it, and set its `name`.
 - User-facing text is a full sentence that ends with a period. It says what failed and, when the user can do something, what to do: "Script not found. Try refreshing the explorer."
 - Do not swallow errors. A deliberate ignore gets a comment that says why.
@@ -145,7 +146,7 @@ Each folder under `packages/vscode-extension/src/` has one job:
 
 - Every exported function, including `register…` functions, has a JSDoc comment with a description, `@param` for each parameter, and `@returns` when it returns a value. A function that returns nothing (`void` or `Promise<void>`) needs no `@returns`.
 - Any JSDoc comment, also on a private helper, lists every parameter and the return value _(lint)_. For a destructured parameter such as React props, one `@param props` is enough.
-- Lint cannot check that a JSDoc comment exists, only that it is complete, so reviewers check exported functions for a missing comment.
+- Lint cannot check that a JSDoc comment exists, only that it is complete, and it does not check interface members at all. Reviewers check exported functions for a missing comment and service interfaces for missing tags.
 - Comments say why, not what the next line does.
 
 ## Code shape

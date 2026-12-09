@@ -5,12 +5,13 @@ import {
   requestErrorMessage,
   TenantChangedError,
 } from "../src/services/apiRequestService";
-import type { ApiSession, FetchFunction } from "../src/services/apiRequestService";
+import type { FetchFunction } from "../src/services/apiRequestService";
+import type { ApiSession } from "../src/shared/auth/session";
 import {
   NotSignedInError,
   SessionExpiredError,
   SESSION_EXPIRED_MESSAGE,
-} from "../src/services/sessionGuard";
+} from "../src/shared/auth/sessionGuard";
 import type { HttpRequest } from "../src/shared/webapiTester/apiRequest";
 import { MAX_DISPLAY_BYTES } from "../src/shared/webapiTester/responseFormat";
 import { FakeGuard } from "./helpers/fakeGuard";
@@ -168,7 +169,7 @@ describe("requestErrorMessage", () => {
 
   it("passes session and other errors through", () => {
     expect(requestErrorMessage(new SessionExpiredError(), url)).toBe(SESSION_EXPIRED_MESSAGE);
-    expect(requestErrorMessage(new Error("Other"), url)).toBe("Other");
-    expect(requestErrorMessage("text", url)).toBe("text");
+    expect(requestErrorMessage(new Error("Other"), url)).toBe("Other.");
+    expect(requestErrorMessage("text", url)).toBe("text.");
   });
 });

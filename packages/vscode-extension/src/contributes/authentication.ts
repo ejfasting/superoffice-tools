@@ -6,14 +6,14 @@ import { SuperOfficeAuthenticationProvider } from "../providers/authenticationPr
 /**
  * Registers the SuperOffice authentication provider with VS Code.
  * @param context - The extension context; the provider is disposed with it.
- * @param providerId - The authentication provider ID, the extension's publisher.
+ * @param publisher - The extension's publisher. Lowercased it is the provider ID; as is, the provider's label.
  * @param fileSystemService - Reads and writes the workspace's `.suo` file.
  * @param authenticationService - Runs the OAuth sign-in.
  * @returns The provider.
  */
 export function registerAuthenticationProvider(
   context: ExtensionContext,
-  providerId: string,
+  publisher: string,
   fileSystemService: IFileSystemService,
   authenticationService: IAuthenticationService,
 ): SuperOfficeAuthenticationProvider {
@@ -21,7 +21,7 @@ export function registerAuthenticationProvider(
     context,
     fileSystemService,
     authenticationService,
-    providerId,
+    publisher,
   );
   context.subscriptions.push(authProvider);
   return authProvider;

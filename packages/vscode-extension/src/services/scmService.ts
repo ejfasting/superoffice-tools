@@ -33,17 +33,22 @@ export interface IScmService {
    *      workspace-relative path to its SHA1 hash.
    *
    * Called immediately after a script is downloaded and written to disk.
+   * @param localUri - The downloaded script's file.
+   * @param originalContent - The script's source code on the server.
    */
   trackScript(localUri: Uri, originalContent: string): Promise<void>;
 
   /**
    * Overwrites the local file with the original server content captured at download
    * time, discarding any local edits — analogous to `git checkout -- <file>`.
+   * @param localUri - The downloaded script's file.
+   * @throws FileSystemError when the file cannot be written.
    */
   discardChanges(localUri: Uri): Promise<void>;
 
   /**
    * Opens a local file in the editor.
+   * @param localUri - The file to open.
    */
   openFile(localUri: Uri): Promise<void>;
 }

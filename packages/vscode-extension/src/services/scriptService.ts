@@ -2,8 +2,8 @@ import { Uri, window, workspace } from "vscode";
 import type { IFileSystemService } from "./fileSystemService";
 import type { IHttpService } from "./httpService";
 import type { IScmService } from "./scmService";
-import { NotSignedInError } from "./sessionGuard";
-import { errorMessage } from "../shared/errors";
+import { NotSignedInError } from "../shared/auth/sessionGuard";
+import { errorSentence } from "../shared/errors";
 import type { ScriptInfo } from "../shared/explorer/explorerData";
 
 /** Outcome of downloading several scripts. */
@@ -61,7 +61,7 @@ export class ScriptService implements IScriptService {
           errors.push(error.message);
           break;
         }
-        errors.push(`${script.name}: ${errorMessage(error)}`);
+        errors.push(`${script.name}: ${errorSentence(error)}`);
       }
     }
 

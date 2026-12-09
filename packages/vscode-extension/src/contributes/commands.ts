@@ -14,10 +14,10 @@ import type { IExplorerStore } from "../services/explorerStore";
 import { isSignInCancelled } from "../services/authenticationService";
 import type { IScmService } from "../services/scmService";
 import type { IScriptService } from "../services/scriptService";
-import { SessionExpiredError } from "../services/sessionGuard";
+import { SessionExpiredError } from "../shared/auth/sessionGuard";
 import type { ScriptInfo } from "../shared/explorer/explorerData";
 import { scriptsInFolder } from "../shared/explorer/scriptTree";
-import { errorMessage } from "../shared/errors";
+import { errorSentence } from "../shared/errors";
 import { requestTabContent } from "../shared/webapiTester/requestTab";
 import { isRecord, numberField, stringField } from "../shared/unknownValue";
 
@@ -72,7 +72,7 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
         if (isSignInCancelled(error)) {
           return;
         }
-        window.showErrorMessage(`Could not sign in to SuperOffice: ${errorMessage(error)}`);
+        window.showErrorMessage(`Could not sign in to SuperOffice: ${errorSentence(error)}`);
       }
     }),
 
@@ -102,7 +102,7 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
         if (error instanceof SessionExpiredError) {
           return; // Signing out already told the user to sign in again.
         }
-        window.showErrorMessage(`Failed to download ${script.name}: ${errorMessage(error)}`);
+        window.showErrorMessage(`Failed to download ${script.name}: ${errorSentence(error)}`);
       }
     }),
 
@@ -160,7 +160,7 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
         }
         requestPanels.show(requestTabContent(found.catalog, found.operation, schemas, webApiUri));
       } catch (error) {
-        window.showErrorMessage(`Could not open the endpoint: ${errorMessage(error)}`);
+        window.showErrorMessage(`Could not open the endpoint: ${errorSentence(error)}`);
       }
     }),
 
@@ -180,13 +180,24 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
         return;
       }
 
-      await scmService.discardChanges(resourceUri);
+      try {
+        await scmService.discardChanges(resourceUri);
+      } catch (error) {
+        window.showErrorMessage(
+          `Could not discard changes to ${filename}: ${errorSentence(error)}`,
+        );
+      }
     }),
 
     register(Commands.OpenFile, async (arg) => {
       const resourceUri = resourceUriOf(arg);
-      if (resourceUri) {
+      if (!resourceUri) {
+        return;
+      }
+      try {
         await scmService.openFile(resourceUri);
+      } catch (error) {
+        window.showErrorMessage(`Could not open ${resourceUri.path}: ${errorSentence(error)}`);
       }
     }),
   );

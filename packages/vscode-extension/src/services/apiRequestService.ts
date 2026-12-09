@@ -1,19 +1,14 @@
 import { hostOf } from "../shared/webapiTester/apiRequest";
 import type { HttpRequest } from "../shared/webapiTester/apiRequest";
-import { errorMessage } from "../shared/errors";
+import { errorSentence } from "../shared/errors";
 import { MAX_DISPLAY_BYTES, truncateUtf8 } from "../shared/webapiTester/responseFormat";
 import type { ApiResponse } from "../shared/webapiTester/responseFormat";
-import { NotSignedInError, runWithSession } from "./sessionGuard";
-import type { SessionGuard } from "./sessionGuard";
+import { NotSignedInError, runWithSession } from "../shared/auth/sessionGuard";
+import type { ApiSession } from "../shared/auth/session";
+import type { SessionGuard } from "../shared/auth/sessionGuard";
 
 /** How long a request may take before it is abandoned. Some agents take 20 s or more. */
 export const REQUEST_TIMEOUT_MS = 120_000;
-
-/** The parts of the signed-in session a request needs. */
-export interface ApiSession {
-  readonly webApiUri: string;
-  readonly accessToken: string;
-}
 
 /** A response, with the full body for "Open in editor" and the display version for the tab. */
 export interface SentRequest {
@@ -135,5 +130,5 @@ export function requestErrorMessage(error: unknown, url: string): string {
       "cause" in error && error.cause instanceof Error ? `: ${error.cause.message}` : "";
     return `Could not reach ${hostOf(url)} (${error.message}${cause}).`;
   }
-  return errorMessage(error);
+  return errorSentence(error);
 }

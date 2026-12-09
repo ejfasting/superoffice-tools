@@ -4,7 +4,7 @@ import {
   NotSignedInError,
   runWithSession,
   SessionExpiredError,
-} from "../src/services/sessionGuard";
+} from "../src/shared/auth/sessionGuard";
 import { FakeGuard } from "./helpers/fakeGuard";
 
 function axiosError(status: number): Error {

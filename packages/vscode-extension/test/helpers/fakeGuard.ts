@@ -1,4 +1,4 @@
-import type { SessionGuard } from "../../src/services/sessionGuard";
+import type { SessionGuard } from "../../src/shared/auth/sessionGuard";
 
 /** A session guard that records what it was asked to do. Signed in as `session-a` by default. */
 export class FakeGuard implements SessionGuard {

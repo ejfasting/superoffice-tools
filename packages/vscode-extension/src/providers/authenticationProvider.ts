@@ -14,7 +14,7 @@ import { v4 as uuid } from "uuid";
 import type { IFileSystemService } from "../services/fileSystemService";
 import { SignInCancelledError } from "../services/authenticationService";
 import type { IAuthenticationService } from "../services/authenticationService";
-import { SESSION_EXPIRED_MESSAGE, SessionGuard } from "../services/sessionGuard";
+import { SESSION_EXPIRED_MESSAGE, SessionGuard } from "../shared/auth/sessionGuard";
 import { computeExpiresAt, expiryTimerDelay, isExpired } from "../shared/auth/sessionExpiry";
 import { parseIdTokenClaims, parseStoredSessions } from "../shared/auth/session";
 import type {
@@ -100,6 +100,21 @@ export class SuperOfficeAuthenticationProvider
   public async getSessions(
     _scopes?: readonly string[],
   ): Promise<SuperOfficeAuthenticationSession[]> {
+    try {
+      return await this.restoreSession();
+    } catch {
+      // Secret storage can fail, for example when the keyring on Linux is locked. Counting that as
+      // signed out lets VS Code go on to createSession, so the user can still sign in fresh.
+      return [];
+    }
+  }
+
+  /**
+   * Gives the current session, or restores this workspace's session from secret storage.
+   * @returns The session, or an empty list when there is none or it has expired.
+   * @throws Error when secret storage cannot be read or written.
+   */
+  private async restoreSession(): Promise<SuperOfficeAuthenticationSession[]> {
     if (this.currentSession) {
       if (!this.isSessionExpired(this.currentSession)) {
         return [this.currentSession];
@@ -143,8 +158,9 @@ export class SuperOfficeAuthenticationProvider
   }
 
   private async storeSessionData(session: SuperOfficeAuthenticationSession): Promise<void> {
-    await this.context.secrets.store(this.sessionsKey, JSON.stringify([session]));
+    // Write the .suo file first: if it fails, the stored sessions are left as they were.
     await this.fileSystemService.writeSuoFile({ contextIdentifier: session.contextIdentifier });
+    await this.context.secrets.store(this.sessionsKey, JSON.stringify([session]));
   }
 
   /**
