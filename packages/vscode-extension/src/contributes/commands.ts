@@ -10,12 +10,16 @@ import {
 import { packagePublisher } from "../extension";
 import { SuperOfficeAuthenticationSession } from "../providers/authenticationProvider.types";
 import { DetailsPanels } from "../providers/detailsPanels";
+import { RequestPanels } from "../providers/requestPanels";
+import { ApiSpecService } from "../services/apiSpecService";
 import { ExplorerStore } from "../services/explorerStore";
 import { ScriptService } from "../services/scriptService";
 import { SessionExpiredError } from "../services/sessionGuard";
 import { IScmService } from "../services/scmService";
 import type { ScriptInfo } from "../shared/explorerData";
 import { scriptsInFolder } from "../shared/scriptTree";
+import { errorMessage } from "../shared/errors";
+import { requestTabContent } from "../shared/requestTab";
 
 export enum Commands {
   Authenticate = "ejfasting.authenticate",
@@ -24,6 +28,7 @@ export enum Commands {
   DownloadScript = "ejfasting.script.download",
   DownloadScriptFolder = "ejfasting.script.downloadFolder",
   ViewExtraTable = "ejfasting.extraTable.viewDetails",
+  OpenEndpoint = "ejfasting.api.openEndpoint",
   DiscardChanges = "ejfasting.scm.discardChanges",
   OpenFile = "ejfasting.scm.openFile",
 }
@@ -34,11 +39,15 @@ export interface CommandDependencies {
   readonly scmService: IScmService;
   readonly explorerStore: ExplorerStore;
   readonly detailsPanels: DetailsPanels;
+  readonly apiSpecService: ApiSpecService;
+  readonly requestPanels: RequestPanels;
+  /** The signed-in tenant's WebAPI address, or `undefined` when signed out. */
+  readonly currentWebApiUri: () => string | undefined;
 }
 
 /**
  * Registers the extension's commands.
- * Explorer commands take a plain object argument (`{ primaryKey }`, `{ path }` or `{ name }`). The explorer
+ * Explorer commands take a plain object argument (`{ primaryKey }`, `{ path }`, `{ name }` or `{ id }`). The explorer
  * webview passes it when an item is clicked, and VS Code passes the item's `data-vscode-context` for
  * `webview/context` menu entries.
  * @param context - The extension context; registrations are disposed with it.
@@ -47,6 +56,7 @@ export interface CommandDependencies {
  */
 export function registerCommands(context: ExtensionContext, deps: CommandDependencies): void {
   const { scriptService, scmService, explorerStore, detailsPanels } = deps;
+  const { apiSpecService, requestPanels, currentWebApiUri } = deps;
 
   const register = (command: Commands, handler: (arg: unknown) => unknown): Disposable =>
     commands.registerCommand(command, handler);
@@ -123,6 +133,28 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
       detailsPanels.show({ kind: "extraTable", table });
     }),
 
+    register(Commands.OpenEndpoint, async (arg) => {
+      const id = stringProperty(arg, "id");
+      try {
+        const found = id === undefined ? undefined : await apiSpecService.findOperation("rest", id);
+        if (!found) {
+          window.showErrorMessage("Endpoint not found.");
+          return;
+        }
+        const schemas = await apiSpecService.bodySchemas("rest");
+        // Read the session only after the awaits: a sign-out or tenant switch during the reads
+        // has closed every request tab, and this tab must not reopen for the old tenant.
+        const webApiUri = currentWebApiUri();
+        if (webApiUri === undefined) {
+          window.showErrorMessage("Sign in to SuperOffice to send requests.");
+          return;
+        }
+        requestPanels.show(requestTabContent(found.catalog, found.operation, schemas, webApiUri));
+      } catch (error) {
+        window.showErrorMessage(`Could not open the endpoint: ${errorMessage(error)}`);
+      }
+    }),
+
     register(Commands.DiscardChanges, async (arg) => {
       const resource = arg as SourceControlResourceState;
       const filename = resource.resourceUri.path.split("/").pop() ?? resource.resourceUri.path;
@@ -164,8 +196,4 @@ function stringProperty(arg: unknown, key: string): string | undefined {
   const value =
     typeof arg === "object" && arg !== null ? (arg as Record<string, unknown>)[key] : undefined;
   return typeof value === "string" ? value : undefined;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

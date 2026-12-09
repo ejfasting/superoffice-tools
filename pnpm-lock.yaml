@@ -210,6 +210,9 @@ catalogs:
     '@vscode/codicons':
       specifier: 0.0.46-24
       version: 0.0.46-24
+    fflate:
+      specifier: 0.8.3
+      version: 0.8.3
     langium:
       specifier: ~4.4.0
       version: 4.4.0
@@ -279,6 +282,9 @@ importers:
 
   packages/vscode-extension:
     dependencies:
+      '@ejfasting/webapi-spec':
+        specifier: workspace:*
+        version: link:../webapi-spec
       '@vscode/codicons':
         specifier: 'catalog:'
         version: 0.0.46-24
@@ -325,6 +331,18 @@ importers:
       '@types/vscode-webview':
         specifier: 'catalog:'
         version: 1.57.5
+
+  packages/webapi-spec:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.18.0
+      fflate:
+        specifier: 'catalog:'
+        version: 0.8.3
+      typescript:
+        specifier: 'catalog:'
+        version: 5.8.3
 
 packages:
 

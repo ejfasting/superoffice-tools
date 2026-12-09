@@ -3,6 +3,7 @@ import { posix } from "path";
 import { IFileSystemHandler } from "../handlers/fileSystemHandler";
 import { CRMScriptEntity, ScriptType } from "@superoffice/webapi";
 import { SuoFile } from "./fileSystemService.types";
+import { errorMessage } from "../shared/errors";
 
 export interface IFileSystemService {
   readSuoFile(): Promise<SuoFile | undefined>;
@@ -41,8 +42,7 @@ export class FileSystemService implements IFileSystemService {
     try {
       await this.fileSystemHandler.writeFile(fileUri, content);
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      window.showErrorMessage(`Failed to write SUO file: ${errorMessage}`);
+      window.showErrorMessage(`Failed to write SUO file: ${errorMessage(error)}`);
     }
   }
 

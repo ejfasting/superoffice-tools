@@ -1,35 +1,174 @@
+import type { ApiKind, ApiOperation, ApiParameter } from "@ejfasting/webapi-spec";
+import type { RequestInput } from "./apiRequest";
 import type { ExplorerState, ExtraTable, ScriptInfo } from "./explorerData";
+import type { ApiResponse } from "./responseFormat";
+
+/**
+ * The typed messages between the extension host and its webviews. Every webview says `ready` once
+ * it listens, and again after each reload; the host then sends what the view shows.
+ *
+ * Request tabs, for one send:
+ * 1. The tab builds the request itself only for feedback: the URL preview and the list of problems.
+ * 2. It sends `sendRequest` with the raw input.
+ * 3. The host builds the request again (the host's check is the one that counts), asks for
+ *    confirmation when the request may change data, and posts the outcome: `sending`, then
+ *    `response` or `error`.
+ * The host keeps the full response body, so Copy and Open in editor always use all of it.
+ */
 
 /** Which React view a webview shows. Set on the root element by the extension. */
-export type WebviewKind = "explorer" | "details";
+export type WebviewKind = "explorer" | "details" | "request";
+
+/** Sent by every webview once it listens for messages, and again after each reload. */
+export interface ReadyMessage {
+  readonly type: "ready";
+}
+
+/** Asks the host to download a script into the workspace. Sent by the explorer and by script details. */
+export interface DownloadScriptMessage {
+  readonly type: "downloadScript";
+  readonly primaryKey: number;
+}
+
+// Explorer sidebar
+
+/** Asks the host to fetch scripts, extra tables and endpoints again. */
+export interface RefreshMessage {
+  readonly type: "refresh";
+}
+
+/** Asks the host to open a script's details tab. */
+export interface OpenScriptMessage {
+  readonly type: "openScript";
+  readonly primaryKey: number;
+}
+
+/** Asks the host to download every script in a folder, including subfolders. */
+export interface DownloadFolderMessage {
+  readonly type: "downloadFolder";
+  readonly path: string;
+}
+
+/** Asks the host to open an extra table's details tab. */
+export interface OpenExtraTableMessage {
+  readonly type: "openExtraTable";
+  readonly name: string;
+}
+
+/** Asks the host to open a request tab for a WebAPI endpoint. */
+export interface OpenEndpointMessage {
+  readonly type: "openEndpoint";
+  /** The operation id from the catalog. */
+  readonly id: string;
+}
 
 /** Messages the explorer sidebar sends to the extension. */
 export type ExplorerToExtensionMessage =
-  | { readonly type: "ready" }
-  | { readonly type: "refresh" }
-  | { readonly type: "openScript"; readonly primaryKey: number }
-  | { readonly type: "downloadScript"; readonly primaryKey: number }
-  | { readonly type: "downloadFolder"; readonly path: string }
-  | { readonly type: "openExtraTable"; readonly name: string };
+  | ReadyMessage
+  | RefreshMessage
+  | OpenScriptMessage
+  | DownloadScriptMessage
+  | DownloadFolderMessage
+  | OpenExtraTableMessage
+  | OpenEndpointMessage;
+
+/** Gives the explorer everything it shows. Sent after `ready` and whenever the data changes. */
+export interface ExplorerStateMessage {
+  readonly type: "state";
+  readonly state: ExplorerState;
+}
 
 /** Messages the extension sends to the explorer sidebar. A union with one member, so more messages can be added. */
-export type ExtensionToExplorerMessage = { readonly type: "state"; readonly state: ExplorerState };
+export type ExtensionToExplorerMessage = ExplorerStateMessage;
 
-/** What a details panel shows. */
+// Details tabs
+
+/** What a details tab shows. */
 export type DetailsContent =
   | { readonly kind: "script"; readonly script: ScriptInfo }
   | { readonly kind: "extraTable"; readonly table: ExtraTable };
 
-/** Messages a details panel sends to the extension. */
-export type DetailsToExtensionMessage =
-  | { readonly type: "ready" }
-  | { readonly type: "downloadScript"; readonly primaryKey: number };
+/** Messages a details tab sends to the extension. */
+export type DetailsToExtensionMessage = ReadyMessage | DownloadScriptMessage;
 
-/** Messages the extension sends to a details panel. A union with one member, so more messages can be added. */
-export type ExtensionToDetailsMessage = {
+/** Gives a details tab what it shows. Sent after `ready`. */
+export interface ShowDetailsMessage {
   readonly type: "show";
   readonly content: DetailsContent;
-};
+}
+
+/** Messages the extension sends to a details tab. A union with one member, so more messages can be added. */
+export type ExtensionToDetailsMessage = ShowDetailsMessage;
+
+// Request tabs
+
+/** What a request tab shows: one endpoint, and where requests go. */
+export interface RequestTabContent {
+  readonly kind: ApiKind;
+  readonly operation: ApiOperation;
+  /** Optional headers every endpoint accepts, such as `SO-Language`. */
+  readonly commonHeaders: readonly ApiParameter[];
+  /** The body to start with: a skeleton built from the schema, or an empty string. */
+  readonly initialBody: string;
+  /** The signed-in tenant's WebAPI address, shown in the tab and used to preview the URL. */
+  readonly webApiUri: string;
+  /** Whether sending asks for confirmation first. */
+  readonly mutating: boolean;
+}
+
+/** The method and URL a request went to. */
+export interface RequestTarget {
+  readonly method: string;
+  readonly url: string;
+}
+
+/** What happened to the last request sent from a request tab. */
+export type RequestOutcome = RequestTarget &
+  (
+    | { readonly kind: "sending" }
+    | { readonly kind: "response"; readonly response: ApiResponse }
+    | { readonly kind: "error"; readonly message: string }
+  );
+
+/** Asks the host to check, confirm if needed, and send the request built from the tab's input. */
+export interface SendRequestMessage {
+  readonly type: "sendRequest";
+  readonly input: RequestInput;
+}
+
+/** Asks the host to open the last response's full body in an editor. */
+export interface OpenResponseInEditorMessage {
+  readonly type: "openResponseInEditor";
+}
+
+/** Asks the host to copy the last response's full body to the clipboard. */
+export interface CopyResponseMessage {
+  readonly type: "copyResponse";
+}
+
+/** Messages a request tab sends to the extension. */
+export type RequestToExtensionMessage =
+  | ReadyMessage
+  | SendRequestMessage
+  | OpenResponseInEditorMessage
+  | CopyResponseMessage;
+
+/** Gives a request tab its endpoint. Sent after `ready`. */
+export interface ShowRequestMessage {
+  readonly type: "show";
+  readonly content: RequestTabContent;
+}
+
+/** Gives a request tab the last request's outcome, or `undefined` before the first. Sent after `ready` and as a request progresses. */
+export interface RequestOutcomeMessage {
+  readonly type: "outcome";
+  readonly outcome: RequestOutcome | undefined;
+}
+
+/** Messages the extension sends to a request tab. */
+export type ExtensionToRequestMessage = ShowRequestMessage | RequestOutcomeMessage;
+
+// Explorer context menus
 
 /**
  * Context attached to explorer items with `data-vscode-context`, passed to `webview/context` menu commands.

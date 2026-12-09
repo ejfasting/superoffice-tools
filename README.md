@@ -44,13 +44,14 @@ vp test
 
 Root scripts (run with `vp run <script>`):
 
-| Script                           | What it does                                          |
-| -------------------------------- | ----------------------------------------------------- |
-| `langium:generate`               | Generate Langium parser code for `crmscript-language` |
-| `langium:bundle`                 | Generate and build `crmscript-language`               |
-| `vscode:bundle`                  | Production (minified) build of the extension          |
-| `vscode:package`                 | Package the extension as a `.vsix`                    |
-| `vscode:publish[:minor\|:patch]` | Publish the extension to the Marketplace              |
+| Script                           | What it does                                                                      |
+| -------------------------------- | --------------------------------------------------------------------------------- |
+| `langium:generate`               | Generate Langium parser code for `crmscript-language`                             |
+| `langium:bundle`                 | Generate and build `crmscript-language`                                           |
+| `webapi-spec:update`             | Download the SuperOffice Swagger files and regenerate `packages/webapi-spec/data` |
+| `vscode:bundle`                  | Production (minified) build of the extension                                      |
+| `vscode:package`                 | Package the extension as a `.vsix` (runs `webapi-spec:update` first)              |
+| `vscode:publish[:minor\|:patch]` | Publish the extension to the Marketplace (runs `webapi-spec:update` first)        |
 
 To run a script in a single package from the root, use a filter, e.g. `vp run -F ./packages/vscode-extension watch`.
 
@@ -72,6 +73,7 @@ Extension entry point: `packages/vscode-extension/src/extension.ts`.
 |  |- vscode-extension/     # VS Code extension (package name: superoffice-tools)
 |  |- langium-crmscript/    # CRMScript language server, Langium grammar (package name: crmscript-language)
 |  |- script-core/          # Shared CRMScript includes (package name: @ejfasting/script-core)
+|  |- webapi-spec/          # SuperOffice WebAPI definitions for the API tester (package name: @ejfasting/webapi-spec)
 |- test-workspace/          # Local workspace for manual extension testing
 |- index.html               # OAuth callback page (served via GitHub Pages)
 ```

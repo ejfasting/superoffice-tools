@@ -13,7 +13,7 @@
   "main": "./dist/extension.js",
   "scripts": {
     "watch": "vp pack --watch --sourcemap",
-    "vscode:prepublish": "pnpm run bundle",
+    "vscode:prepublish": "pnpm --filter @ejfasting/webapi-spec run update && pnpm run bundle",
     "bundle": "vp pack --minify",
     "package": "pnpm vsce package --no-dependencies",
     "publish": "pnpm vsce publish --no-dependencies",
@@ -21,6 +21,7 @@
     "publish:patch": "pnpm vsce publish patch --no-dependencies"
   },
   "dependencies": {
+    "@ejfasting/webapi-spec": "workspace:*",
     "@vscode/codicons": "catalog:",
     "crmscript-language": "workspace:*",
     "langium": "catalog:",
@@ -97,6 +98,11 @@
         "title": "View Script Details"
       },
       {
+        "command": "ejfasting.api.openEndpoint",
+        "title": "Open WebAPI Endpoint",
+        "category": "SuperOffice"
+      },
+      {
         "command": "ejfasting.script.download",
         "title": "Download Script"
       },
@@ -168,6 +174,10 @@
         },
         {
           "command": "ejfasting.extraTable.viewDetails",
+          "when": "false"
+        },
+        {
+          "command": "ejfasting.api.openEndpoint",
           "when": "false"
         }
       ],

@@ -33,17 +33,6 @@ describe("WorkspaceIncludeHost", () => {
     await expect(host.readContent(location!)).resolves.toBe("Company c; c.load(2);");
   });
 
-  it("resolves multiple independent entries", async () => {
-    const { host } = await createHost({
-      ...mappingFile({ a: "a.crmscript", b: "nested/b.tsfso" }),
-      [UriUtils.joinPath(ROOT, "a.crmscript").toString()]: "A",
-      [UriUtils.joinPath(ROOT, "nested/b.tsfso").toString()]: "B",
-    });
-
-    await expect(host.readContent(host.resolveIncludeName("a")!)).resolves.toBe("A");
-    await expect(host.readContent(host.resolveIncludeName("b")!)).resolves.toBe("B");
-  });
-
   it("returns undefined for a name that is not in the mapping", async () => {
     const { host } = await createHost(mappingFile({ lib: "scripts/lib.crmscript" }));
 

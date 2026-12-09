@@ -21,7 +21,20 @@ The extension adds a SuperOffice container to the Activity Bar with these views:
   - Visible when authenticated: superoffice.isAuthenticated
   - Scripts tab: the script folder tree. Selecting a script opens its details in an editor tab; hover a script or folder to download it.
   - Extra Tables tab: every extra table with its field count. Selecting a table opens its fields (name, type, description) in an editor tab.
+  - API tab: the SuperOffice REST WebAPI endpoints, grouped by resource, with their HTTP method and path. Selecting an endpoint opens a request tab (see below). The filter matches every word against the method, path, summary and group, for example `get contact`.
   - The filter box filters the current tab. The Refresh button in the view title fetches the data again.
+
+#### Request tabs (WebAPI tester)
+
+A request tab tests one endpoint against the tenant you are signed in to, with your access token:
+
+- Fill in path, query and header parameters. Names, types, descriptions and required flags come from SuperOffice's Swagger definitions. Optional headers such as `SO-Language` are under Headers.
+- Endpoints that take a JSON body start with a skeleton built from the schema. Reset restores it and Format pretty-prints it.
+- Send (or Ctrl+Enter) sends the request. Requests that may change data (anything but GET) ask for confirmation first, since the tenant may be production.
+- The response shows the status, time and size, the body as a collapsible JSON tree or raw text, and the headers. Copy copies the body, and Open in editor opens all of it in an editor tab. Bodies over 1 MB are cut in the tab, so open them in an editor.
+- Errors (4xx/5xx, network, expired session) are shown in the tab. A 401 or an expired session signs you out, as for every other request, and request tabs close when you sign out or switch tenant.
+
+The endpoint definitions are bundled with the extension, from the `@ejfasting/webapi-spec` package. They are refreshed from docs.superoffice.com when the extension is packaged or published.
 
 #### Welcome and login experience (when not authenticated)
 
@@ -42,6 +55,7 @@ These run from the Explorer and its context menus, so they are hidden from the C
 - Download Script (ejfasting.script.download)
 - Download Script Folder (ejfasting.script.downloadFolder)
 - View Extra Table (ejfasting.extraTable.viewDetails)
+- SuperOffice: Open WebAPI Endpoint (ejfasting.api.openEndpoint)
 
 ### Context menus
 

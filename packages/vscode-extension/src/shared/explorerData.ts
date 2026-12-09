@@ -1,3 +1,5 @@
+import type { EndpointGroup } from "./apiEndpoints";
+
 /**
  * Plain data shapes shared by the extension host and the webviews.
  * Nothing in this folder may import `vscode` or browser globals.
@@ -64,4 +66,20 @@ export type LoadState<T> =
 export interface ExplorerState {
   readonly scripts: LoadState<readonly ScriptTreeEntry[]>;
   readonly extraTables: LoadState<readonly ExtraTable[]>;
+  /** WebAPI endpoints for the API tab. */
+  readonly endpoints: LoadState<readonly EndpointGroup[]>;
 }
+
+/** The explorer's state before anything is loaded, for example after signing out. */
+export const EXPLORER_IDLE: ExplorerState = {
+  scripts: { status: "idle" },
+  extraTables: { status: "idle" },
+  endpoints: { status: "idle" },
+};
+
+/** The explorer's state while everything is being fetched. */
+export const EXPLORER_LOADING: ExplorerState = {
+  scripts: { status: "loading" },
+  extraTables: { status: "loading" },
+  endpoints: { status: "loading" },
+};

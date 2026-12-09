@@ -21,6 +21,10 @@ import * as path from "node:path";
 import { DslLibraryFileSystemProvider } from "./providers/dslLibraryFileSystemProvider";
 import { ExplorerStore } from "./services/explorerStore";
 import { DetailsPanels } from "./providers/detailsPanels";
+import { RequestPanels } from "./providers/requestPanels";
+import { ApiRequestService } from "./services/apiRequestService";
+import { ApiSpecService } from "./services/apiSpecService";
+import { summarizeCatalog } from "./shared/apiEndpoints";
 
 export let packagePublisher: string = "";
 export let webApi: WebApi | null = null;
@@ -36,22 +40,40 @@ export async function activate(context: ExtensionContext): Promise<void> {
 
   const { authProvider, httpService, scriptService, scmService } = await setupServices(context);
 
-  const explorerStore = new ExplorerStore(httpService);
+  const apiSpecService = new ApiSpecService(
+    context.asAbsolutePath(path.join("dist", "webapi-spec")),
+  );
+  const explorerStore = new ExplorerStore(httpService, async () =>
+    summarizeCatalog(await apiSpecService.catalog("rest")),
+  );
   const detailsPanels = new DetailsPanels(context.extensionUri);
-  context.subscriptions.push(explorerStore, detailsPanels);
+  const apiRequestService = new ApiRequestService(authProvider, () =>
+    authProvider.getCurrentSession(),
+  );
+  const requestPanels = new RequestPanels(context.extensionUri, apiRequestService);
+  context.subscriptions.push(explorerStore, detailsPanels, requestPanels);
 
-  registerCommands(context, { scriptService, scmService, explorerStore, detailsPanels });
+  registerCommands(context, {
+    scriptService,
+    scmService,
+    explorerStore,
+    detailsPanels,
+    apiSpecService,
+    requestPanels,
+    currentWebApiUri: () => authProvider.getCurrentSession()?.webApiUri,
+  });
   registerViews(context, explorerStore);
 
   /**
    * Called whenever the authentication session changes. Sets up a new WebApi instance for the
    * current session, then reloads the explorer data, or clears it when signed out.
-   * Details tabs are closed, since they show data from the previous session.
+   * Details and request tabs are closed, since they show data from, or send to, the previous session.
    * Registered before any await, so a session restored during activation is not missed.
    */
   const onSessionChanged = (): void => {
     webApi = null; // Clear cached WebApi instance on session change
     detailsPanels.closeAll();
+    requestPanels.closeAll();
     const currentSession = authProvider.getCurrentSession();
     if (!currentSession) {
       explorerStore.clear();

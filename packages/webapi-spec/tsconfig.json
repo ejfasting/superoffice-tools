@@ -1,0 +1,8 @@
+// this file is required for VSCode to work properly
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src/**/*", "scripts/**/*"]
+}

@@ -1,0 +1,21 @@
+/* Script and extra table details. */
+
+.properties {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 24px;
+  margin: 0;
+}
+
+.property {
+  display: contents;
+}
+
+.property dt {
+  color: var(--vscode-descriptionForeground);
+}
+
+.property dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

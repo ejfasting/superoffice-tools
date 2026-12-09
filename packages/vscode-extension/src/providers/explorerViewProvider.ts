@@ -14,7 +14,7 @@ import { ExplorerToExtensionMessage, ExtensionToExplorerMessage } from "../share
 import { renderWebviewHtml, webviewOptions } from "./webviewAssets";
 
 /**
- * The SuperOffice explorer sidebar: a webview with Scripts and Extra Tables tabs.
+ * The SuperOffice explorer sidebar: a webview with Scripts, Extra Tables and API tabs.
  * It renders {@link ExplorerStore} state and turns user actions into extension commands.
  */
 export class ExplorerViewProvider implements WebviewViewProvider, Disposable {
@@ -76,6 +76,9 @@ export class ExplorerViewProvider implements WebviewViewProvider, Disposable {
         return;
       case "openExtraTable":
         await commands.executeCommand(Commands.ViewExtraTable, { name: message.name });
+        return;
+      case "openEndpoint":
+        await commands.executeCommand(Commands.OpenEndpoint, { id: message.id });
         return;
     }
   }

@@ -1,0 +1,20 @@
+{
+  "name": "@ejfasting/webapi-spec",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The SuperOffice WebAPI Swagger definitions in a compact form, with the types and converter that produce it.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "update": "vpx scripts/update.ts"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "fflate": "catalog:",
+    "typescript": "catalog:"
+  }
+}

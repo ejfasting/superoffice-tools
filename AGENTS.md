@@ -39,10 +39,12 @@ Setup, scripts, repository layout and CI are documented in [README.md](README.md
 - `packages/vscode-extension` (`superoffice-tools`): the VS Code extension. Entry point is `src/extension.ts`. The other folders under `src/` are `contributes/` (VS Code contribution points), `providers/` (tree view, auth, virtual file system), `services/` (HTTP, authentication, file system, scripts), `handlers/` (used by services) and `language/` (CRMScript language server entry point).
 - `packages/langium-crmscript` (`crmscript-language`): the CRMScript Langium grammar (`src/*.langium`), the validator and the type system.
 - `packages/script-core` (`@ejfasting/script-core`): shared CRMScript include handling.
+- `packages/webapi-spec` (`@ejfasting/webapi-spec`): the SuperOffice WebAPI Swagger definitions in compact form for the WebAPI tester, with the converter and update script. See its README.
 
 ## Generated files: do not edit by hand
 
 - `packages/langium-crmscript/src/generated/` and `packages/langium-crmscript/syntaxes/*.tmLanguage.json`: change the `.langium` grammar instead, then run `vp run langium:generate`.
+- `packages/webapi-spec/data/`: run `vp run webapi-spec:update` instead (it downloads the Swagger files from docs.superoffice.com).
 - `dist/` in any package: build output.
 
 ## Branches
@@ -53,6 +55,7 @@ Setup, scripts, repository layout and CI are documented in [README.md](README.md
 
 - TypeScript in strict mode. Do not use `any`. Give exported functions explicit return types.
 - Use `interface` for object shapes. Use `type` for what an interface cannot express: unions (including a one-member union that is meant to grow, such as a set of messages), intersections, literal types and types derived from other types. Prefer `const` and `readonly`.
+- Webview messages live in `packages/vscode-extension/src/shared/messages.ts`. Name each message as an interface with a JSDoc comment saying who sends it and when, and build each direction's union from those names.
 - Keep modules small with one responsibility. Return early instead of nesting conditionals. Keep side effects out of utility functions.
 - Exported functions need JSDoc comments with a description, `@param` for each parameter and `@returns`.
 - Before referencing a dependency, check that it is declared in the package's `package.json`. Versions live in the catalog in `pnpm-workspace.yaml`.

@@ -1,145 +1,141 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import type { ReactElement } from "react";
+import { countEndpoints, filterEndpointGroups } from "../../shared/apiEndpoints";
+import { EXPLORER_LOADING } from "../../shared/explorerData";
 import type { ExplorerState, LoadState } from "../../shared/explorerData";
 import type { ExplorerToExtensionMessage, ExtensionToExplorerMessage } from "../../shared/messages";
 import { countScripts, filterExtraTables, filterScriptTree } from "../../shared/scriptTree";
 import { Codicon } from "../components/Codicon";
 import { LoadStateView } from "../components/LoadStateView";
-import { useExtensionMessages } from "../useExtensionMessages";
-import { vscode } from "../vscodeApi";
+import { Tabs } from "../components/Tabs";
+import type { TabItem } from "../components/Tabs";
+import { useHost } from "../host/useHost";
+import { usePersistedState } from "../host/usePersistedState";
+import { EndpointTree } from "./EndpointTree";
 import { ExtraTableList } from "./ExtraTableList";
 import { ScriptTree } from "./ScriptTree";
+import "./explorer.css";
 
-type Tab = "scripts" | "extraTables";
+type ExplorerTab = "scripts" | "extraTables" | "endpoints";
 
-/** UI state kept by VS Code while the sidebar is hidden. */
-interface ExplorerUiState {
-  readonly tab: Tab;
-  readonly filter: string;
-  readonly expanded: readonly string[];
-}
-
-const INITIAL_DATA: ExplorerState = {
-  scripts: { status: "loading" },
-  extraTables: { status: "loading" },
+const TAB_LABELS: Readonly<Record<ExplorerTab, string>> = {
+  scripts: "Scripts",
+  extraTables: "Extra Tables",
+  endpoints: "API",
 };
 
-const TABS: readonly { readonly id: Tab; readonly label: string }[] = [
-  { id: "scripts", label: "Scripts" },
-  { id: "extraTables", label: "Extra Tables" },
-];
+const FILTER_PLACEHOLDERS: Readonly<Record<ExplorerTab, string>> = {
+  scripts: "Filter scripts",
+  extraTables: "Filter tables and fields",
+  endpoints: "Filter endpoints, for example get contact",
+};
 
-function send(message: ExplorerToExtensionMessage): void {
-  vscode.postMessage(message);
-}
+type Send = (message: ExplorerToExtensionMessage) => void;
 
 /**
- * The SuperOffice explorer sidebar: tabs for scripts and extra tables, with a shared filter.
+ * The SuperOffice explorer sidebar: tabs for scripts, extra tables and WebAPI endpoints, with a
+ * shared filter. The tab, the filter and which folders and groups are open survive hiding the sidebar.
  * @returns The explorer element.
  */
 export function ExplorerApp(): ReactElement {
-  const saved = useMemo(() => vscode.getState() as ExplorerUiState | undefined, []);
-  const [data, setData] = useState<ExplorerState>(INITIAL_DATA);
-  const [tab, setTab] = useState<Tab>(saved?.tab ?? "scripts");
-  const [filter, setFilter] = useState(saved?.filter ?? "");
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(
-    () => new Set(saved?.expanded ?? []),
+  const [data, setData] = useState<ExplorerState>(EXPLORER_LOADING);
+  const [tab, setTab] = usePersistedState<ExplorerTab>("tab", "scripts");
+  const [filter, setFilter] = usePersistedState("filter", "");
+  const send = useHost<ExtensionToExplorerMessage, ExplorerToExtensionMessage>((message) =>
+    setData(message.state),
   );
 
-  useExtensionMessages<ExtensionToExplorerMessage>((message) => {
-    if (message.type === "state") {
-      setData(message.state);
-    }
-  });
-
-  useEffect(() => {
-    const uiState: ExplorerUiState = { tab, filter, expanded: [...expanded] };
-    vscode.setState(uiState);
-  }, [tab, filter, expanded]);
-
-  const toggleFolder = (path: string): void => {
-    setExpanded((current) => {
-      const next = new Set(current);
-      if (!next.delete(path)) {
-        next.add(path);
-      }
-      return next;
-    });
+  const counts: Readonly<Record<ExplorerTab, number | undefined>> = {
+    scripts: loadedCount(data.scripts, countScripts),
+    extraTables: loadedCount(data.extraTables, (tables) => tables.length),
+    endpoints: loadedCount(data.endpoints, countEndpoints),
   };
-
-  const refresh = (): void => send({ type: "refresh" });
-  const filtering = filter.trim().length > 0;
+  const tabs: readonly TabItem<ExplorerTab>[] = (Object.keys(TAB_LABELS) as ExplorerTab[]).map(
+    (id) => ({ id, label: TAB_LABELS[id], count: counts[id] }),
+  );
 
   return (
     <div className="explorer">
-      <div className="tabs" role="tablist">
-        {TABS.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            id={`tab-${id}`}
-            aria-selected={tab === id}
-            aria-controls="explorer-panel"
-            className={tab === id ? "tab tab-active" : "tab"}
-            onClick={() => setTab(id)}
-          >
-            {label}
-            <Count
-              count={
-                id === "scripts"
-                  ? loadedCount(data.scripts, countScripts)
-                  : loadedCount(data.extraTables, (tables) => tables.length)
-              }
-            />
-          </button>
-        ))}
-      </div>
-
-      <div className="filter">
-        <Codicon name="filter" />
-        <input
-          type="search"
-          value={filter}
-          placeholder={tab === "scripts" ? "Filter scripts" : "Filter tables and fields"}
-          aria-label="Filter"
-          onChange={(event) => setFilter(event.target.value)}
-        />
-      </div>
-
-      <div id="explorer-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {tab === "scripts" ? (
-          <LoadStateView state={data.scripts} noun="scripts" onRetry={refresh}>
-            {(entries) => (
-              <ScriptTree
-                entries={filterScriptTree(entries, filter)}
-                expanded={expanded}
-                expandAll={filtering}
-                onToggleFolder={toggleFolder}
-                onOpenScript={(primaryKey) => send({ type: "openScript", primaryKey })}
-                onDownloadScript={(primaryKey) => send({ type: "downloadScript", primaryKey })}
-                onDownloadFolder={(path) => send({ type: "downloadFolder", path })}
-              />
-            )}
-          </LoadStateView>
-        ) : (
-          <LoadStateView state={data.extraTables} noun="extra tables" onRetry={refresh}>
-            {(tables) => (
-              <ExtraTableList
-                tables={filterExtraTables(tables, filter)}
-                onOpenTable={(name) => send({ type: "openExtraTable", name })}
-              />
-            )}
-          </LoadStateView>
-        )}
-      </div>
+      <Tabs label="SuperOffice" idPrefix="explorer" tabs={tabs} selected={tab} onSelect={setTab}>
+        <div className="filter">
+          <Codicon name="filter" />
+          <input
+            type="search"
+            value={filter}
+            placeholder={FILTER_PLACEHOLDERS[tab]}
+            aria-label="Filter"
+            onChange={(event) => setFilter(event.target.value)}
+          />
+        </div>
+        <TabPanel tab={tab} data={data} filter={filter} send={send} />
+      </Tabs>
     </div>
   );
 }
 
-/** Number shown next to a tab label once its data has loaded. */
-function Count({ count }: { readonly count: number | undefined }): ReactElement | null {
-  return count === undefined ? null : <span className="tab-count">{count}</span>;
+/** Props for {@link TabPanel}. */
+interface TabPanelProps {
+  readonly tab: ExplorerTab;
+  readonly data: ExplorerState;
+  readonly filter: string;
+  readonly send: Send;
+}
+
+/** The selected tab's content. */
+function TabPanel({ tab, data, filter, send }: TabPanelProps): ReactElement {
+  const refresh = (): void => send({ type: "refresh" });
+  const filtering = filter.trim().length > 0;
+  const [openFolders, setOpenFolders] = usePersistedState<readonly string[]>("openFolders", []);
+  const [openGroups, setOpenGroups] = usePersistedState<readonly string[]>("openGroups", []);
+
+  switch (tab) {
+    case "scripts":
+      return (
+        <LoadStateView state={data.scripts} noun="scripts" onRetry={refresh}>
+          {(entries) => (
+            <ScriptTree
+              entries={filterScriptTree(entries, filter)}
+              expanded={new Set(openFolders)}
+              expandAll={filtering}
+              onToggleFolder={(path) => setOpenFolders((open) => toggled(open, path))}
+              onOpenScript={(primaryKey) => send({ type: "openScript", primaryKey })}
+              onDownloadScript={(primaryKey) => send({ type: "downloadScript", primaryKey })}
+              onDownloadFolder={(path) => send({ type: "downloadFolder", path })}
+            />
+          )}
+        </LoadStateView>
+      );
+    case "extraTables":
+      return (
+        <LoadStateView state={data.extraTables} noun="extra tables" onRetry={refresh}>
+          {(tables) => (
+            <ExtraTableList
+              tables={filterExtraTables(tables, filter)}
+              onOpenTable={(name) => send({ type: "openExtraTable", name })}
+            />
+          )}
+        </LoadStateView>
+      );
+    case "endpoints":
+      return (
+        <LoadStateView state={data.endpoints} noun="endpoints" onRetry={refresh}>
+          {(groups) => (
+            <EndpointTree
+              groups={filterEndpointGroups(groups, filter)}
+              expanded={new Set(openGroups)}
+              expandAll={filtering}
+              onToggleGroup={(name) => setOpenGroups((open) => toggled(open, name))}
+              onOpenEndpoint={(id) => send({ type: "openEndpoint", id })}
+            />
+          )}
+        </LoadStateView>
+      );
+  }
+}
+
+/** Adds a key to the list, or removes it when it is there. */
+function toggled(list: readonly string[], key: string): readonly string[] {
+  return list.includes(key) ? list.filter((item) => item !== key) : [...list, key];
 }
 
 function loadedCount<T>(state: LoadState<T>, count: (data: T) => number): number | undefined {
