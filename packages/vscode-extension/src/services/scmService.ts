@@ -210,11 +210,19 @@ export class ScmService implements IScmService, Disposable {
     if (raw === undefined) {
       return {};
     }
-    if (!isRecord(parseJson(raw))) {
+    const value = parseJson(raw);
+    if (!isRecord(value)) {
       this.log.warn(".superoffice/index.json is not valid, so no downloaded scripts are tracked.");
       return {};
     }
-    return parseStringRecord(raw);
+    const index = parseStringRecord(raw);
+    const dropped = Object.keys(value).length - Object.keys(index).length;
+    if (dropped > 0) {
+      this.log.warn(
+        `${dropped} entry(s) in .superoffice/index.json are not valid, so those scripts are not tracked.`,
+      );
+    }
+    return index;
   }
 
   /**
