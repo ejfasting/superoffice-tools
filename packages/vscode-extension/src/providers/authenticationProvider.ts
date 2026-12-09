@@ -4,22 +4,30 @@ import {
   AuthenticationProviderAuthenticationSessionsChangeEvent,
   commands,
   Disposable,
+  Event,
   EventEmitter,
   ExtensionContext,
   window,
+  workspace,
 } from "vscode";
-import { IFileSystemService } from "../services/fileSystemService";
-import { IAuthenticationService } from "../services/authenticationService";
 import { v4 as uuid } from "uuid";
-import { Token } from "../services/authenticationService.types";
-import { SuperOfficeAuthenticationSession, UserClaims } from "./authenticationProvider.types";
-import { SuoFile } from "../services/fileSystemService.types";
-import { SessionGuard } from "../services/sessionGuard";
-import { computeExpiresAt, expiryTimerDelay, isExpired } from "./sessionExpiry";
+import type { IFileSystemService } from "../services/fileSystemService";
+import { SignInCancelledError } from "../services/authenticationService";
+import type { IAuthenticationService } from "../services/authenticationService";
+import { SESSION_EXPIRED_MESSAGE, SessionGuard } from "../services/sessionGuard";
+import { computeExpiresAt, expiryTimerDelay, isExpired } from "../shared/auth/sessionExpiry";
+import { parseIdTokenClaims, parseStoredSessions } from "../shared/auth/session";
+import type {
+  IdTokenClaims,
+  SuoFile,
+  SuperOfficeAuthenticationSession,
+  Token,
+} from "../shared/auth/session";
 
-/** Shown when the user is signed out because the access token expired or was rejected. */
-const SESSION_ENDED_MESSAGE = "Your SuperOffice session has expired. Sign in again to continue.";
-
+/**
+ * VS Code authentication provider for SuperOffice. Keeps one session per tenant in secret storage;
+ * the workspace's `.suo` file says which tenant the workspace belongs to.
+ */
 export class SuperOfficeAuthenticationProvider
   implements AuthenticationProvider, SessionGuard, Disposable
 {
@@ -50,7 +58,7 @@ export class SuperOfficeAuthenticationProvider
     );
   }
 
-  get onDidChangeSessions() {
+  get onDidChangeSessions(): Event<AuthenticationProviderAuthenticationSessionsChangeEvent> {
     return this._onDidChangeSessions.event;
   }
 
@@ -64,22 +72,11 @@ export class SuperOfficeAuthenticationProvider
   }
 
   /**
-   * Find a session by its context identifier
-   * @returns the found session or null if not found
+   * The secret storage key that holds the stored sessions.
+   * @returns The key.
    */
-  private async retrieveSessionData(): Promise<SuperOfficeAuthenticationSession[] | null> {
-    const sessionData = await this.context.secrets.get(
-      `${this.packagePublisher.toLowerCase()}.sessions`,
-    );
-    return sessionData ? JSON.parse(sessionData) : null;
-  }
-
-  /**
-   * Read .suo-file from the local workspace to get the context identifier for the session
-   * @returns the .suo-file or undefined if not found
-   */
-  private async retrieveSuoFile(): Promise<SuoFile | undefined> {
-    return await this.fileSystemService.readSuoFile();
+  private get sessionsKey(): string {
+    return `${this.packagePublisher.toLowerCase()}.sessions`;
   }
 
   /**
@@ -95,54 +92,49 @@ export class SuperOfficeAuthenticationProvider
     return sessions.find((obj) => obj.contextIdentifier === contextIdentifier);
   }
   /**
-   * Get the existing sessions
-   * @param scopes
-   * @returns
+   * Gives the signed-in session for this workspace's tenant, restoring it from secret storage
+   * after a restart. Expired sessions are removed.
+   * @param _scopes - Not used; SuperOffice sessions have no scopes.
+   * @returns The session, or an empty list when signed out.
    */
-  public async getSessions(_scopes?: string[]): Promise<SuperOfficeAuthenticationSession[]> {
-    try {
-      if (this.currentSession) {
-        if (!this.isSessionExpired(this.currentSession)) {
-          return [this.currentSession];
-        }
-        await this.removeSession(this.currentSession.id);
-        return [];
+  public async getSessions(
+    _scopes?: readonly string[],
+  ): Promise<SuperOfficeAuthenticationSession[]> {
+    if (this.currentSession) {
+      if (!this.isSessionExpired(this.currentSession)) {
+        return [this.currentSession];
       }
-
-      const suoFile = await this.retrieveSuoFile();
-      if (!suoFile) return [];
-
-      const sessions = await this.retrieveSessionData();
-      if (!sessions) return [];
-
-      const session = this.findSessionByIdentifier(sessions, suoFile.contextIdentifier);
-      if (!session || this.isSessionExpired(session)) {
-        if (session) await this.removeSession(session.id);
-        return [];
-      }
-
-      await this.setSession(session);
-      return [session];
-    } catch (error) {
-      console.error("Failed to retrieve or parse sessions:", error);
+      await this.removeSession(this.currentSession.id);
       return [];
     }
+
+    const suoFile = await this.readSuoFileIfAny();
+    if (!suoFile) return [];
+
+    const sessions = await this.getAllSessions();
+    const session = this.findSessionByIdentifier(sessions, suoFile.contextIdentifier);
+    if (!session || this.isSessionExpired(session)) {
+      if (session) await this.removeSession(session.id);
+      return [];
+    }
+
+    await this.setSession(session);
+    return [session];
   }
 
   /**
-   * Create a new auth session
-   * @param scopes
-   * @returns
+   * Signs in: asks for the environment, runs the OAuth flow and stores the new session.
+   * @param _scopes - Not used; SuperOffice sessions have no scopes.
+   * @returns The new session.
+   * @throws SignInCancelledError when the user cancels, or Error when sign-in fails.
    */
-  public async createSession(_scopes: string[]): Promise<SuperOfficeAuthenticationSession> {
+  public async createSession(
+    _scopes: readonly string[],
+  ): Promise<SuperOfficeAuthenticationSession> {
     const environment = await this.selectEnvironment();
-
-    const tokenInformation = (await this.authenticationService.login(environment)) as Token;
-    const userClaims = this.authenticationService.getClaimsFromToken(
-      tokenInformation.id_token,
-    ) as UserClaims;
-
-    const session = this.createSessionObject(userClaims, tokenInformation);
+    const tokenInformation = await this.authenticationService.login(environment);
+    const claims = parseIdTokenClaims(tokenInformation.id_token);
+    const session = this.createSessionObject(claims, tokenInformation);
 
     await this.storeSessionData(session);
     await this.setSession(session);
@@ -151,13 +143,8 @@ export class SuperOfficeAuthenticationProvider
   }
 
   private async storeSessionData(session: SuperOfficeAuthenticationSession): Promise<void> {
-    await this.context.secrets.store(
-      `${this.packagePublisher.toLowerCase()}.sessions`,
-      JSON.stringify([session]),
-    );
-    await this.fileSystemService.writeSuoFile(
-      JSON.stringify({ contextIdentifier: session.contextIdentifier }),
-    );
+    await this.context.secrets.store(this.sessionsKey, JSON.stringify([session]));
+    await this.fileSystemService.writeSuoFile({ contextIdentifier: session.contextIdentifier });
   }
 
   /**
@@ -224,7 +211,7 @@ export class SuperOfficeAuthenticationProvider
     }
     this.pendingSignOut = this.removeSession(session.id)
       .then(() => {
-        void window.showInformationMessage(SESSION_ENDED_MESSAGE);
+        void window.showInformationMessage(SESSION_EXPIRED_MESSAGE);
       })
       .finally(() => {
         this.pendingSignOut = undefined;
@@ -259,10 +246,7 @@ export class SuperOfficeAuthenticationProvider
   }
 
   private async getAllSessions(): Promise<SuperOfficeAuthenticationSession[]> {
-    const allSessions = await this.context.secrets.get(
-      `${this.packagePublisher.toLowerCase()}.sessions`,
-    );
-    return allSessions ? JSON.parse(allSessions) : [];
+    return parseStoredSessions(await this.context.secrets.get(this.sessionsKey));
   }
 
   private removeSessionById(
@@ -275,10 +259,7 @@ export class SuperOfficeAuthenticationProvider
   }
 
   private async updateStoredSessions(sessions: SuperOfficeAuthenticationSession[]): Promise<void> {
-    await this.context.secrets.store(
-      `${this.packagePublisher.toLowerCase()}.sessions`,
-      JSON.stringify(sessions),
-    );
+    await this.context.secrets.store(this.sessionsKey, JSON.stringify(sessions));
   }
 
   /**
@@ -317,32 +298,44 @@ export class SuperOfficeAuthenticationProvider
     });
 
     if (!environment) {
-      throw new Error("Environment selection was canceled by the user.");
+      throw new SignInCancelledError();
     }
 
     return environment;
   }
 
   private createSessionObject(
-    claims: UserClaims,
+    claims: IdTokenClaims,
     tokenInformation: Token,
   ): SuperOfficeAuthenticationSession {
     return {
       id: uuid(),
-      contextIdentifier: claims["http://schemes.superoffice.net/identity/ctx"],
-      accessToken: tokenInformation.access_token!,
+      contextIdentifier: claims.contextIdentifier,
+      accessToken: tokenInformation.access_token,
       refreshToken: tokenInformation.refresh_token,
-      webApiUri: claims["http://schemes.superoffice.net/identity/webapi_url"],
+      webApiUri: claims.webApiUri,
       expiresAt: computeExpiresAt(Date.now(), tokenInformation.expires_in),
-      claims: claims,
-      account: {
-        label: claims["http://schemes.superoffice.net/identity/ctx"],
-        id: claims["http://schemes.superoffice.net/identity/ctx"],
-      },
+      account: { label: claims.contextIdentifier, id: claims.contextIdentifier },
       scopes: [],
     };
   }
 
+  /**
+   * Reads the `.suo` file. Without an open workspace there is no tenant to restore, so that
+   * counts as signed out rather than as an error.
+   * @returns The `.suo` file, or `undefined` when there is none or no workspace is open.
+   */
+  private async readSuoFileIfAny(): Promise<SuoFile | undefined> {
+    if (!workspace.workspaceFolders?.length) {
+      return undefined;
+    }
+    return this.fileSystemService.readSuoFile();
+  }
+
+  /**
+   * Gives the signed-in session without checking expiry.
+   * @returns The session, or `undefined` when signed out.
+   */
   public getCurrentSession(): SuperOfficeAuthenticationSession | undefined {
     return this.currentSession;
   }
@@ -350,7 +343,7 @@ export class SuperOfficeAuthenticationProvider
   /**
    * Dispose the registered services
    */
-  public async dispose() {
+  public dispose(): void {
     this.clearExpiryTimer();
     this._disposable.dispose();
   }

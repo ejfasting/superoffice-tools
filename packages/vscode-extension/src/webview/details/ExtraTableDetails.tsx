@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import type { ExtraTable } from "../../shared/explorerData";
+import type { ExtraTable } from "../../shared/explorer/explorerData";
 import { DataTable } from "../components/DataTable";
 import { PageHeader } from "../components/PageHeader";
 

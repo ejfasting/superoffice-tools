@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { Uri, Webview, WebviewOptions } from "vscode";
-import type { WebviewKind } from "../shared/messages";
-import { buildWebviewHtml, WEBVIEW_ASSET_DIR } from "./webviewHtml";
+import type { WebviewKind } from "../shared/webviewProtocol/messages";
+import { buildWebviewHtml, WEBVIEW_ASSET_DIR } from "../shared/webviewProtocol/webviewHtml";
 
 /**
  * Webview options that allow scripts and only our built webview assets.

@@ -5,7 +5,7 @@ import type {
   RequestOutcome,
   RequestTabContent,
   RequestToExtensionMessage,
-} from "../../shared/messages";
+} from "../../shared/webviewProtocol/messages";
 import { Loading } from "../components/Status";
 import { useHost } from "../host/useHost";
 import { RequestForm } from "./RequestForm";

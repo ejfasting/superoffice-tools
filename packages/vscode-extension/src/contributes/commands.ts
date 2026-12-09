@@ -4,22 +4,22 @@ import {
   Disposable,
   ExtensionContext,
   ProgressLocation,
-  SourceControlResourceState,
+  Uri,
   window,
 } from "vscode";
-import { packagePublisher } from "../extension";
-import { SuperOfficeAuthenticationSession } from "../providers/authenticationProvider.types";
 import { DetailsPanels } from "../providers/detailsPanels";
 import { RequestPanels } from "../providers/requestPanels";
-import { ApiSpecService } from "../services/apiSpecService";
-import { ExplorerStore } from "../services/explorerStore";
-import { ScriptService } from "../services/scriptService";
+import type { IApiSpecService } from "../services/apiSpecService";
+import type { IExplorerStore } from "../services/explorerStore";
+import { isSignInCancelled } from "../services/authenticationService";
+import type { IScmService } from "../services/scmService";
+import type { IScriptService } from "../services/scriptService";
 import { SessionExpiredError } from "../services/sessionGuard";
-import { IScmService } from "../services/scmService";
-import type { ScriptInfo } from "../shared/explorerData";
-import { scriptsInFolder } from "../shared/scriptTree";
+import type { ScriptInfo } from "../shared/explorer/explorerData";
+import { scriptsInFolder } from "../shared/explorer/scriptTree";
 import { errorMessage } from "../shared/errors";
-import { requestTabContent } from "../shared/requestTab";
+import { requestTabContent } from "../shared/webapiTester/requestTab";
+import { isRecord, numberField, stringField } from "../shared/unknownValue";
 
 export enum Commands {
   Authenticate = "ejfasting.authenticate",
@@ -35,11 +35,13 @@ export enum Commands {
 
 /** Services the commands act on. */
 export interface CommandDependencies {
-  readonly scriptService: ScriptService;
+  /** The SuperOffice authentication provider's ID. */
+  readonly authProviderId: string;
+  readonly scriptService: IScriptService;
   readonly scmService: IScmService;
-  readonly explorerStore: ExplorerStore;
+  readonly explorerStore: IExplorerStore;
   readonly detailsPanels: DetailsPanels;
-  readonly apiSpecService: ApiSpecService;
+  readonly apiSpecService: IApiSpecService;
   readonly requestPanels: RequestPanels;
   /** The signed-in tenant's WebAPI address, or `undefined` when signed out. */
   readonly currentWebApiUri: () => string | undefined;
@@ -55,7 +57,7 @@ export interface CommandDependencies {
  * @returns Nothing; the registrations are added to `context.subscriptions`.
  */
 export function registerCommands(context: ExtensionContext, deps: CommandDependencies): void {
-  const { scriptService, scmService, explorerStore, detailsPanels } = deps;
+  const { authProviderId, scriptService, scmService, explorerStore, detailsPanels } = deps;
   const { apiSpecService, requestPanels, currentWebApiUri } = deps;
 
   const register = (command: Commands, handler: (arg: unknown) => unknown): Disposable =>
@@ -63,10 +65,15 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
 
   context.subscriptions.push(
     register(Commands.Authenticate, async () => {
-      const session = (await authentication.getSession(`${packagePublisher.toLowerCase()}`, [], {
-        createIfNone: true,
-      })) as SuperOfficeAuthenticationSession;
-      window.showInformationMessage(`Authenticated as ${session?.account.label}`);
+      try {
+        const session = await authentication.getSession(authProviderId, [], { createIfNone: true });
+        window.showInformationMessage(`Signed in to ${session.account.label}.`);
+      } catch (error) {
+        if (isSignInCancelled(error)) {
+          return;
+        }
+        window.showErrorMessage(`Could not sign in to SuperOffice: ${errorMessage(error)}`);
+      }
     }),
 
     register(Commands.RefreshExplorer, () => explorerStore.load()),
@@ -100,9 +107,11 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
     }),
 
     register(Commands.DownloadScriptFolder, async (arg) => {
-      const path = stringProperty(arg, "path");
+      const path = stringField(arg, "path");
       if (path === undefined) {
-        window.showErrorMessage("No script folder provided.");
+        window.showErrorMessage(
+          "No script folder was given. Right-click a folder in the explorer.",
+        );
         return;
       }
       const scripts = scriptsInFolder(explorerStore.allScripts(), path);
@@ -124,7 +133,7 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
     }),
 
     register(Commands.ViewExtraTable, (arg) => {
-      const name = stringProperty(arg, "name");
+      const name = stringField(arg, "name");
       const table = name === undefined ? undefined : explorerStore.findExtraTable(name);
       if (!table) {
         window.showErrorMessage("Extra table not found. Try refreshing the explorer.");
@@ -134,11 +143,11 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
     }),
 
     register(Commands.OpenEndpoint, async (arg) => {
-      const id = stringProperty(arg, "id");
+      const id = stringField(arg, "id");
       try {
         const found = id === undefined ? undefined : await apiSpecService.findOperation("rest", id);
         if (!found) {
-          window.showErrorMessage("Endpoint not found.");
+          window.showErrorMessage("Endpoint not found. Try refreshing the explorer.");
           return;
         }
         const schemas = await apiSpecService.bodySchemas("rest");
@@ -156,8 +165,11 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
     }),
 
     register(Commands.DiscardChanges, async (arg) => {
-      const resource = arg as SourceControlResourceState;
-      const filename = resource.resourceUri.path.split("/").pop() ?? resource.resourceUri.path;
+      const resourceUri = resourceUriOf(arg);
+      if (!resourceUri) {
+        return;
+      }
+      const filename = resourceUri.path.split("/").pop() ?? resourceUri.path;
       const confirmed = await window.showWarningMessage(
         `Discard changes to ${filename}? This will restore the version last downloaded from SuperOffice (might not be latest!).`,
         { modal: true },
@@ -168,17 +180,20 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
         return;
       }
 
-      await scmService.discardChanges(resource.resourceUri);
+      await scmService.discardChanges(resourceUri);
     }),
 
     register(Commands.OpenFile, async (arg) => {
-      await scmService.openFile((arg as SourceControlResourceState).resourceUri);
+      const resourceUri = resourceUriOf(arg);
+      if (resourceUri) {
+        await scmService.openFile(resourceUri);
+      }
     }),
   );
 }
 
-function findScript(store: ExplorerStore, arg: unknown): ScriptInfo | undefined {
-  const primaryKey = numberProperty(arg, "primaryKey");
+function findScript(store: IExplorerStore, arg: unknown): ScriptInfo | undefined {
+  const primaryKey = numberField(arg, "primaryKey");
   return primaryKey === undefined ? undefined : store.findScript(primaryKey);
 }
 
@@ -186,14 +201,11 @@ function showScriptNotFound(): void {
   window.showErrorMessage("Script not found. Try refreshing the explorer.");
 }
 
-function numberProperty(arg: unknown, key: string): number | undefined {
-  const value =
-    typeof arg === "object" && arg !== null ? (arg as Record<string, unknown>)[key] : undefined;
-  return typeof value === "number" ? value : undefined;
-}
-
-function stringProperty(arg: unknown, key: string): string | undefined {
-  const value =
-    typeof arg === "object" && arg !== null ? (arg as Record<string, unknown>)[key] : undefined;
-  return typeof value === "string" ? value : undefined;
+/**
+ * Reads the file of a Source Control resource, the argument VS Code passes to SCM commands.
+ * @param arg - The command argument.
+ * @returns The resource's file, or `undefined` when the argument is not a resource.
+ */
+function resourceUriOf(arg: unknown): Uri | undefined {
+  return isRecord(arg) && arg.resourceUri instanceof Uri ? arg.resourceUri : undefined;
 }

@@ -1,5 +1,5 @@
 import type { KeyboardEvent, ReactElement, ReactNode } from "react";
-import { isTabNavigationKey, nextTabIndex } from "../../shared/tabNavigation";
+import { isTabNavigationKey, nextTabIndex } from "../../shared/keyboard/tabNavigation";
 
 /** A tab of a {@link Tabs} list. */
 export interface TabItem<Id extends string> {

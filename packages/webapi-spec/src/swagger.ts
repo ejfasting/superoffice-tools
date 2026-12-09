@@ -63,6 +63,7 @@ export function asSwaggerDocument(json: unknown): SwaggerDocument {
   if (json.definitions !== undefined && !isRecord(json.definitions)) {
     throw new Error("The Swagger document's definitions are not an object.");
   }
+  // The checks above cover what the converter needs; it reads every other field defensively.
   return json as unknown as SwaggerDocument;
 }
 

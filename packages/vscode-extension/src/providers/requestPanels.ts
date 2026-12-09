@@ -1,16 +1,16 @@
 import { Disposable, env, Uri, window, workspace } from "vscode";
 import { requestErrorMessage } from "../services/apiRequestService";
-import type { ApiRequestService, SentRequest } from "../services/apiRequestService";
-import { displayPath } from "../shared/apiEndpoints";
-import { buildRequest, hostOf } from "../shared/apiRequest";
-import type { HttpRequest, RequestInput } from "../shared/apiRequest";
+import type { IApiRequestService, SentRequest } from "../services/apiRequestService";
+import { displayPath } from "../shared/webapiTester/apiEndpoints";
+import { buildRequest, hostOf } from "../shared/webapiTester/apiRequest";
+import type { HttpRequest, RequestInput } from "../shared/webapiTester/apiRequest";
 import type {
   ExtensionToRequestMessage,
   RequestOutcome,
   RequestTabContent,
   RequestToExtensionMessage,
-} from "../shared/messages";
-import { responseText } from "../shared/responseFormat";
+} from "../shared/webviewProtocol/messages";
+import { responseText } from "../shared/webapiTester/responseFormat";
 import { WebviewTabs } from "./webviewTabs";
 import type { OpenTab } from "./webviewTabs";
 
@@ -43,7 +43,7 @@ export class RequestPanels implements Disposable {
 
   constructor(
     extensionUri: Uri,
-    private readonly requestService: ApiRequestService,
+    private readonly requestService: IApiRequestService,
   ) {
     this.tabs = new WebviewTabs(
       extensionUri,
@@ -168,7 +168,11 @@ async function openInEditor(state: RequestTabState): Promise<void> {
   await window.showTextDocument(document, { preview: false });
 }
 
-/** Copies the full response body, not the part the tab shows, which may be cut. */
+/**
+ * Copies the full response body, not the part the tab shows, which may be cut.
+ * @param state - The request tab whose response to copy.
+ * @returns Resolves once the text is on the clipboard.
+ */
 async function copyResponse(state: RequestTabState): Promise<void> {
   if (state.outcome?.kind !== "response") {
     return;

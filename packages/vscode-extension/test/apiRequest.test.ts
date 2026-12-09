@@ -6,8 +6,8 @@ import {
   isMutating,
   joinApiUrl,
   parameterErrors,
-} from "../src/shared/apiRequest";
-import type { RequestInput } from "../src/shared/apiRequest";
+} from "../src/shared/webapiTester/apiRequest";
+import type { RequestInput } from "../src/shared/webapiTester/apiRequest";
 
 const TENANT = "https://sod.superoffice.com/Cust1/api/";
 

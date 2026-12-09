@@ -3,10 +3,10 @@ import type {
   ScriptFolderEntry,
   ScriptLeafEntry,
   ScriptTreeEntry,
-} from "../../shared/explorerData";
-import type { ExplorerItemContext } from "../../shared/messages";
-import { treeEntryKey, visibleRows } from "../../shared/treeNavigation";
-import type { VisibleRow } from "../../shared/treeNavigation";
+} from "../../shared/explorer/explorerData";
+import type { ExplorerItemContext } from "../../shared/webviewProtocol/messages";
+import { treeEntryKey, visibleRows } from "../../shared/keyboard/treeNavigation";
+import type { VisibleRow } from "../../shared/keyboard/treeNavigation";
 import { Codicon } from "../components/Codicon";
 import { useTreeKeyboard } from "../components/useTreeKeyboard";
 import type { TreeItemAttributes, TreeKeyboard } from "../components/useTreeKeyboard";
@@ -88,7 +88,13 @@ interface ItemProps {
   readonly tree: TreeContext;
 }
 
-/** Attributes for a row's `treeitem`, with the context its right-click menu entries receive. */
+/**
+ * Attributes for a row's `treeitem`, with the context its right-click menu entries receive.
+ * @param props - The row and the tree it belongs to.
+ * @param label - The row's accessible name.
+ * @param context - What the row's context menu entries receive.
+ * @returns The attributes to spread on the row.
+ */
 function treeItemAttributes(
   { row, tree }: ItemProps,
   label: string,
@@ -185,6 +191,8 @@ interface ActionButtonProps {
 /**
  * A hover button on a row. It is left out of the Tab order: keyboard users reach the same
  * action through the row's context menu.
+ * @param props - The icon, the label and the click handler.
+ * @returns The button.
  */
 function ActionButton({ icon, label, onClick }: ActionButtonProps): ReactElement {
   return (
@@ -205,7 +213,11 @@ function ActionButton({ icon, label, onClick }: ActionButtonProps): ReactElement
   );
 }
 
-/** Opens a script, or opens or closes a folder (unless a filter forces every folder open). */
+/**
+ * Opens a script, or opens or closes a folder (unless a filter forces every folder open).
+ * @param entry - The selected row's entry.
+ * @param props - The tree's props, with the actions to call.
+ */
 function activate(entry: ScriptTreeEntry, props: ScriptTreeProps): void {
   if (entry.kind === "script") {
     props.onOpenScript(entry.script.primaryKey);

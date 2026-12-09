@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
-import { localizeEncoded } from "../../shared/encodedValue";
-import type { ScriptInfo } from "../../shared/explorerData";
+import { localizeEncoded } from "../../shared/superoffice/encodedValue";
+import type { ScriptInfo } from "../../shared/explorer/explorerData";
 import { Codicon } from "../components/Codicon";
 import { DataTable } from "../components/DataTable";
 import { PageHeader } from "../components/PageHeader";

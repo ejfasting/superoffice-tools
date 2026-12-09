@@ -1,7 +1,7 @@
 import type { ApiKind, ApiOperation, ApiParameter } from "@ejfasting/webapi-spec";
-import type { RequestInput } from "./apiRequest";
-import type { ExplorerState, ExtraTable, ScriptInfo } from "./explorerData";
-import type { ApiResponse } from "./responseFormat";
+import type { RequestInput } from "../webapiTester/apiRequest";
+import type { ExplorerState, ExtraTable, ScriptInfo } from "../explorer/explorerData";
+import type { ApiResponse } from "../webapiTester/responseFormat";
 
 /**
  * The typed messages between the extension host and its webviews. Every webview says `ready` once

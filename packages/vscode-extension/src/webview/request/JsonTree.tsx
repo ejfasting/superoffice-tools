@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { ReactElement } from "react";
 import type { JsonValue } from "@ejfasting/webapi-spec";
-import { localizeEncoded } from "../../shared/encodedValue";
-import { jsonChildren, jsonPreview } from "../../shared/responseFormat";
+import { localizeEncoded } from "../../shared/superoffice/encodedValue";
+import { jsonChildren, jsonPreview } from "../../shared/webapiTester/responseFormat";
 import { Codicon } from "../components/Codicon";
 
 /** How many children of an array or object are rendered before a "Show more" button. */

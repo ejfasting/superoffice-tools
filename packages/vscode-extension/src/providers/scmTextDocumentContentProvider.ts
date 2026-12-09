@@ -16,6 +16,8 @@ export class ScmTextDocumentContentProvider implements TextDocumentContentProvid
   /**
    * Stores the original server content for a given local file URI.
    * The local URI is converted to the virtual `superoffice-original://` scheme.
+   * @param localUri - The downloaded script's file.
+   * @param originalContent - The script's source code on the server.
    */
   public store(localUri: Uri, originalContent: string): void {
     const key = this.toKey(localUri);
@@ -25,6 +27,7 @@ export class ScmTextDocumentContentProvider implements TextDocumentContentProvid
 
   /**
    * Removes the stored original for a given local file URI.
+   * @param localUri - The downloaded script's file.
    */
   public remove(localUri: Uri): void {
     this._contents.delete(this.toKey(localUri));
@@ -32,6 +35,8 @@ export class ScmTextDocumentContentProvider implements TextDocumentContentProvid
 
   /**
    * Returns the virtual `superoffice-original://` URI for a local file URI.
+   * @param localUri - The downloaded script's file.
+   * @returns The URI of its server version.
    */
   public toOriginalUri(localUri: Uri): Uri {
     return localUri.with({ scheme: ORIGINAL_SCHEME });
@@ -39,6 +44,7 @@ export class ScmTextDocumentContentProvider implements TextDocumentContentProvid
 
   /**
    * Returns all local URIs that currently have stored originals.
+   * @returns The files.
    */
   public getTrackedUris(): Uri[] {
     return Array.from(this._contents.keys()).map((key) => Uri.parse(key));
@@ -46,12 +52,19 @@ export class ScmTextDocumentContentProvider implements TextDocumentContentProvid
 
   /**
    * Returns the stored original content for a given local file URI, or undefined if not tracked.
+   * @param localUri - The downloaded script's file.
+   * @returns The server version's source code.
    */
   public getOriginalContent(localUri: Uri): string | undefined {
     return this._contents.get(this.toKey(localUri));
   }
 
-  /** Called by VS Code when content for a `superoffice-original://` URI is needed. */
+  /**
+   * Called by VS Code when content for a `superoffice-original://` URI is needed.
+   * @param uri - A `superoffice-original://` URI.
+   * @param _token - Not used; the content is already in memory.
+   * @returns The server version's source code, or an empty string when it is not tracked.
+   */
   public provideTextDocumentContent(uri: Uri, _token: CancellationToken): string {
     // Strip the scheme back to the local path key
     const localUri = uri.with({ scheme: "file" });

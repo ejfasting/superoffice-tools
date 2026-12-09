@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
+import { isRecord } from "../../shared/unknownValue";
 import { vscode } from "./vscodeApi";
 
 /** Everything a view keeps through `vscode.setState`, by key. */
 type SavedState = Readonly<Record<string, unknown>>;
 
 function savedState(): SavedState {
-  return (vscode.getState() as SavedState | undefined) ?? {};
+  const state: unknown = vscode.getState();
+  return isRecord(state) ? state : {};
 }
 
 /**
@@ -23,6 +25,8 @@ export function usePersistedState<T>(
   const [value, setValue] = useState<T>(() => {
     const saved = savedState()[key];
     if (saved !== undefined) {
+      // Safe enough: only this hook writes the key, with a value of type T. A value saved by an
+      // older version of the view is replaced as soon as the user changes it.
       return saved as T;
     }
     return initial instanceof Function ? initial() : initial;

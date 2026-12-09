@@ -1,23 +1,26 @@
-import * as vscode from "vscode";
+import {
+  Disposable,
+  EventEmitter,
+  FileChangeEvent,
+  FileStat,
+  FileSystemError,
+  FileSystemProvider,
+  FileType,
+} from "vscode";
 import { builtins } from "crmscript-language";
 
-export class DslLibraryFileSystemProvider implements vscode.FileSystemProvider {
-  static register(context: vscode.ExtensionContext): void {
-    context.subscriptions.push(
-      vscode.workspace.registerFileSystemProvider("builtins", new DslLibraryFileSystemProvider(), {
-        isReadonly: true,
-        isCaseSensitive: false,
-      }),
-    );
-  }
-
-  stat(): vscode.FileStat {
+/**
+ * Serves the CRMScript built-ins definition as one read-only file, so the language server and
+ * "Go to Definition" can open it.
+ */
+export class DslLibraryFileSystemProvider implements FileSystemProvider {
+  stat(): FileStat {
     const date = Date.now();
     return {
       ctime: date,
       mtime: date,
       size: Buffer.from(builtins).length,
-      type: vscode.FileType.File,
+      type: FileType.File,
     };
   }
 
@@ -25,34 +28,34 @@ export class DslLibraryFileSystemProvider implements vscode.FileSystemProvider {
     return new Uint8Array(Buffer.from(builtins));
   }
 
-  // The following class members only serve to satisfy the interface
+  // The members below only satisfy the interface: the file never changes and cannot be written.
 
-  private readonly didChangeFile = new vscode.EventEmitter<vscode.FileChangeEvent[]>();
+  private readonly didChangeFile = new EventEmitter<FileChangeEvent[]>();
   onDidChangeFile = this.didChangeFile.event;
 
-  watch(): vscode.Disposable {
+  watch(): Disposable {
     return {
       dispose: (): void => {},
     };
   }
 
   readDirectory(): [] {
-    throw vscode.FileSystemError.NoPermissions();
+    throw FileSystemError.NoPermissions();
   }
 
   createDirectory(): void {
-    throw vscode.FileSystemError.NoPermissions();
+    throw FileSystemError.NoPermissions();
   }
 
   writeFile(): void {
-    throw vscode.FileSystemError.NoPermissions();
+    throw FileSystemError.NoPermissions();
   }
 
   delete(): void {
-    throw vscode.FileSystemError.NoPermissions();
+    throw FileSystemError.NoPermissions();
   }
 
   rename(): void {
-    throw vscode.FileSystemError.NoPermissions();
+    throw FileSystemError.NoPermissions();
   }
 }

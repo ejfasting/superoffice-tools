@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { ApiCatalog, ApiOperation } from "@ejfasting/webapi-spec";
-import { initialRequestInput, requestTabContent } from "../src/shared/requestTab";
+import { initialRequestInput, requestTabContent } from "../src/shared/webapiTester/requestTab";
 
 const put: ApiOperation = {
   id: "v1Contact_Put",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { buildWebviewHtml } from "../src/providers/webviewHtml";
+import { buildWebviewHtml } from "../src/shared/webviewProtocol/webviewHtml";
 
 describe("buildWebviewHtml", () => {
   const html = buildWebviewHtml({

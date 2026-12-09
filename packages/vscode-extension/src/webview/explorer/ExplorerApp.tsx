@@ -1,10 +1,17 @@
 import { useState } from "react";
 import type { ReactElement } from "react";
-import { countEndpoints, filterEndpointGroups } from "../../shared/apiEndpoints";
-import { EXPLORER_LOADING } from "../../shared/explorerData";
-import type { ExplorerState, LoadState } from "../../shared/explorerData";
-import type { ExplorerToExtensionMessage, ExtensionToExplorerMessage } from "../../shared/messages";
-import { countScripts, filterExtraTables, filterScriptTree } from "../../shared/scriptTree";
+import { countEndpoints, filterEndpointGroups } from "../../shared/webapiTester/apiEndpoints";
+import { EXPLORER_LOADING } from "../../shared/explorer/explorerData";
+import type { ExplorerState, LoadState } from "../../shared/explorer/explorerData";
+import type {
+  ExplorerToExtensionMessage,
+  ExtensionToExplorerMessage,
+} from "../../shared/webviewProtocol/messages";
+import {
+  countScripts,
+  filterExtraTables,
+  filterScriptTree,
+} from "../../shared/explorer/scriptTree";
 import { Codicon } from "../components/Codicon";
 import { LoadStateView } from "../components/LoadStateView";
 import { Tabs } from "../components/Tabs";
@@ -50,6 +57,7 @@ export function ExplorerApp(): ReactElement {
     extraTables: loadedCount(data.extraTables, (tables) => tables.length),
     endpoints: loadedCount(data.endpoints, countEndpoints),
   };
+  // Safe: TAB_LABELS is typed with exactly the ExplorerTab keys; Object.keys only widens to string.
   const tabs: readonly TabItem<ExplorerTab>[] = (Object.keys(TAB_LABELS) as ExplorerTab[]).map(
     (id) => ({ id, label: TAB_LABELS[id], count: counts[id] }),
   );
@@ -81,7 +89,11 @@ interface TabPanelProps {
   readonly send: Send;
 }
 
-/** The selected tab's content. */
+/**
+ * The selected tab's content.
+ * @param props - The tab, the explorer data, the filter and how to message the host.
+ * @returns The panel content.
+ */
 function TabPanel({ tab, data, filter, send }: TabPanelProps): ReactElement {
   const refresh = (): void => send({ type: "refresh" });
   const filtering = filter.trim().length > 0;
@@ -133,7 +145,12 @@ function TabPanel({ tab, data, filter, send }: TabPanelProps): ReactElement {
   }
 }
 
-/** Adds a key to the list, or removes it when it is there. */
+/**
+ * Adds a key to the list, or removes it when it is there.
+ * @param list - The current keys.
+ * @param key - The key to add or remove.
+ * @returns A new list.
+ */
 function toggled(list: readonly string[], key: string): readonly string[] {
   return list.includes(key) ? list.filter((item) => item !== key) : [...list, key];
 }

@@ -1,9 +1,10 @@
 import { Uri, window, workspace } from "vscode";
-import { IFileSystemService } from "./fileSystemService";
-import { IHttpService } from "./httpService";
-import { IScmService } from "./scmService";
+import type { IFileSystemService } from "./fileSystemService";
+import type { IHttpService } from "./httpService";
+import type { IScmService } from "./scmService";
 import { NotSignedInError } from "./sessionGuard";
-import type { ScriptInfo } from "../shared/explorerData";
+import { errorMessage } from "../shared/errors";
+import type { ScriptInfo } from "../shared/explorer/explorerData";
 
 /** Outcome of downloading several scripts. */
 export interface DownloadResults {
@@ -11,11 +12,24 @@ export interface DownloadResults {
   readonly errors: readonly string[];
 }
 
+/** Downloads scripts from SuperOffice into the workspace. */
 export interface IScriptService {
+  /**
+   * Downloads a script into the workspace, tracks it in source control and opens it.
+   * @param script - The script to download.
+   * @returns Resolves once the script is open in an editor.
+   */
   downloadScript(script: ScriptInfo): Promise<void>;
+
+  /**
+   * Downloads several scripts into the workspace without opening them. A failure does not stop the others.
+   * @param scripts - The scripts to download, for example every script in a folder.
+   * @returns How many were downloaded and the errors for the rest.
+   */
   downloadScripts(scripts: readonly ScriptInfo[]): Promise<DownloadResults>;
 }
 
+/** Downloads scripts from SuperOffice into the workspace and tracks them in source control. */
 export class ScriptService implements IScriptService {
   constructor(
     private readonly httpService: IHttpService,
@@ -23,29 +37,19 @@ export class ScriptService implements IScriptService {
     private readonly scriptSourceControlService: IScmService,
   ) {}
 
-  /**
-   * Downloads a script into the workspace, tracks it in source control and opens it.
-   * @param script - The script to download.
-   * @returns Resolves once the script is open in an editor.
-   */
   public async downloadScript(script: ScriptInfo): Promise<void> {
     const filePath = await this.saveScript(script);
     const document = await workspace.openTextDocument(filePath);
     await window.showTextDocument(document);
   }
 
-  /**
-   * Downloads several scripts into the workspace without opening them. A failure does not stop the others.
-   * @param scripts - The scripts to download, for example every script in a folder.
-   * @returns How many were downloaded and the errors for the rest.
-   */
   public async downloadScripts(scripts: readonly ScriptInfo[]): Promise<DownloadResults> {
     let downloadedCount = 0;
     const errors: string[] = [];
 
     for (const script of scripts) {
       if (!script.ejscriptId) {
-        errors.push(`Missing script info for ${script.name}`);
+        errors.push(`${script.name} has no script ID.`);
         continue;
       }
       try {
@@ -57,9 +61,7 @@ export class ScriptService implements IScriptService {
           errors.push(error.message);
           break;
         }
-        const message = `Failed to download ${script.name}: ${String(error)}`;
-        console.error(message);
-        errors.push(message);
+        errors.push(`${script.name}: ${errorMessage(error)}`);
       }
     }
 

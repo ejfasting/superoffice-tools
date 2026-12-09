@@ -1,135 +1,99 @@
-import { Uri, workspace, window, FileSystemError } from "vscode";
+import { Uri, workspace } from "vscode";
 import { posix } from "path";
-import { IFileSystemHandler } from "../handlers/fileSystemHandler";
 import { CRMScriptEntity, ScriptType } from "@superoffice/webapi";
-import { SuoFile } from "./fileSystemService.types";
-import { errorMessage } from "../shared/errors";
+import type { ITextFileService } from "./textFileService";
+import { parseSuoFile } from "../shared/auth/session";
+import type { SuoFile } from "../shared/auth/session";
 
+/** Where the workspace's `.suo` file lives, relative to the workspace root. */
+const SUO_FILE_PATH = "./.superoffice/.suo";
+
+/** Reads and writes the extension's files in the first workspace folder. */
 export interface IFileSystemService {
+  /**
+   * Reads the workspace's `.suo` file.
+   * @returns The file, or `undefined` when it is missing or not valid.
+   * @throws Error when no workspace is open.
+   */
   readSuoFile(): Promise<SuoFile | undefined>;
-  writeSuoFile(content: string): Promise<void>;
-  writeScriptToFile(content: CRMScriptEntity, folderPath: string): Promise<Uri>;
-  //   readScriptFile(fileUri: Uri): Promise<string | undefined>;
-}
-
-export class FileSystemService implements IFileSystemService {
-  constructor(private readonly fileSystemHandler: IFileSystemHandler) {}
-
-  get suoFilePath(): string {
-    return `./.superoffice/.suo`;
-  }
-
-  public async readSuoFile(): Promise<SuoFile | undefined> {
-    const fileUri = this.getSuoFileUriInWorkspace();
-    try {
-      const content = await this.fileSystemHandler.readFile(fileUri);
-      return content ? (JSON.parse(content) as SuoFile) : undefined;
-    } catch (error) {
-      console.log(`Failed to parse file at ${fileUri.fsPath}:`, error);
-      return undefined;
-    }
-  }
-
-  public async writeSuoFile(content: string): Promise<void> {
-    const fileUri = this.getSuoFileUriInWorkspace();
-
-    const directoryUri = fileUri.with({
-      path: fileUri.path.substring(0, fileUri.path.lastIndexOf("/")),
-    });
-
-    await this.ensureDirectoryExists(directoryUri);
-
-    try {
-      await this.fileSystemHandler.writeFile(fileUri, content);
-    } catch (error) {
-      window.showErrorMessage(`Failed to write SUO file: ${errorMessage(error)}`);
-    }
-  }
 
   /**
-   * Get the full URI for a file located within the current workspace.
-   *
-   * @param relativePath The relative path to the desired file within the workspace.
-   * @returns The full URI pointing to the file in the current workspace.
-   * @throws {Error} If there's no workspace currently opened in VSCode.
+   * Writes the workspace's `.suo` file, creating the `.superoffice` folder if needed.
+   * @param suoFile - The content to write.
+   * @returns Resolves once the file is written.
+   * @throws Error when no workspace is open or the file cannot be written.
    */
-  private getSuoFileUriInWorkspace(): Uri {
-    return this.getFileUriInWorkspace(this.suoFilePath);
+  writeSuoFile(suoFile: SuoFile): Promise<void>;
+
+  /**
+   * Writes a script's source code to `<folderPath>/<includeId>.<extension>` in the workspace.
+   * @param crmscriptEntity - The script, with its source code.
+   * @param folderPath - The script's folder in SuperOffice, used as the folder in the workspace.
+   * @returns The written file.
+   * @throws Error when the script has no include ID or an unknown type, no workspace is open, or
+   * the file cannot be written.
+   */
+  writeScriptToFile(crmscriptEntity: CRMScriptEntity, folderPath: string): Promise<Uri>;
+}
+
+/**
+ * Reads and writes the extension's files in the first workspace folder: the `.suo` file and
+ * downloaded scripts.
+ */
+export class FileSystemService implements IFileSystemService {
+  constructor(private readonly textFiles: ITextFileService) {}
+
+  public async readSuoFile(): Promise<SuoFile | undefined> {
+    const content = await this.textFiles.readFile(this.getFileUriInWorkspace(SUO_FILE_PATH));
+    return content === undefined ? undefined : parseSuoFile(content);
+  }
+
+  public async writeSuoFile(suoFile: SuoFile): Promise<void> {
+    await this.textFiles.writeFile(
+      this.getFileUriInWorkspace(SUO_FILE_PATH),
+      JSON.stringify(suoFile),
+    );
   }
 
   public async writeScriptToFile(
     crmscriptEntity: CRMScriptEntity,
     folderPath: string,
   ): Promise<Uri> {
-    try {
-      const fileType = this.getFileType(crmscriptEntity);
-
-      if (!crmscriptEntity.includeId || !fileType) {
-        throw new Error("Missing required properties: includeId or fileType");
-      }
-
-      const filePath = this.joinPaths(folderPath, crmscriptEntity.includeId + fileType);
-      const fileUri = this.getFileUriInWorkspace(filePath);
-      const dirUri = fileUri.with({ path: fileUri.path.replace(/\/[^/]+$/, "") });
-
-      await this.ensureDirectoryExists(dirUri);
-
-      await this.fileSystemHandler.writeFile(fileUri, crmscriptEntity.sourceCode ?? "");
-      return fileUri;
-    } catch (error) {
-      if (error instanceof FileSystemError) {
-        throw new Error(
-          `Failed to write file: ${crmscriptEntity.includeId}. Reason: ${error.message}`,
-        );
-      }
-      throw new Error(`An unexpected error occurred while writing to file`);
+    const fileType = fileTypeOf(crmscriptEntity);
+    if (!crmscriptEntity.includeId || !fileType) {
+      throw new Error("The script has no include ID or is not a CRMScript or TypeScript script.");
     }
+
+    const filePath = joinPaths(folderPath, crmscriptEntity.includeId + fileType);
+    const fileUri = this.getFileUriInWorkspace(filePath);
+    await this.textFiles.writeFile(fileUri, crmscriptEntity.sourceCode ?? "");
+    return fileUri;
   }
 
-  private joinPaths(...paths: string[]): string {
-    return paths
-      .filter((p) => p)
-      .join("/")
-      .replace(/\/+/g, "/");
-  }
-
-  private getFileType(scriptEntity: CRMScriptEntity): string | undefined {
-    if (scriptEntity.scriptType === ScriptType.CRMScript) {
-      return ".crmscript";
-    } else if (scriptEntity.scriptType === ScriptType.JavaScript) {
-      return ".tsfso";
-    }
-    return undefined;
-  }
-  /**
-   * Ensures that the directory for the given URI exists. If it does not exist, it will be created.
-   *
-   * @param uri The URI of the directory to check or create.
-   * @throws {Error} If a file exists at the given URI or if directory creation fails.
-   */
-  private async ensureDirectoryExists(uri: Uri): Promise<void> {
-    const directoryExists = await this.fileSystemHandler.exists(uri);
-    if (!directoryExists) {
-      await workspace.fs.createDirectory(uri);
-    }
-  }
-
-  /**
-   * Get the full URI for a file located within the current workspace.
-   *
-   * @param relativePath The relative path to the desired file within the workspace.
-   * @returns The full URI pointing to the file in the current workspace.
-   * @throws {Error} If there's no workspace currently opened in VSCode.
-   */
   private getFileUriInWorkspace(relativePath: string): Uri {
     const workspaceFolder = workspace.workspaceFolders?.[0];
-
     if (!workspaceFolder) {
-      throw new Error("No workspace is currently open.");
+      throw new Error("No workspace is open. Open a folder first.");
     }
-
     return workspaceFolder.uri.with({
       path: posix.join(workspaceFolder.uri.path, relativePath),
     });
   }
+}
+
+function joinPaths(...paths: string[]): string {
+  return paths
+    .filter((p) => p)
+    .join("/")
+    .replace(/\/+/g, "/");
+}
+
+function fileTypeOf(scriptEntity: CRMScriptEntity): string | undefined {
+  if (scriptEntity.scriptType === ScriptType.CRMScript) {
+    return ".crmscript";
+  }
+  if (scriptEntity.scriptType === ScriptType.JavaScript) {
+    return ".tsfso";
+  }
+  return undefined;
 }

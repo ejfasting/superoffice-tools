@@ -1,13 +1,16 @@
 import type { ReactElement } from "react";
-import type { RequestOutcome, RequestToExtensionMessage } from "../../shared/messages";
+import type {
+  RequestOutcome,
+  RequestToExtensionMessage,
+} from "../../shared/webviewProtocol/messages";
 import {
   displayBody,
   formatBytes,
   formatDuration,
   MAX_DISPLAY_BYTES,
   statusCategory,
-} from "../../shared/responseFormat";
-import type { ApiResponse, DisplayBody } from "../../shared/responseFormat";
+} from "../../shared/webapiTester/responseFormat";
+import type { ApiResponse, DisplayBody } from "../../shared/webapiTester/responseFormat";
 import { Codicon } from "../components/Codicon";
 import { DataTable } from "../components/DataTable";
 import { MethodBadge } from "../components/MethodBadge";

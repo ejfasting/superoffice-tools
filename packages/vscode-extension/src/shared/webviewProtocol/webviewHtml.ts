@@ -1,4 +1,4 @@
-import type { WebviewKind } from "../shared/messages";
+import type { WebviewKind } from "./messages";
 
 /** Folder, relative to the extension root, that holds the built webview assets. */
 export const WEBVIEW_ASSET_DIR = ["dist", "webview"] as const;

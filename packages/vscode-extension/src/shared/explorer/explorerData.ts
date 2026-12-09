@@ -1,4 +1,4 @@
-import type { EndpointGroup } from "./apiEndpoints";
+import type { EndpointGroup } from "../webapiTester/apiEndpoints";
 
 /**
  * Plain data shapes shared by the extension host and the webviews.

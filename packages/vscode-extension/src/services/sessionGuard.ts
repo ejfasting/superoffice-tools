@@ -2,7 +2,7 @@
 export const SESSION_EXPIRED_MESSAGE = "Your SuperOffice session has expired. Sign in again.";
 
 /** Shown when a request is made while nobody is signed in. */
-export const NOT_SIGNED_IN_MESSAGE = "Not signed in to SuperOffice.";
+export const NOT_SIGNED_IN_MESSAGE = "You are not signed in to SuperOffice. Sign in to continue.";
 
 /**
  * Thrown when a request needs a signed-in user and there is none, for example because the session

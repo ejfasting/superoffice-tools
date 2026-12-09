@@ -1,5 +1,5 @@
 import type { ApiCatalog, HttpMethod } from "@ejfasting/webapi-spec";
-import type { NavigableRow } from "./treeNavigation";
+import type { NavigableRow } from "../keyboard/treeNavigation";
 
 /** What the sidebar shows for one endpoint. */
 export interface EndpointSummary {

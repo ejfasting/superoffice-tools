@@ -45,7 +45,11 @@ async function readIfExists(path: string): Promise<string | undefined> {
   }
 }
 
-/** Pretty-printed, so an update shows up as a readable diff. */
+/**
+ * Pretty-printed, so an update shows up as a readable diff.
+ * @param value - The data to write.
+ * @returns The file content.
+ */
 function jsonFile(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
 }

@@ -11,6 +11,9 @@ type Files = Record<string, string>;
 
 /**
  * In-memory IncludeHost that resolves an include name to the key of the same name in `files`.
+ * @param files - The scripts, by name.
+ * @param mode - Whether `readContent` answers synchronously or with a Promise.
+ * @returns The host.
  */
 function createHost(files: Files, mode: "sync" | "async"): IncludeHost {
   return {
@@ -44,6 +47,8 @@ const drivers = [
 /**
  * Asserts that every offset in the expanded text maps back to a character with the same value
  * in the original source.
+ * @param files - The original scripts, by name.
+ * @param result - The expansion to check.
  */
 function verifyRoundTrip(files: Files, result: ExpandResult) {
   for (let offset = 0; offset < result.expanded.length; offset++) {

@@ -1,8 +1,8 @@
-import { hostOf } from "../shared/apiRequest";
-import type { HttpRequest } from "../shared/apiRequest";
+import { hostOf } from "../shared/webapiTester/apiRequest";
+import type { HttpRequest } from "../shared/webapiTester/apiRequest";
 import { errorMessage } from "../shared/errors";
-import { MAX_DISPLAY_BYTES, truncateUtf8 } from "../shared/responseFormat";
-import type { ApiResponse } from "../shared/responseFormat";
+import { MAX_DISPLAY_BYTES, truncateUtf8 } from "../shared/webapiTester/responseFormat";
+import type { ApiResponse } from "../shared/webapiTester/responseFormat";
 import { NotSignedInError, runWithSession } from "./sessionGuard";
 import type { SessionGuard } from "./sessionGuard";
 
@@ -42,13 +42,28 @@ class UnauthorizedResponseError extends Error {
   }
 }
 
+/** Sends requests from the WebAPI tester for the signed-in user. */
+export interface IApiRequestService {
+  /**
+   * Sends a request with the session's access token, but only while the tenant it was built for
+   * is signed in, so the token never goes to a URL the user did not see.
+   * @param request - The request, built for `webApiUri`.
+   * @param webApiUri - The WebAPI address the request was built for.
+   * @returns The response, also for 4xx and 5xx statuses (except 401).
+   * @throws NotSignedInError when signed out, SessionExpiredError when the session has expired or the
+   * server answers 401, TenantChangedError when another tenant is signed in, or a TypeError when the
+   * server cannot be reached.
+   */
+  send(request: HttpRequest, webApiUri: string): Promise<SentRequest>;
+}
+
 /**
  * Sends requests from the WebAPI tester for the signed-in user, adding the access token. Session
  * expiry and 401 responses go through the same {@link runWithSession} guard as every other call,
  * so the user is signed out once and a `SessionExpiredError` is thrown.
  * It does not import `vscode`.
  */
-export class ApiRequestService {
+export class ApiRequestService implements IApiRequestService {
   /**
    * @param guard - Checks expiry and signs the user out.
    * @param currentSession - Gives the signed-in session, or `undefined` when signed out.
@@ -62,16 +77,6 @@ export class ApiRequestService {
     private readonly now: () => number = () => performance.now(),
   ) {}
 
-  /**
-   * Sends a request with the session's access token, but only while the tenant it was built for
-   * is signed in, so the token never goes to a URL the user did not see.
-   * @param request - The request, built for `webApiUri`.
-   * @param webApiUri - The WebAPI address the request was built for.
-   * @returns The response, also for 4xx and 5xx statuses (except 401).
-   * @throws NotSignedInError when signed out, SessionExpiredError when the session has expired or the
-   * server answers 401, TenantChangedError when another tenant is signed in, or a TypeError when the
-   * server cannot be reached.
-   */
   public send(request: HttpRequest, webApiUri: string): Promise<SentRequest> {
     return runWithSession(this.guard, async () => {
       const session = this.currentSession();
@@ -112,7 +117,7 @@ export class ApiRequestService {
 }
 
 /**
- * Turns an error from {@link ApiRequestService.send} into a message for the request tab.
+ * Turns an error from {@link IApiRequestService.send} into a message for the request tab.
  * @param error - The caught error.
  * @param url - The URL that was requested.
  * @returns A message that says what went wrong.

@@ -1,5 +1,5 @@
 import type { ApiKind, ApiOperation, ApiParameter } from "@ejfasting/webapi-spec";
-import { errorMessage } from "./errors";
+import { errorMessage } from "../errors";
 
 /** What the user filled in on a request tab. Empty strings mean "not set". */
 export interface RequestInput {

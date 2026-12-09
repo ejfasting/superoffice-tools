@@ -1,6 +1,15 @@
 import type { ReactElement } from "react";
-import { displayPath, endpointKey, endpointRows, groupKey } from "../../shared/apiEndpoints";
-import type { EndpointGroup, EndpointRow, EndpointSummary } from "../../shared/apiEndpoints";
+import {
+  displayPath,
+  endpointKey,
+  endpointRows,
+  groupKey,
+} from "../../shared/webapiTester/apiEndpoints";
+import type {
+  EndpointGroup,
+  EndpointRow,
+  EndpointSummary,
+} from "../../shared/webapiTester/apiEndpoints";
 import { Codicon } from "../components/Codicon";
 import { MethodBadge } from "../components/MethodBadge";
 import { useTreeKeyboard } from "../components/useTreeKeyboard";

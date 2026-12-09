@@ -1,7 +1,7 @@
 import type { ArchiveListItem } from "@superoffice/webapi";
-import { parseEncodedInt } from "../shared/encodedValue";
-import type { ExtraField, ExtraFieldType, ExtraTable, ScriptInfo } from "../shared/explorerData";
-import { extraFieldTypeName } from "../shared/extraFieldTypes";
+import { parseEncodedInt } from "./encodedValue";
+import type { ExtraField, ExtraFieldType, ExtraTable, ScriptInfo } from "../explorer/explorerData";
+import { extraFieldTypeName } from "./extraFieldTypes";
 
 const EXTRA_TABLE_NAME = "extra_tables.table_name";
 const EXTRA_FIELD_NAME = "extra_tables.(extra_fields->extra_table).field_name";

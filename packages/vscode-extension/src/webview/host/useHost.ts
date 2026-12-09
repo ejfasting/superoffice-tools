@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import type { ReadyMessage } from "../../shared/messages";
+import type { ReadyMessage } from "../../shared/webviewProtocol/messages";
 import { vscode } from "./vscodeApi";
 
 /**

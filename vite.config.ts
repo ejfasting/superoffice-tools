@@ -13,7 +13,7 @@ export default defineConfig({
     ],
   },
   lint: {
-    plugins: ["unicorn", "typescript", "oxc"],
+    plugins: ["unicorn", "typescript", "oxc", "import", "jsdoc"],
     categories: {},
     rules: {
       "constructor-super": "error",
@@ -122,7 +122,71 @@ export default defineConfig({
       "unicorn/no-useless-spread": "error",
       "unicorn/prefer-set-size": "error",
       "unicorn/prefer-string-starts-ends-with": "error",
+      // House rules from AGENTS.md. Keep the two in step.
+      "typescript/no-explicit-any": "error",
+      "typescript/explicit-module-boundary-types": "error",
+      "typescript/consistent-type-definitions": ["error", "interface"],
+      "import/no-namespace": "error",
+      "import/no-default-export": "error",
+      "no-console": "error",
+      // `@param props` is enough for a destructured parameter; listing every field is noise.
+      "jsdoc/require-param": ["error", { checkDestructured: false }],
+      "jsdoc/require-returns": "error",
+      // Warnings, not errors: existing code is over the limits and is split one task at a time.
+      "max-lines": ["warn", { max: 300 }],
+      "max-lines-per-function": ["warn", { max: 50 }],
     },
+    overrides: [
+      {
+        // Vite and Vitest load their config through a default export.
+        files: ["**/vite.config.ts"],
+        rules: { "import/no-default-export": "off" },
+      },
+      {
+        // The language server may write to stderr; the update script is a command-line tool.
+        files: ["packages/vscode-extension/src/language/**", "packages/webapi-spec/scripts/**"],
+        rules: { "no-console": "off" },
+      },
+      {
+        // Size limits do not fit test suites or the CRMScript built-in definitions, which are data.
+        files: ["packages/*/test/**", "packages/langium-crmscript/src/builtin/**"],
+        rules: { "max-lines": "off", "max-lines-per-function": "off" },
+      },
+      {
+        files: ["packages/vscode-extension/src/shared/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              paths: [
+                {
+                  name: "vscode",
+                  message:
+                    "shared/ holds pure logic without vscode. Move this code out of shared/.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        files: ["packages/vscode-extension/src/**"],
+        rules: {
+          "no-restricted-properties": [
+            "error",
+            {
+              object: "workspace",
+              property: "fs",
+              message: "Only TextFileService calls workspace.fs. Use ITextFileService.",
+            },
+          ],
+        },
+      },
+      {
+        files: ["packages/vscode-extension/src/services/textFileService.ts"],
+        rules: { "no-restricted-properties": "off" },
+      },
+    ],
     settings: {
       "jsx-a11y": {
         components: {},
