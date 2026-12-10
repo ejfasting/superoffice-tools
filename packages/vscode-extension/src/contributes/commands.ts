@@ -138,7 +138,7 @@ function viewExtraTable(deps: CommandDependencies, arg: unknown): void {
   const name = stringField(arg, "name");
   const table = name === undefined ? undefined : deps.explorerStore.findExtraTable(name);
   if (!table) {
-    window.showErrorMessage("Extra table not found. Try refreshing the explorer.");
+    showErrorWithAction("Extra table not found. Refresh the explorer and try again.", REFRESH);
     return;
   }
   deps.detailsPanels.show({ kind: "extraTable", table });
@@ -150,7 +150,7 @@ async function openEndpoint(deps: CommandDependencies, arg: unknown): Promise<vo
     const found =
       id === undefined ? undefined : await deps.apiSpecService.findOperation("rest", id);
     if (!found) {
-      window.showErrorMessage("Endpoint not found. Try refreshing the explorer.");
+      showErrorWithAction("Endpoint not found. Refresh the explorer and try again.", REFRESH);
       return;
     }
     const schemas = await deps.apiSpecService.bodySchemas("rest");
@@ -158,7 +158,7 @@ async function openEndpoint(deps: CommandDependencies, arg: unknown): Promise<vo
     // has closed every request tab, and this tab must not reopen for the old tenant.
     const webApiUri = deps.currentWebApiUri();
     if (webApiUri === undefined) {
-      window.showErrorMessage("Sign in to SuperOffice to send requests.");
+      showErrorWithAction("Sign in to SuperOffice to send requests.", SIGN_IN);
       return;
     }
     deps.requestPanels.show(requestTabContent(found.catalog, found.operation, schemas, webApiUri));
@@ -206,7 +206,48 @@ function findScript(store: IExplorerStore, arg: unknown): ScriptInfo | undefined
 }
 
 function showScriptNotFound(): void {
-  window.showErrorMessage("Script not found. Try refreshing the explorer.");
+  showErrorWithAction("Script not found. Refresh the explorer and try again.", REFRESH);
+}
+
+/** A button on a notification, and the command it runs. */
+interface NotificationAction {
+  readonly label: string;
+  readonly command: Commands;
+}
+
+const REFRESH: NotificationAction = { label: "Refresh", command: Commands.RefreshExplorer };
+const SIGN_IN: NotificationAction = { label: "Sign in", command: Commands.Authenticate };
+
+/**
+ * Tells the user their session has expired, with a Sign in button.
+ * @param message - The message; it already says to sign in again.
+ */
+export function showSessionExpired(message: string): void {
+  // Not awaited: a notification left open must not keep the sign-out waiting.
+  void window
+    .showInformationMessage(message, SIGN_IN.label)
+    .then((choice) => runAction(choice, SIGN_IN));
+}
+
+/**
+ * Shows an error with one button that does what the message suggests.
+ * @param message - The error; it already says what to do.
+ * @param action - The button.
+ */
+function showErrorWithAction(message: string, action: NotificationAction): void {
+  // Not awaited: a notification left open must not keep the command running.
+  void window.showErrorMessage(message, action.label).then((choice) => runAction(choice, action));
+}
+
+/**
+ * Runs a notification's command when its button was clicked.
+ * @param choice - The clicked button's label, or `undefined` when the notification was closed.
+ * @param action - The button.
+ */
+function runAction(choice: string | undefined, action: NotificationAction): void {
+  if (choice === action.label) {
+    void commands.executeCommand(action.command);
+  }
 }
 
 /**
