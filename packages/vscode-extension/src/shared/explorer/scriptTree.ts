@@ -217,6 +217,31 @@ export function scriptsInFolder(
   return [];
 }
 
+/**
+ * Finds a folder in the tree by its SuperOffice ID.
+ * @param entries - The tree.
+ * @param hierarchyId - The folder's ID; 0 is the `#Scripts` root.
+ * @returns The folder, or `undefined` when the tree has none with that ID.
+ */
+export function findFolderById(
+  entries: readonly ScriptTreeEntry[],
+  hierarchyId: number,
+): ScriptFolderEntry | undefined {
+  for (const entry of entries) {
+    if (entry.kind !== "folder") {
+      continue;
+    }
+    if (entry.hierarchyId === hierarchyId) {
+      return entry;
+    }
+    const found = findFolderById(entry.children, hierarchyId);
+    if (found) {
+      return found;
+    }
+  }
+  return undefined;
+}
+
 function scriptsIn(entries: readonly ScriptTreeEntry[]): ScriptInfo[] {
   return entries.flatMap((entry) =>
     entry.kind === "folder" ? scriptsIn(entry.children) : [entry.script],

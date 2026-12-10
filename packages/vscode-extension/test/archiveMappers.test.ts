@@ -32,7 +32,6 @@ describe("toScriptInfo", () => {
       includeId: "send_mail",
       ejscriptId: "7",
       hierarchyId: undefined,
-      columns: { name: "SendMail", path: "Customer", includeId: "send_mail", ejscriptId: "7" },
     });
   });
 

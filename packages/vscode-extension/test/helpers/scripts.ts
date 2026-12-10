@@ -21,7 +21,6 @@ export function script(
     includeId: name,
     ejscriptId: String(primaryKey),
     hierarchyId,
-    columns: {},
   };
 }
 

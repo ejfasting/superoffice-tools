@@ -26,12 +26,7 @@ export function DetailsApp(): ReactElement {
   }
   switch (content.kind) {
     case "script":
-      return (
-        <ScriptDetails
-          script={content.script}
-          onDownload={() => send({ type: "downloadScript", primaryKey: content.script.primaryKey })}
-        />
-      );
+      return <ScriptDetails content={content} send={send} />;
     case "extraTable":
       return <ExtraTableDetails table={content.table} />;
   }

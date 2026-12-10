@@ -15,8 +15,6 @@ export interface ScriptInfo {
   readonly ejscriptId: string;
   /** ID of the script's folder, or `undefined` when the archive gave none (for example at the root). */
   readonly hierarchyId: number | undefined;
-  /** Every archive column with its display value, for the details view. */
-  readonly columns: Readonly<Record<string, string>>;
 }
 
 /** A script folder as SuperOffice lists it in the `Scripts` hierarchy domain. */

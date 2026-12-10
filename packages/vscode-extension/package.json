@@ -111,6 +111,10 @@
         "title": "Download Script Folder"
       },
       {
+        "command": "ejfasting.script.new",
+        "title": "New Script"
+      },
+      {
         "command": "ejfasting.scm.discardChanges",
         "title": "Discard Changes",
         "icon": "$(discard)"
@@ -173,6 +177,10 @@
           "when": "false"
         },
         {
+          "command": "ejfasting.script.new",
+          "when": "false"
+        },
+        {
           "command": "ejfasting.extraTable.viewDetails",
           "when": "false"
         },
@@ -195,8 +203,13 @@
           "when": "webviewId == 'ejfasting.view.explorer' && webviewSection == 'script'"
         },
         {
+          "command": "ejfasting.script.new",
+          "group": "0_script@0",
+          "when": "webviewId == 'ejfasting.view.explorer' && webviewSection == 'folder' && hasFolderId"
+        },
+        {
           "command": "ejfasting.script.downloadFolder",
-          "group": "0_script",
+          "group": "0_script@1",
           "when": "webviewId == 'ejfasting.view.explorer' && webviewSection == 'folder'"
         }
       ],

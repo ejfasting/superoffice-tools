@@ -1,3 +1,4 @@
+import type { CRMScriptEntity } from "@superoffice/webapi";
 import { Uri, window, workspace } from "vscode";
 import type { IFileSystemService } from "./fileSystemService";
 import type { IHttpService } from "./httpService";
@@ -27,6 +28,15 @@ export interface IScriptService {
    * @returns How many were downloaded and the errors for the rest.
    */
   downloadScripts(scripts: readonly ScriptInfo[]): Promise<DownloadResults>;
+
+  /**
+   * Writes a script that was just created into the workspace, tracks it in source control and
+   * opens it, as a download would, but from the entity the save returned instead of a new fetch.
+   * @param scriptEntity - The created script, as SuperOffice returned it.
+   * @param folderPath - The script's folder path, for example `#Scripts/Customer`.
+   * @returns Resolves once the script is open in an editor.
+   */
+  openNewScript(scriptEntity: CRMScriptEntity, folderPath: string): Promise<void>;
 }
 
 /** Downloads scripts from SuperOffice into the workspace and tracks them in source control. */
@@ -38,9 +48,11 @@ export class ScriptService implements IScriptService {
   ) {}
 
   public async downloadScript(script: ScriptInfo): Promise<void> {
-    const filePath = await this.saveScript(script);
-    const document = await workspace.openTextDocument(filePath);
-    await window.showTextDocument(document);
+    await openInEditor(await this.saveScript(script));
+  }
+
+  public async openNewScript(scriptEntity: CRMScriptEntity, folderPath: string): Promise<void> {
+    await openInEditor(await this.writeAndTrack(scriptEntity, folderPath));
   }
 
   public async downloadScripts(scripts: readonly ScriptInfo[]): Promise<DownloadResults> {
@@ -70,8 +82,29 @@ export class ScriptService implements IScriptService {
 
   private async saveScript(script: ScriptInfo): Promise<Uri> {
     const scriptEntity = await this.httpService.getScriptEntity(script.primaryKey);
-    const filePath = await this.fileSystemService.writeScriptToFile(scriptEntity, script.path);
+    return this.writeAndTrack(scriptEntity, script.path);
+  }
+
+  /**
+   * Writes a script's source code into the workspace and keeps it as the server version, so
+   * Source Control shows the changes made after this.
+   * @param scriptEntity - The script, with its source code.
+   * @param folderPath - The script's folder path.
+   * @returns The written file.
+   */
+  private async writeAndTrack(scriptEntity: CRMScriptEntity, folderPath: string): Promise<Uri> {
+    const filePath = await this.fileSystemService.writeScriptToFile(scriptEntity, folderPath);
     await this.scriptSourceControlService?.trackScript(filePath, scriptEntity.sourceCode ?? "");
     return filePath;
   }
+}
+
+/**
+ * Opens a file in an editor.
+ * @param file - The file.
+ * @returns Resolves once the file is shown.
+ */
+async function openInEditor(file: Uri): Promise<void> {
+  const document = await workspace.openTextDocument(file);
+  await window.showTextDocument(document);
 }

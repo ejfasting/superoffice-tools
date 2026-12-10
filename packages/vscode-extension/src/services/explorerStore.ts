@@ -4,11 +4,12 @@ import type {
   ExplorerState,
   ExtraTable,
   ScriptFolder,
+  ScriptFolderEntry,
   ScriptInfo,
   ScriptTreeEntry,
 } from "../shared/explorer/explorerData";
 import { errorSentence } from "../shared/errors";
-import { buildScriptTree, scriptsInFolder } from "../shared/explorer/scriptTree";
+import { buildScriptTree, findFolderById, scriptsInFolder } from "../shared/explorer/scriptTree";
 import type { IHttpService } from "./httpService";
 
 /** Something that can be disposed. Matches `vscode.Disposable`, without depending on `vscode`. */
@@ -59,6 +60,13 @@ export interface IExplorerStore {
    * @returns The scripts below that folder, or none when the tree has no such folder.
    */
   scriptsInFolder(folderPath: string): ScriptInfo[];
+
+  /**
+   * Finds a folder of the script tree by its SuperOffice ID.
+   * @param hierarchyId - The folder's ID; 0 is the `#Scripts` root.
+   * @returns The folder, or `undefined` when the tree has none with that ID.
+   */
+  findFolder(hierarchyId: number): ScriptFolderEntry | undefined;
 
   /**
    * Finds a loaded extra table by name.
@@ -135,6 +143,10 @@ export class ExplorerStore implements IExplorerStore, DisposableLike {
 
   public scriptsInFolder(folderPath: string): ScriptInfo[] {
     return scriptsInFolder(this.scriptTree, folderPath);
+  }
+
+  public findFolder(hierarchyId: number): ScriptFolderEntry | undefined {
+    return findFolderById(this.scriptTree, hierarchyId);
   }
 
   public findExtraTable(name: string): ExtraTable | undefined {

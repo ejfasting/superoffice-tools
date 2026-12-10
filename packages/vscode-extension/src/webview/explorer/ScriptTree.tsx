@@ -116,6 +116,8 @@ function FolderItem({
   const context: ExplorerItemContext = {
     webviewSection: "folder",
     path: folder.path,
+    hierarchyId: folder.hierarchyId,
+    hasFolderId: folder.hierarchyId !== undefined,
     preventDefaultContextMenuItems: true,
   };
 

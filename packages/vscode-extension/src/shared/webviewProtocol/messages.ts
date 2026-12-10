@@ -1,6 +1,7 @@
 import type { ApiKind, ApiOperation, ApiParameter } from "@ejfasting/webapi-spec";
 import type { RequestInput } from "../webapiTester/apiRequest";
-import type { ExplorerState, ExtraTable, ScriptInfo } from "../explorer/explorerData";
+import type { ExplorerState, ExtraTable, LoadState } from "../explorer/explorerData";
+import type { ScriptFormData, ScriptFormValues } from "../superoffice/scriptForm";
 import type { ApiResponse } from "../webapiTester/responseFormat";
 
 /**
@@ -83,15 +84,50 @@ export type ExtensionToExplorerMessage = ExplorerStateMessage;
 
 // Details tabs
 
+/**
+ * A script details tab: a form for a saved script, or for a new one before its first save.
+ * The host keeps the entity and the folder ID; the tab only edits the form's values.
+ */
+export interface ScriptFormContent {
+  readonly kind: "script";
+  /** The script's primary key, or `undefined` while a new script is not saved yet. */
+  readonly primaryKey: number | undefined;
+  /** The script's values from SuperOffice, or the default values of a new script. */
+  readonly load: LoadState<ScriptFormData>;
+  /** Whether a save is running; the tab disables Save meanwhile. */
+  readonly saving: boolean;
+  /** Why the last save failed, or `undefined`. */
+  readonly saveError: string | undefined;
+}
+
+/** An extra table details tab: the table's fields. */
+export interface ExtraTableContent {
+  readonly kind: "extraTable";
+  readonly table: ExtraTable;
+}
+
 /** What a details tab shows. */
-export type DetailsContent =
-  | { readonly kind: "script"; readonly script: ScriptInfo }
-  | { readonly kind: "extraTable"; readonly table: ExtraTable };
+export type DetailsContent = ScriptFormContent | ExtraTableContent;
+
+/** Asks the host to load the script again, after loading it failed. */
+export interface ReloadScriptMessage {
+  readonly type: "reloadScript";
+}
+
+/** Asks the host to confirm and save the script form. */
+export interface SaveScriptMessage {
+  readonly type: "saveScript";
+  readonly values: ScriptFormValues;
+}
 
 /** Messages a details tab sends to the extension. */
-export type DetailsToExtensionMessage = ReadyMessage | DownloadScriptMessage;
+export type DetailsToExtensionMessage =
+  | ReadyMessage
+  | DownloadScriptMessage
+  | ReloadScriptMessage
+  | SaveScriptMessage;
 
-/** Gives a details tab what it shows. Sent after `ready`. */
+/** Gives a details tab what it shows. Sent after `ready` and whenever a script form's state changes. */
 export interface ShowDetailsMessage {
   readonly type: "show";
   readonly content: DetailsContent;
@@ -183,5 +219,12 @@ export type ExplorerItemContext =
   | {
       readonly webviewSection: "folder";
       readonly path: string;
+      /** The folder's ID, or `undefined` for a folder made from a script's path. */
+      readonly hierarchyId: number | undefined;
+      /**
+       * Whether the folder has an ID, for the New Script menu entry. Its `when` clause cannot test
+       * `hierarchyId` itself, since the `#Scripts` root's ID 0 counts as false there.
+       */
+      readonly hasFolderId: boolean;
       readonly preventDefaultContextMenuItems: true;
     };

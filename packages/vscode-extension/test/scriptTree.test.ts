@@ -5,6 +5,7 @@ import {
   describeFolderContents,
   filterExtraTables,
   filterScriptTree,
+  findFolderById,
   scriptsInFolder,
   splitScriptPath,
 } from "../src/shared/explorer/scriptTree";
@@ -220,5 +221,24 @@ describe("filterExtraTables", () => {
     expect(filterExtraTables(tables, "BOAT").map((t) => t.name)).toEqual(["y_boat"]);
     expect(filterExtraTables(tables, "brand").map((t) => t.name)).toEqual(["y_car"]);
     expect(filterExtraTables(tables, "")).toEqual(tables);
+  });
+});
+
+describe("findFolderById", () => {
+  const tree = buildScriptTree(
+    [folder(10, "Customer"), folder(11, "Hooks", 10)],
+    [script(1, "a", "#Scripts/Lost", 99)],
+  );
+
+  it("finds the #Scripts root by ID 0", () => {
+    expect(findFolderById(tree, 0)?.path).toBe("#Scripts");
+  });
+
+  it("finds a nested folder", () => {
+    expect(findFolderById(tree, 11)?.path).toBe("#Scripts/Customer/Hooks");
+  });
+
+  it("finds nothing for an ID that is not in the tree", () => {
+    expect(findFolderById(tree, 99)).toBeUndefined();
   });
 });

@@ -27,10 +27,6 @@ export function toScriptInfo(item: ArchiveListItem): ScriptInfo | undefined {
   if (!item.primaryKey) {
     return undefined;
   }
-  const columns: Record<string, string> = {};
-  for (const [name, data] of Object.entries(item.columnData ?? {})) {
-    columns[name] = data?.displayValue ?? "";
-  }
   return {
     primaryKey: item.primaryKey,
     name: columnValue(item, "name") || "Unknown",
@@ -38,7 +34,6 @@ export function toScriptInfo(item: ArchiveListItem): ScriptInfo | undefined {
     includeId: columnValue(item, "includeId"),
     ejscriptId: columnValue(item, "ejscriptId"),
     hierarchyId: archiveInt(columnValue(item, "hierarchyId")),
-    columns,
   };
 }
 

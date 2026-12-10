@@ -19,3 +19,44 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+/* The script form: labels on the left, fields on the right. */
+.form-fields {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 40em);
+  gap: 8px 24px;
+  align-items: center;
+  margin: 0 0 16px;
+}
+
+.form-fields label {
+  color: var(--vscode-descriptionForeground);
+}
+
+/* A required field that is empty, so it is clear why Save is disabled. */
+.form-fields .input[aria-invalid="true"] {
+  border-color: var(--vscode-inputValidation-errorBorder);
+}
+
+.form-fields .input[aria-invalid="true"]:focus {
+  outline-color: var(--vscode-inputValidation-errorBorder);
+}
+
+.form-fields textarea {
+  font: inherit;
+  resize: vertical;
+}
+
+.checkbox-field {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.page-actions {
+  display: flex;
+  gap: 8px;
+}

@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { ExtensionContext, window } from "vscode";
+import { ExtensionContext, LogOutputChannel, window } from "vscode";
 import type { LanguageClient } from "vscode-languageclient/node";
 import { registerAuthenticationProvider } from "./contributes/authentication";
 import { registerCommands } from "./contributes/commands";
@@ -33,18 +33,9 @@ let client: LanguageClient | undefined;
 export async function activate(context: ExtensionContext): Promise<void> {
   const publisher = publisherOf(context);
 
-  const log = window.createOutputChannel("SuperOffice", { log: true });
-  context.subscriptions.push(log);
-  const textFiles = new TextFileService(log);
-  const fileSystemService = new FileSystemService(textFiles, log);
-  const authenticationService = new AuthenticationService();
-  context.subscriptions.push(authenticationService);
-  const authProvider = registerAuthenticationProvider(
+  const { log, textFiles, fileSystemService, authProvider } = createCoreServices(
     context,
     publisher,
-    fileSystemService,
-    authenticationService,
-    log,
   );
   const currentSession = (): SuperOfficeAuthenticationSession | undefined =>
     authProvider.getCurrentSession();
@@ -56,7 +47,11 @@ export async function activate(context: ExtensionContext): Promise<void> {
   const explorerStore = new ExplorerStore(httpService, async () =>
     summarizeCatalog(await apiSpecService.catalog("rest")),
   );
-  const detailsPanels = new DetailsPanels(context.extensionUri);
+  const detailsPanels = new DetailsPanels(context.extensionUri, {
+    httpService,
+    explorerStore,
+    scriptService,
+  });
   const apiRequestService = new ApiRequestService(authProvider, currentSession);
   const requestPanels = new RequestPanels(context.extensionUri, apiRequestService);
   context.subscriptions.push(explorerStore, detailsPanels, requestPanels);
@@ -76,6 +71,37 @@ export async function activate(context: ExtensionContext): Promise<void> {
   followSession(context, authProvider, explorerStore, [detailsPanels, requestPanels]);
   registerBuiltinsFileSystem(context);
   client = await startLanguageClient(context);
+}
+
+/** What the other services are built on: the log, file access and sign-in. */
+interface CoreServices {
+  readonly log: LogOutputChannel;
+  readonly textFiles: TextFileService;
+  readonly fileSystemService: FileSystemService;
+  readonly authProvider: SuperOfficeAuthenticationProvider;
+}
+
+/**
+ * Creates the "SuperOffice" log, the file services and the authentication provider.
+ * @param context - The extension context; the registrations are disposed with it.
+ * @param publisher - The extension's publisher, which names the authentication provider.
+ * @returns The created services.
+ */
+function createCoreServices(context: ExtensionContext, publisher: string): CoreServices {
+  const log = window.createOutputChannel("SuperOffice", { log: true });
+  context.subscriptions.push(log);
+  const textFiles = new TextFileService(log);
+  const fileSystemService = new FileSystemService(textFiles, log);
+  const authenticationService = new AuthenticationService();
+  context.subscriptions.push(authenticationService);
+  const authProvider = registerAuthenticationProvider(
+    context,
+    publisher,
+    fileSystemService,
+    authenticationService,
+    log,
+  );
+  return { log, textFiles, fileSystemService, authProvider };
 }
 
 /**

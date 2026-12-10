@@ -131,6 +131,7 @@ Each folder under `packages/vscode-extension/src/` has one job:
 ## Talking to SuperOffice
 
 - SuperOffice API calls go through `@superoffice/webapi`, in `HttpService`.
+- When the library has no client for an endpoint (today: `PATCH /api/v1/CRMScript/{id}`), write a small class in `httpService.ts` that extends its `WebApiBase`, like the library's own REST clients. Make it together with the `WebApi` client, after `authenticateWithToken`, since it copies the token from the library's shared options. Replace it once the library has one.
 - Raw `fetch` is only for the WebAPI tester (`ApiRequestService`) and the OAuth token exchange (`AuthenticationService`).
 - Every call that sends the access token goes through `runWithSession`, so an expired or rejected session signs the user out once.
 - The host checks every webview message again before acting on it (for example, `requestPanels` runs `buildRequest` again). Webviews never receive tokens.

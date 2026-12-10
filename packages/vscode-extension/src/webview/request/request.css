@@ -45,7 +45,6 @@
   white-space: nowrap;
 }
 
-.input,
 .body-editor {
   width: 100%;
   box-sizing: border-box;
@@ -56,7 +55,6 @@
   background: var(--vscode-input-background);
 }
 
-.input:focus,
 .body-editor:focus {
   outline: 1px solid var(--vscode-focusBorder);
   outline-offset: -1px;
