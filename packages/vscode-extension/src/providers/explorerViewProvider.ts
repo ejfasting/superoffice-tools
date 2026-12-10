@@ -77,6 +77,9 @@ export class ExplorerViewProvider implements WebviewViewProvider, Disposable {
       case "downloadFolder":
         await commands.executeCommand(Commands.DownloadScriptFolder, { path: message.path });
         return;
+      case "newScript":
+        await commands.executeCommand(Commands.NewScript, { hierarchyId: message.hierarchyId });
+        return;
       case "openExtraTable":
         await commands.executeCommand(Commands.ViewExtraTable, { name: message.name });
         return;

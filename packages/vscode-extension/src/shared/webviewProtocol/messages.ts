@@ -50,6 +50,13 @@ export interface DownloadFolderMessage {
   readonly path: string;
 }
 
+/** Asks the host to open a form for a new script in a folder. */
+export interface NewScriptMessage {
+  readonly type: "newScript";
+  /** The folder's ID; the host looks the folder up again before using it. */
+  readonly hierarchyId: number;
+}
+
 /** Asks the host to open an extra table's details tab. */
 export interface OpenExtraTableMessage {
   readonly type: "openExtraTable";
@@ -70,6 +77,7 @@ export type ExplorerToExtensionMessage =
   | OpenScriptMessage
   | DownloadScriptMessage
   | DownloadFolderMessage
+  | NewScriptMessage
   | OpenExtraTableMessage
   | OpenEndpointMessage;
 

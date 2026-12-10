@@ -101,26 +101,11 @@ interface TabPanelProps {
 function TabPanel({ tab, data, filter, send }: TabPanelProps): ReactElement {
   const refresh = (): void => send({ type: "refresh" });
   const filtering = filter.trim().length > 0;
-  const [openFolders, setOpenFolders] = usePersistedState("openFolders", [], isStringArray);
   const [openGroups, setOpenGroups] = usePersistedState("openGroups", [], isStringArray);
 
   switch (tab) {
     case "scripts":
-      return (
-        <LoadStateView state={data.scripts} noun="scripts" onRetry={refresh}>
-          {(entries) => (
-            <ScriptTree
-              entries={filterScriptTree(entries, filter)}
-              expanded={new Set(openFolders)}
-              expandAll={filtering}
-              onToggleFolder={(path) => setOpenFolders((open) => toggled(open, path))}
-              onOpenScript={(primaryKey) => send({ type: "openScript", primaryKey })}
-              onDownloadScript={(primaryKey) => send({ type: "downloadScript", primaryKey })}
-              onDownloadFolder={(path) => send({ type: "downloadFolder", path })}
-            />
-          )}
-        </LoadStateView>
-      );
+      return <ScriptsPanel data={data} filter={filter} send={send} />;
     case "extraTables":
       return (
         <LoadStateView state={data.extraTables} noun="extra tables" onRetry={refresh}>
@@ -147,6 +132,31 @@ function TabPanel({ tab, data, filter, send }: TabPanelProps): ReactElement {
         </LoadStateView>
       );
   }
+}
+
+/**
+ * The Scripts tab: the script tree, with its open folders kept while the view is hidden.
+ * @param props - The explorer data, the filter and how to message the host.
+ * @returns The panel content.
+ */
+function ScriptsPanel({ data, filter, send }: Omit<TabPanelProps, "tab">): ReactElement {
+  const [openFolders, setOpenFolders] = usePersistedState("openFolders", [], isStringArray);
+  return (
+    <LoadStateView state={data.scripts} noun="scripts" onRetry={() => send({ type: "refresh" })}>
+      {(entries) => (
+        <ScriptTree
+          entries={filterScriptTree(entries, filter)}
+          expanded={new Set(openFolders)}
+          expandAll={filter.trim().length > 0}
+          onToggleFolder={(path) => setOpenFolders((open) => toggled(open, path))}
+          onOpenScript={(primaryKey) => send({ type: "openScript", primaryKey })}
+          onDownloadScript={(primaryKey) => send({ type: "downloadScript", primaryKey })}
+          onDownloadFolder={(path) => send({ type: "downloadFolder", path })}
+          onNewScript={(hierarchyId) => send({ type: "newScript", hierarchyId })}
+        />
+      )}
+    </LoadStateView>
+  );
 }
 
 /**
