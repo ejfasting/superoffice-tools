@@ -14,6 +14,7 @@ import type { IFileSystemService } from "../services/fileSystemService";
 import { SignInCancelledError } from "../shared/auth/signInCancelled";
 import type { IAuthenticationService } from "../services/authenticationService";
 import { SESSION_EXPIRED_MESSAGE, SessionGuard } from "../shared/auth/sessionGuard";
+import { showSessionExpired } from "../contributes/commands";
 import { expiryTimerDelay, isExpired } from "../shared/auth/sessionExpiry";
 import { newSession, parseIdTokenClaims } from "../shared/auth/session";
 import type { ISessionStore } from "../services/sessionStore";
@@ -195,9 +196,7 @@ export class SuperOfficeAuthenticationProvider
       return Promise.resolve();
     }
     this.pendingSignOut = this.removeSession(session.id)
-      .then(() => {
-        void window.showInformationMessage(SESSION_EXPIRED_MESSAGE);
-      })
+      .then(() => showSessionExpired(SESSION_EXPIRED_MESSAGE))
       .finally(() => {
         this.pendingSignOut = undefined;
       });

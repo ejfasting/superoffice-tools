@@ -141,7 +141,8 @@ Each folder under `packages/vscode-extension/src/` has one job:
 - Services throw. Only commands (`contributes/`) and providers show messages to the user.
 - Turn a caught value into text with `errorMessage()` from `shared/errors.ts`, or `errorSentence()` when the text is shown to the user (it adds the final period that library messages often lack).
 - Declare a custom `Error` class next to the code that throws it, and set its `name`.
-- User-facing text is a full sentence that ends with a period. It says what failed and, when the user can do something, what to do: "Script not found. Try refreshing the explorer."
+- User-facing text is a full sentence that ends with a period. It says what failed and, when the user can do something, what to do: "Script not found. Refresh the explorer and try again."
+- When that action is one of our commands, the notification also gets a button that runs it, through `showErrorWithAction` in `contributes/commands.ts` (for example **Refresh** or **Sign in**).
 - Do not swallow errors. A deliberate ignore gets a comment that says why.
 - No `console.log` or `console.error` in extension host code _(lint)_. Log through the one "SuperOffice" `LogOutputChannel` created in `extension.ts`; classes receive it through their constructor as `Logger` (`shared/logger.ts`), which tests fake. The language server may write to stderr.
 - Log a failure that is ignored on purpose or replaced by a default, as a warning, so it is not silent. Errors shown to the user are not logged again. Never log tokens, sessions or response bodies.
