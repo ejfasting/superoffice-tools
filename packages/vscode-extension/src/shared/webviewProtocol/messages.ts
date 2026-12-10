@@ -1,7 +1,7 @@
 import type { ApiKind, ApiOperation, ApiParameter } from "@ejfasting/webapi-spec";
 import type { RequestInput } from "../webapiTester/apiRequest";
 import type { ExplorerState, ExtraTable, LoadState } from "../explorer/explorerData";
-import type { ScriptFormData, ScriptFormValues } from "../superoffice/scriptForm";
+import type { ScriptFormData, ScriptFormValues } from "../scriptDetails/scriptForm";
 import type { ApiResponse } from "../webapiTester/responseFormat";
 
 /**

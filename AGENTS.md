@@ -104,14 +104,15 @@ Each folder under `packages/vscode-extension/src/` has one job:
 - If a function does not need `vscode` or I/O, it goes in `shared/`, even if only the host uses it. Nothing in `shared/` imports `vscode` _(lint)_.
 - `shared/` has one folder per feature and per topic that several features use. Put a file in the folder it belongs to; only helpers used across features (`errors.ts`, `unknownValue.ts`, `logger.ts`) sit directly in `shared/`. A new folder needs the same justification as any other (see Scope).
 
-  | `shared/` folder   | Holds                                                                        |
-  | ------------------ | ---------------------------------------------------------------------------- |
-  | `auth/`            | Sign-in and sessions: token and session types, their parsers, expiry.        |
-  | `superoffice/`     | SuperOffice data formats: archive rows, paging, encoded values, field types. |
-  | `explorer/`        | The explorer sidebar's data and the script folder tree.                      |
-  | `webapiTester/`    | The WebAPI tester: endpoint list, request building, response display.        |
-  | `webviewProtocol/` | How the host and the webviews talk: messages and the webview HTML page.      |
-  | `keyboard/`        | Key handling for widgets, following the WAI-ARIA patterns.                   |
+  | `shared/` folder   | Holds                                                                               |
+  | ------------------ | ----------------------------------------------------------------------------------- |
+  | `auth/`            | Sign-in and sessions: token and session types, their parsers, expiry.               |
+  | `superoffice/`     | SuperOffice data formats: archive rows, paging, encoded values, field types.        |
+  | `explorer/`        | The explorer sidebar's data and the script folder tree.                             |
+  | `webapiTester/`    | The WebAPI tester: endpoint list, request building, response display.               |
+  | `scriptDetails/`   | A script's details tab: the form's values, validation and the changes a save sends. |
+  | `webviewProtocol/` | How the host and the webviews talk: messages and the webview HTML page.             |
+  | `keyboard/`        | Key handling for widgets, following the WAI-ARIA patterns.                          |
 
 - Two files must not share a name across folders.
 

@@ -14,8 +14,8 @@ import {
   scriptFormProblems,
   toScriptFormInfo,
   toScriptFormValues,
-} from "../shared/superoffice/scriptForm";
-import type { ScriptFormData, ScriptFormValues } from "../shared/superoffice/scriptForm";
+} from "../shared/scriptDetails/scriptForm";
+import type { ScriptFormData, ScriptFormValues } from "../shared/scriptDetails/scriptForm";
 import type { ScriptFormContent } from "../shared/webviewProtocol/messages";
 
 /** The services a script form uses. */

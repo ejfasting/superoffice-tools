@@ -7,7 +7,7 @@ import type { ExtraTable, ScriptFolder, ScriptInfo } from "../shared/explorer/ex
 import { groupExtraTables, toScriptInfos } from "../shared/superoffice/archiveMappers";
 import { fetchAllPages } from "../shared/superoffice/paging";
 import { toScriptFolders } from "../shared/superoffice/scriptFolders";
-import type { ScriptFieldChanges } from "../shared/superoffice/scriptForm";
+import type { ScriptFieldChanges } from "../shared/scriptDetails/scriptForm";
 import type { ApiSession } from "../shared/auth/session";
 import { NotSignedInError, runWithSession } from "../shared/auth/sessionGuard";
 import type { SessionGuard } from "../shared/auth/sessionGuard";

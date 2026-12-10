@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
-import { SCRIPT_TYPES } from "../../shared/superoffice/scriptForm";
-import type { ScriptFormInfo, ScriptFormValues } from "../../shared/superoffice/scriptForm";
+import { SCRIPT_TYPES } from "../../shared/scriptDetails/scriptForm";
+import type { ScriptFormInfo, ScriptFormValues } from "../../shared/scriptDetails/scriptForm";
 import { RequiredMark } from "../components/Status";
 
 /** Props for {@link ScriptFields}. */

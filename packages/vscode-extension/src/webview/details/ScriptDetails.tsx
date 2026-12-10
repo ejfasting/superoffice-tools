@@ -4,12 +4,12 @@ import {
   requiresIncludeId,
   sameScriptForm,
   scriptFormProblems,
-} from "../../shared/superoffice/scriptForm";
+} from "../../shared/scriptDetails/scriptForm";
 import type {
   ScriptFormData,
   ScriptFormEdits,
   ScriptFormValues,
-} from "../../shared/superoffice/scriptForm";
+} from "../../shared/scriptDetails/scriptForm";
 import type {
   DetailsToExtensionMessage,
   ScriptFormContent,

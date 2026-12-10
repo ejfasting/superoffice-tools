@@ -10,8 +10,8 @@ import {
   scriptFormProblems,
   toScriptFormInfo,
   toScriptFormValues,
-} from "../src/shared/superoffice/scriptForm";
-import type { ScriptFormValues } from "../src/shared/superoffice/scriptForm";
+} from "../src/shared/scriptDetails/scriptForm";
+import type { ScriptFormValues } from "../src/shared/scriptDetails/scriptForm";
 
 // The library's ESM build does not load in tests, so its enum values are written out. `as` is safe:
 // these are the enum's string values.
