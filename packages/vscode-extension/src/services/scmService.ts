@@ -1,4 +1,5 @@
 import { createHash } from "crypto";
+import { posix } from "path";
 import {
   Disposable,
   FileSystemWatcher,
@@ -144,8 +145,9 @@ export class ScmService implements IScmService, Disposable {
         );
         continue;
       }
+      // Join, not concatenate: a key without a leading slash must not extend the folder's own name.
       const localUri = this._workspaceRoot.with({
-        path: `${this._workspaceRoot.path}${relativePath}`,
+        path: posix.join(this._workspaceRoot.path, relativePath),
       });
       this.scmTextDocumentContentProvider.store(localUri, content);
     }

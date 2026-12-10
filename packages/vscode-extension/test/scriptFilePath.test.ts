@@ -34,6 +34,8 @@ describe("isSafeIndexEntry", () => {
   it("accepts a workspace-relative path with a SHA1", () => {
     expect(isSafeIndexEntry("/Customer/Hooks/onSave.crmscript", sha1)).toBe(true);
     expect(isSafeIndexEntry("/onSave.crmscript", sha1)).toBe(true);
+    // A workspace at a filesystem or drive root stores its keys without the leading slash.
+    expect(isSafeIndexEntry("Customer/onSave.crmscript", sha1)).toBe(true);
   });
 
   it("rejects a path that could leave the workspace", () => {
@@ -43,8 +45,9 @@ describe("isSafeIndexEntry", () => {
       "/./x",
       "/Customer//x",
       "/a\\..\\b",
-      "relative/x",
+      "//x",
       "/",
+      "",
     ]) {
       expect(isSafeIndexEntry(path, sha1)).toBe(false);
     }
