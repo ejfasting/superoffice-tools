@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
-import { scriptFilePath, UnsafeScriptPathError } from "../src/shared/explorer/scriptFilePath";
+import {
+  isSafeIndexEntry,
+  scriptFilePath,
+  UnsafeScriptPathError,
+} from "../src/shared/explorer/scriptFilePath";
 
 describe("scriptFilePath", () => {
   it("joins the folder and file name, dropping empty segments", () => {
@@ -20,6 +24,35 @@ describe("scriptFilePath", () => {
       expect(() => scriptFilePath("Customer", includeId, ".crmscript")).toThrow(
         UnsafeScriptPathError,
       );
+    }
+  });
+});
+
+describe("isSafeIndexEntry", () => {
+  const sha1 = "0123456789abcdef0123456789abcdef01234567";
+
+  it("accepts a workspace-relative path with a SHA1", () => {
+    expect(isSafeIndexEntry("/Customer/Hooks/onSave.crmscript", sha1)).toBe(true);
+    expect(isSafeIndexEntry("/onSave.crmscript", sha1)).toBe(true);
+  });
+
+  it("rejects a path that could leave the workspace", () => {
+    for (const path of [
+      "/../outside.crmscript",
+      "/Customer/../../x",
+      "/./x",
+      "/Customer//x",
+      "/a\\..\\b",
+      "relative/x",
+      "/",
+    ]) {
+      expect(isSafeIndexEntry(path, sha1)).toBe(false);
+    }
+  });
+
+  it("rejects a hash that is not a SHA1", () => {
+    for (const hash of ["../../secret", sha1.toUpperCase(), sha1.slice(1), `${sha1}0`, ""]) {
+      expect(isSafeIndexEntry("/x.crmscript", hash)).toBe(false);
     }
   });
 });

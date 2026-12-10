@@ -11,6 +11,7 @@ import {
   workspace,
 } from "vscode";
 import { ScmTextDocumentContentProvider } from "../providers/scmTextDocumentContentProvider";
+import { isSafeIndexEntry } from "../shared/explorer/scriptFilePath";
 import type { Logger } from "../shared/logger";
 import { isRecord, parseJson, parseStringRecord } from "../shared/unknownValue";
 import type { ITextFileService } from "./textFileService";
@@ -202,7 +203,8 @@ export class ScmService implements IScmService, Disposable {
   }
 
   /**
-   * Reads and parses index.json, returning an empty object if it doesn't exist yet.
+   * Reads and parses index.json, returning an empty object if it doesn't exist yet. Entries whose
+   * path or hash could leave their folder are dropped, with the other invalid ones.
    * @returns The index: workspace-relative path → SHA1.
    */
   private async _readIndex(): Promise<Record<string, string>> {
@@ -215,7 +217,9 @@ export class ScmService implements IScmService, Disposable {
       this.log.warn(".superoffice/index.json is not valid, so no downloaded scripts are tracked.");
       return {};
     }
-    const index = parseStringRecord(raw);
+    const index = Object.fromEntries(
+      Object.entries(parseStringRecord(raw)).filter(([path, sha1]) => isSafeIndexEntry(path, sha1)),
+    );
     const dropped = Object.keys(value).length - Object.keys(index).length;
     if (dropped > 0) {
       this.log.warn(
