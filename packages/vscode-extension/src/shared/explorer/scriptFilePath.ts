@@ -29,6 +29,27 @@ export function scriptFilePath(folderPath: string, includeId: string, extension:
   return [...folders, includeId + extension].join("/");
 }
 
+/** A SHA1 as `ScmService` writes it: 40 lowercase hex digits. */
+const SHA1_PATTERN = /^[0-9a-f]{40}$/;
+
+/**
+ * Tells whether an entry of `.superoffice/index.json` is safe to use. The file comes with the
+ * workspace, so a cloned repository can bring a crafted one: its paths are written to by "Discard
+ * changes" and its hashes name files to read, so neither may leave its folder.
+ * @param path - The entry's key: a workspace-relative path, for example
+ * `/Customer/Hooks/onSave.crmscript`. It has no leading `/` when the workspace is a filesystem or
+ * drive root, whose own path ends in `/`.
+ * @param sha1 - The entry's value: the SHA1 of the downloaded content, as 40 lowercase hex digits.
+ * @returns `true` when the path stays inside the workspace and the hash is a SHA1.
+ */
+export function isSafeIndexEntry(path: string, sha1: string): boolean {
+  if (!SHA1_PATTERN.test(sha1)) {
+    return false;
+  }
+  const relative = path.startsWith("/") ? path.slice(1) : path;
+  return relative.split("/").every(isPlainName);
+}
+
 /**
  * Tells whether a path segment names a file or folder in its parent, and nothing else.
  * @param segment - One segment, without `/`.
