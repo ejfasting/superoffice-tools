@@ -205,7 +205,7 @@
         {
           "command": "ejfasting.script.new",
           "group": "0_script@0",
-          "when": "webviewId == 'ejfasting.view.explorer' && webviewSection == 'folder' && hasFolderId"
+          "when": "webviewId == 'ejfasting.view.explorer' && webviewSection == 'folder' && hierarchyId"
         },
         {
           "command": "ejfasting.script.downloadFolder",

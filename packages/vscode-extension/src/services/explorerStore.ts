@@ -63,7 +63,7 @@ export interface IExplorerStore {
 
   /**
    * Finds a folder of the script tree by its SuperOffice ID.
-   * @param hierarchyId - The folder's ID; 0 is the `#Scripts` root.
+   * @param hierarchyId - The folder's ID; -1 is the `#Scripts` root.
    * @returns The folder, or `undefined` when the tree has none with that ID.
    */
   findFolder(hierarchyId: number): ScriptFolderEntry | undefined;

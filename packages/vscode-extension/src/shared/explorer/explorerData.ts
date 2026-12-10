@@ -29,7 +29,7 @@ export interface ScriptFolder {
 export interface ScriptFolderEntry {
   readonly kind: "folder";
   /**
-   * The folder's ID: 0 for the `#Scripts` root, or `undefined` for a folder made from a script's
+   * The folder's ID: -1 for the `#Scripts` root, or `undefined` for a folder made from a script's
    * path because no listed folder had the script's `hierarchyId`.
    */
   readonly hierarchyId: number | undefined;

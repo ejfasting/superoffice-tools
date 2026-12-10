@@ -62,9 +62,9 @@ describe("buildScriptTree", () => {
     ]);
   });
 
-  it("gives #Scripts folder ID 0 and keeps the folder ID on other folders", () => {
+  it("gives #Scripts folder ID -1 and keeps the folder ID on other folders", () => {
     const [root] = buildScriptTree([folder(10, "Customer")], []);
-    expect(root).toMatchObject({ kind: "folder", name: "#Scripts", hierarchyId: 0 });
+    expect(root).toMatchObject({ kind: "folder", name: "#Scripts", hierarchyId: -1 });
     expect(root?.kind === "folder" && root.children[0]).toMatchObject({ hierarchyId: 10 });
   });
 
@@ -230,8 +230,8 @@ describe("findFolderById", () => {
     [script(1, "a", "#Scripts/Lost", 99)],
   );
 
-  it("finds the #Scripts root by ID 0", () => {
-    expect(findFolderById(tree, 0)?.path).toBe("#Scripts");
+  it("finds the #Scripts root by ID -1", () => {
+    expect(findFolderById(tree, -1)?.path).toBe("#Scripts");
   });
 
   it("finds a nested folder", () => {

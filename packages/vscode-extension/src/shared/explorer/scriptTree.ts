@@ -8,12 +8,16 @@ import type {
 } from "./explorerData";
 
 /**
- * The script root. The archive's `path` starts with it (`#Scripts/javascripts`), downloads are
- * saved under it, and root scripts have folder ID 0. Other kinds, such as triggers, can get their
- * own root next to it later.
+ * The script root. The archive's `path` starts with it (`#Scripts/javascripts`), and downloads are
+ * saved under it. Other kinds, such as triggers, can get their own root next to it later.
  */
 const SCRIPTS_ROOT_NAME = "#Scripts";
-const SCRIPTS_ROOT_ID = 0;
+/**
+ * The root's folder ID: the one SuperOffice gives a script it creates at the root, so a new script
+ * in `#Scripts` is listed there in SuperOffice. The archive reports root scripts with ID 0, and
+ * top-level folders have parent -1, so any ID of 0 or less counts as the root.
+ */
+const SCRIPTS_ROOT_ID = -1;
 
 interface MutableFolder {
   readonly name: string;
@@ -220,7 +224,7 @@ export function scriptsInFolder(
 /**
  * Finds a folder in the tree by its SuperOffice ID.
  * @param entries - The tree.
- * @param hierarchyId - The folder's ID; 0 is the `#Scripts` root.
+ * @param hierarchyId - The folder's ID; -1 is the `#Scripts` root.
  * @returns The folder, or `undefined` when the tree has none with that ID.
  */
 export function findFolderById(

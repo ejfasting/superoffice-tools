@@ -227,12 +227,10 @@ export type ExplorerItemContext =
   | {
       readonly webviewSection: "folder";
       readonly path: string;
-      /** The folder's ID, or `undefined` for a folder made from a script's path. */
-      readonly hierarchyId: number | undefined;
       /**
-       * Whether the folder has an ID, for the New Script menu entry. Its `when` clause cannot test
-       * `hierarchyId` itself, since the `#Scripts` root's ID 0 counts as false there.
+       * The folder's ID, or `undefined` for a folder made from a script's path. The New Script menu
+       * entry is only offered when it is set: no folder has ID 0, which a `when` clause reads as false.
        */
-      readonly hasFolderId: boolean;
+      readonly hierarchyId: number | undefined;
       readonly preventDefaultContextMenuItems: true;
     };
