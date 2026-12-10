@@ -1,8 +1,14 @@
 import type { EndpointGroup } from "../shared/webapiTester/apiEndpoints";
 import { EXPLORER_IDLE, EXPLORER_LOADING } from "../shared/explorer/explorerData";
-import type { ExplorerState, ExtraTable, ScriptInfo } from "../shared/explorer/explorerData";
+import type {
+  ExplorerState,
+  ExtraTable,
+  ScriptFolder,
+  ScriptInfo,
+  ScriptTreeEntry,
+} from "../shared/explorer/explorerData";
 import { errorSentence } from "../shared/errors";
-import { buildScriptTree } from "../shared/explorer/scriptTree";
+import { buildScriptTree, scriptsInFolder } from "../shared/explorer/scriptTree";
 import type { IHttpService } from "./httpService";
 
 /** Something that can be disposed. Matches `vscode.Disposable`, without depending on `vscode`. */
@@ -48,10 +54,11 @@ export interface IExplorerStore {
   findScript(primaryKey: number): ScriptInfo | undefined;
 
   /**
-   * Lists all loaded scripts.
-   * @returns The scripts.
+   * Lists the scripts the tree shows inside a folder or any of its subfolders.
+   * @param folderPath - Path of the folder in the tree, for example `#Scripts/Customer/Hooks`.
+   * @returns The scripts below that folder, or none when the tree has no such folder.
    */
-  allScripts(): readonly ScriptInfo[];
+  scriptsInFolder(folderPath: string): ScriptInfo[];
 
   /**
    * Finds a loaded extra table by name.
@@ -71,12 +78,13 @@ export class ExplorerStore implements IExplorerStore, DisposableLike {
 
   private currentState: ExplorerState = EXPLORER_IDLE;
   private scripts: readonly ScriptInfo[] = [];
+  private scriptTree: readonly ScriptTreeEntry[] = [];
   private extraTables: readonly ExtraTable[] = [];
   /** Increases on every load or clear, so a slow load cannot overwrite a newer one. */
   private generation = 0;
 
   /**
-   * @param httpService - Fetches scripts and extra tables.
+   * @param httpService - Fetches scripts, script folders and extra tables.
    * @param loadEndpoints - Loads the WebAPI endpoints.
    */
   constructor(
@@ -98,9 +106,10 @@ export class ExplorerStore implements IExplorerStore, DisposableLike {
     this.setState(EXPLORER_LOADING);
 
     await Promise.all([
-      this.loadPart(generation, "scripts", this.httpService.fetchAllScripts(), (scripts) => {
+      this.loadPart(generation, "scripts", this.fetchScripts(), ([folders, scripts]) => {
         this.scripts = scripts;
-        return { scripts: { status: "loaded", data: buildScriptTree(scripts) } };
+        this.scriptTree = buildScriptTree(folders, scripts);
+        return { scripts: { status: "loaded", data: this.scriptTree } };
       }),
       this.loadPart(generation, "extraTables", this.httpService.getExtraTables(), (tables) => {
         this.extraTables = tables;
@@ -115,6 +124,7 @@ export class ExplorerStore implements IExplorerStore, DisposableLike {
   public clear(): void {
     this.generation++;
     this.scripts = [];
+    this.scriptTree = [];
     this.extraTables = [];
     this.setState(EXPLORER_IDLE);
   }
@@ -123,8 +133,8 @@ export class ExplorerStore implements IExplorerStore, DisposableLike {
     return this.scripts.find((script) => script.primaryKey === primaryKey);
   }
 
-  public allScripts(): readonly ScriptInfo[] {
-    return this.scripts;
+  public scriptsInFolder(folderPath: string): ScriptInfo[] {
+    return scriptsInFolder(this.scriptTree, folderPath);
   }
 
   public findExtraTable(name: string): ExtraTable | undefined {
@@ -133,6 +143,14 @@ export class ExplorerStore implements IExplorerStore, DisposableLike {
 
   public dispose(): void {
     this.listeners.clear();
+  }
+
+  /**
+   * Fetches the folders and the scripts that the Scripts tab needs together.
+   * @returns The folders and the scripts; fails when either fetch fails.
+   */
+  private fetchScripts(): Promise<[ScriptFolder[], ScriptInfo[]]> {
+    return Promise.all([this.httpService.getScriptFolders(), this.httpService.fetchAllScripts()]);
   }
 
   /**

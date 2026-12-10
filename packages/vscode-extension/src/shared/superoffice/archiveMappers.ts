@@ -37,6 +37,7 @@ export function toScriptInfo(item: ArchiveListItem): ScriptInfo | undefined {
     path: columnValue(item, "path"),
     includeId: columnValue(item, "includeId"),
     ejscriptId: columnValue(item, "ejscriptId"),
+    hierarchyId: archiveInt(columnValue(item, "hierarchyId")),
     columns,
   };
 }
@@ -89,6 +90,15 @@ export function groupExtraTables(items: readonly ArchiveListItem[]): ExtraTable[
  * @returns The type code and its display name.
  */
 export function toExtraFieldType(raw: string): ExtraFieldType {
-  const code = parseEncodedInt(raw) ?? (/^\d+$/.test(raw) ? Number(raw) : undefined);
+  const code = archiveInt(raw);
   return { code, name: code === undefined && raw !== "" ? raw : extraFieldTypeName(code) };
+}
+
+/**
+ * Reads an integer column, which the archive may return encoded (`[I:4]`) or plain (`4`).
+ * @param raw - The column's display value.
+ * @returns The integer, or `undefined` when the value is not one.
+ */
+function archiveInt(raw: string): number | undefined {
+  return parseEncodedInt(raw) ?? (/^\d+$/.test(raw) ? Number(raw) : undefined);
 }

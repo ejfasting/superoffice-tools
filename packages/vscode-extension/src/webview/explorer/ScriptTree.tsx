@@ -6,6 +6,7 @@ import type {
   ScriptTreeEntry,
 } from "../../shared/explorer/explorerData";
 import type { ExplorerItemContext } from "../../shared/webviewProtocol/messages";
+import { describeFolderContents } from "../../shared/explorer/scriptTree";
 import { treeEntryKey, visibleRows } from "../../shared/keyboard/treeNavigation";
 import type { VisibleRow } from "../../shared/keyboard/treeNavigation";
 import { Codicon } from "../components/Codicon";
@@ -134,6 +135,10 @@ function FolderItem({
             label={`Download all scripts in ${folder.path}`}
             onClick={() => tree.props.onDownloadFolder(folder.path)}
           />
+        </span>
+        {/* Last, so badges stay lined up when the hover actions appear. */}
+        <span className="badge" title={describeFolderContents(folder.children)}>
+          {folder.children.length}
         </span>
       </div>
       {row.expanded && (

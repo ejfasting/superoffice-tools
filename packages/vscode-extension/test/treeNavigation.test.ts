@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { ScriptTreeEntry } from "../src/shared/explorer/explorerData";
-import { buildScriptTree } from "../src/shared/explorer/scriptTree";
 import {
   isActivationKey,
   treeNavigationAction,
@@ -8,16 +7,32 @@ import {
 } from "../src/shared/keyboard/treeNavigation";
 import { script } from "./helpers/scripts";
 
+// Written out rather than built, since these tests are about moving through rows, not about
+// which folder a script belongs in.
 // Customer/            folder:Customer
 //   Hooks/             folder:Customer/Hooks
 //     OnSave           script:2
 //   SendMail           script:1
 // Top                  script:3
-const TREE: readonly ScriptTreeEntry[] = buildScriptTree([
-  script(1, "SendMail", "Customer"),
-  script(2, "OnSave", "Customer/Hooks"),
-  script(3, "Top", ""),
-]);
+const TREE: readonly ScriptTreeEntry[] = [
+  {
+    kind: "folder",
+    hierarchyId: 10,
+    name: "Customer",
+    path: "Customer",
+    children: [
+      {
+        kind: "folder",
+        hierarchyId: 11,
+        name: "Hooks",
+        path: "Customer/Hooks",
+        children: [{ kind: "script", script: script(2, "OnSave") }],
+      },
+      { kind: "script", script: script(1, "SendMail") },
+    ],
+  },
+  { kind: "script", script: script(3, "Top") },
+];
 
 function rows(open: readonly string[]): ReturnType<typeof visibleRows> {
   return visibleRows(TREE, (path) => open.includes(path));

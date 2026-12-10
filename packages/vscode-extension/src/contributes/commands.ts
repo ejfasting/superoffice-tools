@@ -8,7 +8,6 @@ import type { IScmService } from "../services/scmService";
 import type { IScriptService } from "../services/scriptService";
 import { SessionExpiredError } from "../shared/auth/sessionGuard";
 import type { ScriptInfo } from "../shared/explorer/explorerData";
-import { scriptsInFolder } from "../shared/explorer/scriptTree";
 import { errorSentence } from "../shared/errors";
 import { requestTabContent } from "../shared/webapiTester/requestTab";
 import { isRecord, numberField, stringField } from "../shared/unknownValue";
@@ -116,7 +115,7 @@ async function downloadScriptFolder(deps: CommandDependencies, arg: unknown): Pr
     window.showErrorMessage("No script folder was given. Right-click a folder in the explorer.");
     return;
   }
-  const scripts = scriptsInFolder(deps.explorerStore.allScripts(), path);
+  const scripts = deps.explorerStore.scriptsInFolder(path);
   const results = await window.withProgress(
     {
       location: ProgressLocation.Notification,

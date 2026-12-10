@@ -3,8 +3,13 @@ import type { CRMScriptEntity } from "@superoffice/webapi";
 import { ExplorerStore } from "../src/services/explorerStore";
 import type { IHttpService } from "../src/services/httpService";
 import type { EndpointGroup } from "../src/shared/webapiTester/apiEndpoints";
-import type { ExplorerState, ExtraTable, ScriptInfo } from "../src/shared/explorer/explorerData";
-import { script } from "./helpers/scripts";
+import type {
+  ExplorerState,
+  ExtraTable,
+  ScriptFolder,
+  ScriptInfo,
+} from "../src/shared/explorer/explorerData";
+import { folder, script } from "./helpers/scripts";
 
 interface Deferred<T> {
   readonly promise: Promise<T>;
@@ -26,11 +31,17 @@ function deferred<T>(): Deferred<T> {
 class FakeHttpService implements IHttpService {
   readonly scriptCalls: Deferred<ScriptInfo[]>[] = [];
   readonly tableCalls: Deferred<ExtraTable[]>[] = [];
+  // What every folder fetch returns; a test replaces it to return folders or fail.
+  folders: () => Promise<ScriptFolder[]> = () => Promise.resolve([]);
 
   fetchAllScripts(): Promise<ScriptInfo[]> {
     const call = deferred<ScriptInfo[]>();
     this.scriptCalls.push(call);
     return call.promise;
+  }
+
+  getScriptFolders(): Promise<ScriptFolder[]> {
+    return this.folders();
   }
 
   getExtraTables(): Promise<ExtraTable[]> {
@@ -102,6 +113,35 @@ describe("ExplorerStore", () => {
     });
   });
 
+  it("places scripts in the fetched folders and lists a folder's scripts from the tree", async () => {
+    const http = new FakeHttpService();
+    http.folders = () => Promise.resolve([folder(10, "Customer"), folder(11, "Hooks", 10)]);
+    const store = new ExplorerStore(http, loadEndpoints);
+
+    const load = store.load();
+    http.scriptCalls[0]?.resolve([script(1, "SendMail", "elsewhere", 11)]);
+    http.tableCalls[0]?.resolve([]);
+    await load;
+
+    expect(store.scriptsInFolder("#Scripts/Customer").map((s) => s.name)).toEqual(["SendMail"]);
+  });
+
+  it("shows the scripts error when the folders cannot be fetched", async () => {
+    const http = new FakeHttpService();
+    http.folders = () => Promise.reject(new Error("No access to script folders."));
+    const store = new ExplorerStore(http, loadEndpoints);
+
+    const load = store.load();
+    http.scriptCalls[0]?.resolve([script(1, "SendMail")]);
+    http.tableCalls[0]?.resolve([]);
+    await load;
+
+    expect(store.state.scripts).toEqual({
+      status: "error",
+      message: "No access to script folders.",
+    });
+  });
+
   it("ignores a load that finishes after clear", async () => {
     const http = new FakeHttpService();
     const store = new ExplorerStore(http, loadEndpoints);
@@ -134,7 +174,8 @@ describe("ExplorerStore", () => {
     http.tableCalls[0]?.resolve([TABLE]);
     await first;
 
-    expect(store.allScripts().map((s) => s.name)).toEqual(["New"]);
+    expect(store.findScript(2)?.name).toBe("New");
+    expect(store.findScript(1)).toBeUndefined();
     expect(store.state.extraTables).toEqual({ status: "loaded", data: [] });
   });
 

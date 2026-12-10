@@ -1,8 +1,9 @@
-import { WebApi } from "@superoffice/webapi";
+import { Domain, WebApi } from "@superoffice/webapi";
 import type { CRMScriptEntity } from "@superoffice/webapi";
-import type { ExtraTable, ScriptInfo } from "../shared/explorer/explorerData";
+import type { ExtraTable, ScriptFolder, ScriptInfo } from "../shared/explorer/explorerData";
 import { groupExtraTables, toScriptInfos } from "../shared/superoffice/archiveMappers";
 import { fetchAllPages } from "../shared/superoffice/paging";
+import { toScriptFolders } from "../shared/superoffice/scriptFolders";
 import type { ApiSession } from "../shared/auth/session";
 import { NotSignedInError, runWithSession } from "../shared/auth/sessionGuard";
 import type { SessionGuard } from "../shared/auth/sessionGuard";
@@ -13,10 +14,16 @@ const EXTRA_TABLE_PAGE_SIZE = 500;
 /** Calls the SuperOffice WebAPI for the signed-in user. */
 export interface IHttpService {
   /**
-   * Fetches every script (ID, name, include ID and folder path) from the `crmscripts` archive, page by page.
+   * Fetches every script (ID, name, include ID, folder ID and folder path) from the `crmscripts` archive, page by page.
    * @returns All scripts the current user can see.
    */
   fetchAllScripts(): Promise<ScriptInfo[]>;
+
+  /**
+   * Fetches every script folder from the `Scripts` hierarchy domain, including empty folders.
+   * @returns All script folders, as a flat list.
+   */
+  getScriptFolders(): Promise<ScriptFolder[]>;
 
   /**
    * Fetches the full script entity, including the source code.
@@ -59,7 +66,7 @@ export class HttpService implements IHttpService {
         this.request((api) =>
           api.getArchiveAgent().getArchiveListByColumns2Async({
             providerName: "crmscripts",
-            columns: "PrimaryKey,ejscriptId,includeId,name,path",
+            columns: "PrimaryKey,ejscriptId,includeId,name,path,hierarchyId",
             entities: "ejscript",
             sortOrder: "",
             restrictions: "ejscriptid > 0",
@@ -70,6 +77,13 @@ export class HttpService implements IHttpService {
       SCRIPT_PAGE_SIZE,
     );
     return toScriptInfos(rows);
+  }
+
+  public async getScriptFolders(): Promise<ScriptFolder[]> {
+    const folders = await this.request((api) =>
+      api.getListAgent().getAllInDomainAsync(Domain.Scripts, true),
+    );
+    return toScriptFolders(folders);
   }
 
   public async getScriptEntity(scriptId: number): Promise<CRMScriptEntity> {
