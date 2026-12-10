@@ -32,9 +32,11 @@ export interface IScriptService {
   /**
    * Writes a script that was just created into the workspace, tracks it in source control and
    * opens it, as a download would, but from the entity the save returned instead of a new fetch.
+   * A file that is already there is left alone.
    * @param scriptEntity - The created script, as SuperOffice returned it.
    * @param folderPath - The script's folder path, for example `#Scripts/Customer`.
    * @returns Resolves once the script is open in an editor.
+   * @throws ScriptFileExistsError when the workspace already has a file at the script's path.
    */
   openNewScript(scriptEntity: CRMScriptEntity, folderPath: string): Promise<void>;
 }
@@ -52,7 +54,9 @@ export class ScriptService implements IScriptService {
   }
 
   public async openNewScript(scriptEntity: CRMScriptEntity, folderPath: string): Promise<void> {
-    await openInEditor(await this.writeAndTrack(scriptEntity, folderPath));
+    const filePath = await this.fileSystemService.writeNewScriptToFile(scriptEntity, folderPath);
+    await this.track(filePath, scriptEntity);
+    await openInEditor(filePath);
   }
 
   public async downloadScripts(scripts: readonly ScriptInfo[]): Promise<DownloadResults> {
@@ -82,20 +86,20 @@ export class ScriptService implements IScriptService {
 
   private async saveScript(script: ScriptInfo): Promise<Uri> {
     const scriptEntity = await this.httpService.getScriptEntity(script.primaryKey);
-    return this.writeAndTrack(scriptEntity, script.path);
+    const filePath = await this.fileSystemService.writeScriptToFile(scriptEntity, script.path);
+    await this.track(filePath, scriptEntity);
+    return filePath;
   }
 
   /**
-   * Writes a script's source code into the workspace and keeps it as the server version, so
-   * Source Control shows the changes made after this.
+   * Keeps a written script's source code as the server version, so Source Control shows the
+   * changes made after this.
+   * @param filePath - The written file.
    * @param scriptEntity - The script, with its source code.
-   * @param folderPath - The script's folder path.
-   * @returns The written file.
+   * @returns Resolves once the version is stored.
    */
-  private async writeAndTrack(scriptEntity: CRMScriptEntity, folderPath: string): Promise<Uri> {
-    const filePath = await this.fileSystemService.writeScriptToFile(scriptEntity, folderPath);
+  private async track(filePath: Uri, scriptEntity: CRMScriptEntity): Promise<void> {
     await this.scriptSourceControlService?.trackScript(filePath, scriptEntity.sourceCode ?? "");
-    return filePath;
   }
 }
 

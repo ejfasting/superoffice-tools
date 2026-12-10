@@ -51,6 +51,7 @@ export async function activate(context: ExtensionContext): Promise<void> {
     httpService,
     explorerStore,
     scriptService,
+    currentWebApiUri: () => currentSession()?.webApiUri,
   });
   const apiRequestService = new ApiRequestService(authProvider, currentSession);
   const requestPanels = new RequestPanels(context.extensionUri, apiRequestService);

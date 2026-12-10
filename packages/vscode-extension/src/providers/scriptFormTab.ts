@@ -17,6 +17,7 @@ import {
 } from "../shared/scriptDetails/scriptForm";
 import type { ScriptFormData, ScriptFormValues } from "../shared/scriptDetails/scriptForm";
 import type { ScriptFormContent } from "../shared/webviewProtocol/messages";
+import { confirmTenantChange } from "./tenantChangeConfirmation";
 
 /** The services a script form uses. */
 export interface ScriptFormDependencies {
@@ -25,6 +26,8 @@ export interface ScriptFormDependencies {
   readonly explorerStore: IExplorerStore;
   /** Opens a created script in the workspace. */
   readonly scriptService: IScriptService;
+  /** The signed-in tenant's WebAPI address, or `undefined` when signed out. */
+  readonly currentWebApiUri: () => string | undefined;
 }
 
 /** What a script form needs from the editor tab it is shown in. */
@@ -79,6 +82,8 @@ export class ScriptFormTab {
   private saving = false;
   /** Why the last save failed, or `undefined`. */
   private saveError: string | undefined;
+  /** The tenant the form was opened for; it never saves to, or writes files for, another one. */
+  private readonly webApiUri: string | undefined;
 
   /**
    * @param target - The script, or the folder of a new one.
@@ -91,6 +96,7 @@ export class ScriptFormTab {
     private readonly view: ScriptTabView,
   ) {
     this.primaryKey = target.primaryKey;
+    this.webApiUri = deps.currentWebApiUri();
   }
 
   /**
@@ -179,7 +185,7 @@ export class ScriptFormTab {
           "This creates the script in the signed-in tenant.",
           "Create",
         );
-        if (create) {
+        if (create && this.sameSession()) {
           this.afterCreate(await httpService.saveScriptEntity(applyScriptForm(entity, values)));
         }
         return;
@@ -193,7 +199,7 @@ export class ScriptFormTab {
           `This changes ${labels.join(", ")} in the signed-in tenant. The source code is not changed.`,
           "Save",
         ));
-      if (update) {
+      if (update && this.sameSession()) {
         this.afterSave(await httpService.patchScriptEntity(this.primaryKey, changes));
       }
     } catch (error) {
@@ -208,6 +214,9 @@ export class ScriptFormTab {
    * @param saved - The script as SuperOffice returned it.
    */
   private afterCreate(saved: CRMScriptEntity): void {
+    if (!this.sameSession()) {
+      return; // The script was created in a tenant that is no longer signed in, so nothing is written here.
+    }
     const primaryKey = saved.ejscriptId ?? 0;
     if (primaryKey <= 0) {
       void this.deps.explorerStore.load();
@@ -232,6 +241,9 @@ export class ScriptFormTab {
    * @param saved - The script as SuperOffice returned it.
    */
   private afterSave(saved: CRMScriptEntity): void {
+    if (!this.sameSession()) {
+      return;
+    }
     void this.deps.explorerStore.load();
     if (this.view.isClosed()) {
       return;
@@ -273,23 +285,16 @@ export class ScriptFormTab {
     }
   }
 
+  /**
+   * Tells whether the tenant the form was opened for is still signed in. A sign-out or tenant
+   * switch closes the tab, but a save already past its confirmation would otherwise go on.
+   * @returns `true` when the same tenant is signed in.
+   */
+  private sameSession(): boolean {
+    return this.webApiUri !== undefined && this.deps.currentWebApiUri() === this.webApiUri;
+  }
+
   private show(): void {
     this.view.show(this.content());
   }
-}
-
-/**
- * Asks before changing the tenant's data, since the tenant may be production.
- * @param message - The question.
- * @param detail - What the change does.
- * @param action - The button that goes ahead.
- * @returns `true` when the user chose the button.
- */
-async function confirmTenantChange(
-  message: string,
-  detail: string,
-  action: string,
-): Promise<boolean> {
-  const choice = await window.showWarningMessage(message, { modal: true, detail }, action);
-  return choice === action;
 }

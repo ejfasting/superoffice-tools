@@ -7,6 +7,14 @@ import { parseSuoFile } from "../shared/auth/session";
 import { scriptFilePath } from "../shared/explorer/scriptFilePath";
 import type { SuoFile } from "../shared/auth/session";
 
+/** Thrown when a new script's file would replace a file that is already in the workspace. */
+export class ScriptFileExistsError extends Error {
+  constructor(relativePath: string) {
+    super(`A file already exists at ${relativePath}.`);
+    this.name = "ScriptFileExistsError";
+  }
+}
+
 /** Where the workspace's `.suo` file lives, relative to the workspace root. */
 const SUO_FILE_PATH = "./.superoffice/.suo";
 
@@ -37,6 +45,16 @@ export interface IFileSystemService {
    * or the file cannot be written.
    */
   writeScriptToFile(crmscriptEntity: CRMScriptEntity, folderPath: string): Promise<Uri>;
+
+  /**
+   * Writes a script that was just created, like {@link IFileSystemService.writeScriptToFile}, but
+   * never replaces a file that is already there, such as a local script with the same include ID.
+   * @param crmscriptEntity - The script, with its source code.
+   * @param folderPath - The script's folder in SuperOffice, used as the folder in the workspace.
+   * @returns The written file.
+   * @throws ScriptFileExistsError when the file already exists, or the errors of `writeScriptToFile`.
+   */
+  writeNewScriptToFile(crmscriptEntity: CRMScriptEntity, folderPath: string): Promise<Uri>;
 }
 
 /**
@@ -72,15 +90,20 @@ export class FileSystemService implements IFileSystemService {
     crmscriptEntity: CRMScriptEntity,
     folderPath: string,
   ): Promise<Uri> {
-    const fileType = fileTypeOf(crmscriptEntity);
-    if (!crmscriptEntity.includeId || !fileType) {
-      throw new Error("The script has no include ID or is not a CRMScript or TypeScript script.");
-    }
-
-    const filePath = scriptFilePath(folderPath, crmscriptEntity.includeId, fileType);
-    const fileUri = this.getFileUriInWorkspace(filePath);
+    const fileUri = this.getFileUriInWorkspace(scriptFilePathOf(crmscriptEntity, folderPath));
     await this.textFiles.writeFile(fileUri, crmscriptEntity.sourceCode ?? "");
     return fileUri;
+  }
+
+  public async writeNewScriptToFile(
+    crmscriptEntity: CRMScriptEntity,
+    folderPath: string,
+  ): Promise<Uri> {
+    const filePath = scriptFilePathOf(crmscriptEntity, folderPath);
+    if (await this.textFiles.exists(this.getFileUriInWorkspace(filePath))) {
+      throw new ScriptFileExistsError(filePath);
+    }
+    return this.writeScriptToFile(crmscriptEntity, folderPath);
   }
 
   private getFileUriInWorkspace(relativePath: string): Uri {
@@ -92,6 +115,22 @@ export class FileSystemService implements IFileSystemService {
       path: posix.join(workspaceFolder.uri.path, relativePath),
     });
   }
+}
+
+/**
+ * The workspace-relative path of a script's file.
+ * @param scriptEntity - The script.
+ * @param folderPath - The script's folder in SuperOffice.
+ * @returns The path, for example `#Scripts/Customer/onSave.crmscript`.
+ * @throws UnsafeScriptPathError when the path would leave the workspace folder, or Error when the
+ * script has no include ID or an unknown type.
+ */
+function scriptFilePathOf(scriptEntity: CRMScriptEntity, folderPath: string): string {
+  const fileType = fileTypeOf(scriptEntity);
+  if (!scriptEntity.includeId || !fileType) {
+    throw new Error("The script has no include ID or is not a CRMScript or TypeScript script.");
+  }
+  return scriptFilePath(folderPath, scriptEntity.includeId, fileType);
 }
 
 function fileTypeOf(scriptEntity: CRMScriptEntity): string | undefined {
