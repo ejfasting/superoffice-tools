@@ -6,6 +6,7 @@ import type {
   ScriptTreeEntry,
 } from "../../shared/explorer/explorerData";
 import type { ExplorerItemContext } from "../../shared/webviewProtocol/messages";
+import { describeFolderContents } from "../../shared/explorer/scriptTree";
 import { treeEntryKey, visibleRows } from "../../shared/keyboard/treeNavigation";
 import type { VisibleRow } from "../../shared/keyboard/treeNavigation";
 import { Codicon } from "../components/Codicon";
@@ -23,6 +24,8 @@ export interface ScriptTreeProps {
   readonly onOpenScript: (primaryKey: number) => void;
   readonly onDownloadScript: (primaryKey: number) => void;
   readonly onDownloadFolder: (path: string) => void;
+  /** Opens a form for a new script in the folder with this ID. */
+  readonly onNewScript: (hierarchyId: number) => void;
 }
 
 /** What every row needs from the tree. */
@@ -115,6 +118,7 @@ function FolderItem({
   const context: ExplorerItemContext = {
     webviewSection: "folder",
     path: folder.path,
+    hierarchyId: folder.hierarchyId,
     preventDefaultContextMenuItems: true,
   };
 
@@ -128,12 +132,10 @@ function FolderItem({
         <Codicon name={row.expanded ? "chevron-down" : "chevron-right"} className="row-twistie" />
         <Codicon name={row.expanded ? "folder-opened" : "folder"} />
         <span className="row-label">{folder.name}</span>
-        <span className="row-actions">
-          <ActionButton
-            icon="cloud-download"
-            label={`Download all scripts in ${folder.path}`}
-            onClick={() => tree.props.onDownloadFolder(folder.path)}
-          />
+        <FolderActions folder={folder} tree={tree} />
+        {/* Last, so badges stay lined up when the hover actions appear. */}
+        <span className="badge" title={describeFolderContents(folder.children)}>
+          {folder.children.length}
         </span>
       </div>
       {row.expanded && (
@@ -179,6 +181,38 @@ function ScriptItem({
         </span>
       </div>
     </li>
+  );
+}
+
+/** Props for {@link FolderActions}. */
+interface FolderActionsProps {
+  readonly folder: ScriptFolderEntry;
+  readonly tree: TreeContext;
+}
+
+/**
+ * A folder's hover buttons: New script, only on a folder with an ID (as the context menu
+ * entry), and Download.
+ * @param props - The folder and the tree it belongs to.
+ * @returns The buttons.
+ */
+function FolderActions({ folder, tree }: FolderActionsProps): ReactElement {
+  const { hierarchyId } = folder;
+  return (
+    <span className="row-actions">
+      {hierarchyId !== undefined && (
+        <ActionButton
+          icon="new-file"
+          label={`New script in ${folder.path}`}
+          onClick={() => tree.props.onNewScript(hierarchyId)}
+        />
+      )}
+      <ActionButton
+        icon="cloud-download"
+        label={`Download all scripts in ${folder.path}`}
+        onClick={() => tree.props.onDownloadFolder(folder.path)}
+      />
+    </span>
   );
 }
 

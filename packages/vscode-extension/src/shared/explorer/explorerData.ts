@@ -9,19 +9,32 @@ import type { EndpointGroup } from "../webapiTester/apiEndpoints";
 export interface ScriptInfo {
   readonly primaryKey: number;
   readonly name: string;
-  /** Folder path of the script, for example `Customer/Hooks`. */
+  /** Folder path of the script, for example `#Scripts/Customer/Hooks`. */
   readonly path: string;
   readonly includeId: string;
   readonly ejscriptId: string;
-  /** Every archive column with its display value, for the details view. */
-  readonly columns: Readonly<Record<string, string>>;
+  /** ID of the script's folder, or `undefined` when the archive gave none (for example at the root). */
+  readonly hierarchyId: number | undefined;
+}
+
+/** A script folder as SuperOffice lists it in the `Scripts` hierarchy domain. */
+export interface ScriptFolder {
+  readonly hierarchyId: number;
+  /** The parent folder's ID; a folder whose parent is not listed sits at the top level. */
+  readonly parentId: number | undefined;
+  readonly name: string;
 }
 
 /** A folder in the script tree. */
 export interface ScriptFolderEntry {
   readonly kind: "folder";
+  /**
+   * The folder's ID: -1 for the `#Scripts` root, or `undefined` for a folder made from a script's
+   * path because no listed folder had the script's `hierarchyId`.
+   */
+  readonly hierarchyId: number | undefined;
   readonly name: string;
-  /** Full folder path, for example `Customer/Hooks`. */
+  /** Full folder path, for example `#Scripts/Customer/Hooks`. */
   readonly path: string;
   readonly children: readonly ScriptTreeEntry[];
 }

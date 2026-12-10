@@ -8,7 +8,6 @@ import type { IScmService } from "../services/scmService";
 import type { IScriptService } from "../services/scriptService";
 import { SessionExpiredError } from "../shared/auth/sessionGuard";
 import type { ScriptInfo } from "../shared/explorer/explorerData";
-import { scriptsInFolder } from "../shared/explorer/scriptTree";
 import { errorSentence } from "../shared/errors";
 import { requestTabContent } from "../shared/webapiTester/requestTab";
 import { isRecord, numberField, stringField } from "../shared/unknownValue";
@@ -19,6 +18,7 @@ export enum Commands {
   ViewScriptDetails = "ejfasting.script.viewDetails",
   DownloadScript = "ejfasting.script.download",
   DownloadScriptFolder = "ejfasting.script.downloadFolder",
+  NewScript = "ejfasting.script.new",
   ViewExtraTable = "ejfasting.extraTable.viewDetails",
   OpenEndpoint = "ejfasting.api.openEndpoint",
   DiscardChanges = "ejfasting.scm.discardChanges",
@@ -45,7 +45,7 @@ type CommandHandler = (arg: unknown) => unknown;
 
 /**
  * Registers the extension's commands.
- * Explorer commands take a plain object argument (`{ primaryKey }`, `{ path }`, `{ name }` or `{ id }`). The explorer
+ * Explorer commands take a plain object argument (`{ primaryKey }`, `{ path }`, `{ hierarchyId }`, `{ name }` or `{ id }`). The explorer
  * webview passes it when an item is clicked, and VS Code passes the item's `data-vscode-context` for
  * `webview/context` menu entries.
  * @param context - The extension context; registrations are disposed with it.
@@ -60,6 +60,7 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
     [Commands.ViewScriptDetails]: (arg) => viewScriptDetails(deps, arg),
     [Commands.DownloadScript]: (arg) => downloadScript(deps, arg),
     [Commands.DownloadScriptFolder]: (arg) => downloadScriptFolder(deps, arg),
+    [Commands.NewScript]: (arg) => newScript(deps, arg),
     [Commands.ViewExtraTable]: (arg) => viewExtraTable(deps, arg),
     [Commands.OpenEndpoint]: (arg) => openEndpoint(deps, arg),
     [Commands.DiscardChanges]: (arg) => discardChanges(deps.scmService, arg),
@@ -88,7 +89,18 @@ function viewScriptDetails(deps: CommandDependencies, arg: unknown): void {
     showScriptNotFound();
     return;
   }
-  deps.detailsPanels.show({ kind: "script", script });
+  deps.detailsPanels.showScript(script);
+}
+
+function newScript(deps: CommandDependencies, arg: unknown): void {
+  // Only the ID is taken from the menu; the folder itself comes from the loaded tree.
+  const hierarchyId = numberField(arg, "hierarchyId");
+  const folder = hierarchyId === undefined ? undefined : deps.explorerStore.findFolder(hierarchyId);
+  if (folder?.hierarchyId === undefined) {
+    showErrorWithAction("Script folder not found. Refresh the explorer and try again.", REFRESH);
+    return;
+  }
+  deps.detailsPanels.newScript(folder.hierarchyId, folder.path);
 }
 
 async function downloadScript(deps: CommandDependencies, arg: unknown): Promise<void> {
@@ -116,7 +128,7 @@ async function downloadScriptFolder(deps: CommandDependencies, arg: unknown): Pr
     window.showErrorMessage("No script folder was given. Right-click a folder in the explorer.");
     return;
   }
-  const scripts = scriptsInFolder(deps.explorerStore.allScripts(), path);
+  const scripts = deps.explorerStore.scriptsInFolder(path);
   const results = await window.withProgress(
     {
       location: ProgressLocation.Notification,
@@ -141,7 +153,7 @@ function viewExtraTable(deps: CommandDependencies, arg: unknown): void {
     showErrorWithAction("Extra table not found. Refresh the explorer and try again.", REFRESH);
     return;
   }
-  deps.detailsPanels.show({ kind: "extraTable", table });
+  deps.detailsPanels.showExtraTable(table);
 }
 
 async function openEndpoint(deps: CommandDependencies, arg: unknown): Promise<void> {

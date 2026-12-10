@@ -272,3 +272,19 @@ body {
   color: var(--vscode-descriptionForeground);
   font-size: 12px;
 }
+
+/* Text inputs, selects and text areas, in the request and script forms. */
+.input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 3px 6px;
+  border: 1px solid var(--vscode-input-border, transparent);
+  border-radius: 2px;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+}
+
+.input:focus {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}

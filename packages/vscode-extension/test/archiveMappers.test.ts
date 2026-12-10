@@ -31,8 +31,14 @@ describe("toScriptInfo", () => {
       path: "Customer",
       includeId: "send_mail",
       ejscriptId: "7",
-      columns: { name: "SendMail", path: "Customer", includeId: "send_mail", ejscriptId: "7" },
+      hierarchyId: undefined,
     });
+  });
+
+  it("reads the folder ID whether it is encoded or plain", () => {
+    expect(toScriptInfo(row(1, { hierarchyId: "[I:12]" }))?.hierarchyId).toBe(12);
+    expect(toScriptInfo(row(1, { hierarchyId: "12" }))?.hierarchyId).toBe(12);
+    expect(toScriptInfo(row(1, { hierarchyId: "" }))?.hierarchyId).toBeUndefined();
   });
 
   it("falls back for missing columns and skips rows without a primary key", () => {

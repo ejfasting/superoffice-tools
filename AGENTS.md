@@ -104,14 +104,15 @@ Each folder under `packages/vscode-extension/src/` has one job:
 - If a function does not need `vscode` or I/O, it goes in `shared/`, even if only the host uses it. Nothing in `shared/` imports `vscode` _(lint)_.
 - `shared/` has one folder per feature and per topic that several features use. Put a file in the folder it belongs to; only helpers used across features (`errors.ts`, `unknownValue.ts`, `logger.ts`) sit directly in `shared/`. A new folder needs the same justification as any other (see Scope).
 
-  | `shared/` folder   | Holds                                                                        |
-  | ------------------ | ---------------------------------------------------------------------------- |
-  | `auth/`            | Sign-in and sessions: token and session types, their parsers, expiry.        |
-  | `superoffice/`     | SuperOffice data formats: archive rows, paging, encoded values, field types. |
-  | `explorer/`        | The explorer sidebar's data and the script folder tree.                      |
-  | `webapiTester/`    | The WebAPI tester: endpoint list, request building, response display.        |
-  | `webviewProtocol/` | How the host and the webviews talk: messages and the webview HTML page.      |
-  | `keyboard/`        | Key handling for widgets, following the WAI-ARIA patterns.                   |
+  | `shared/` folder   | Holds                                                                               |
+  | ------------------ | ----------------------------------------------------------------------------------- |
+  | `auth/`            | Sign-in and sessions: token and session types, their parsers, expiry.               |
+  | `superoffice/`     | SuperOffice data formats: archive rows, paging, encoded values, field types.        |
+  | `explorer/`        | The explorer sidebar's data and the script folder tree.                             |
+  | `webapiTester/`    | The WebAPI tester: endpoint list, request building, response display.               |
+  | `scriptDetails/`   | A script's details tab: the form's values, validation and the changes a save sends. |
+  | `webviewProtocol/` | How the host and the webviews talk: messages and the webview HTML page.             |
+  | `keyboard/`        | Key handling for widgets, following the WAI-ARIA patterns.                          |
 
 - Two files must not share a name across folders.
 
@@ -131,6 +132,7 @@ Each folder under `packages/vscode-extension/src/` has one job:
 ## Talking to SuperOffice
 
 - SuperOffice API calls go through `@superoffice/webapi`, in `HttpService`.
+- When the library has no client for an endpoint (today: `PATCH /api/v1/CRMScript/{id}`), write a small class in `httpService.ts` that extends its `WebApiBase`, like the library's own REST clients. Make it together with the `WebApi` client, after `authenticateWithToken`, since it copies the token from the library's shared options. Replace it once the library has one.
 - Raw `fetch` is only for the WebAPI tester (`ApiRequestService`) and the OAuth token exchange (`AuthenticationService`).
 - Every call that sends the access token goes through `runWithSession`, so an expired or rejected session signs the user out once.
 - The host checks every webview message again before acting on it (for example, `requestPanels` runs `buildRequest` again). Webviews never receive tokens.

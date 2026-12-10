@@ -9,6 +9,8 @@ export interface OpenTab<State, ToWebview> {
   state: State;
   /** Posts a message to the tab's webview. Does nothing once the tab is closed. */
   post(message: ToWebview): void;
+  /** Whether the tab was closed, for work that finishes after the user or a sign-out closed it. */
+  readonly closed: boolean;
 }
 
 /** What every tab of one kind shares. */
@@ -80,6 +82,9 @@ export class WebviewTabs<State, FromWebview, ToWebview> implements Disposable {
           void panel.webview.postMessage(message);
         }
       },
+      get closed() {
+        return disposed;
+      },
     };
     const messageListener = panel.webview.onDidReceiveMessage((message: FromWebview) =>
       this.onMessage(tab, message),
@@ -87,12 +92,24 @@ export class WebviewTabs<State, FromWebview, ToWebview> implements Disposable {
     panel.onDidDispose(() => {
       disposed = true;
       messageListener.dispose();
-      if (this.tabs.get(key) === tab) {
-        this.tabs.delete(key);
-      }
+      this.forget(tab);
     });
     this.tabs.set(key, tab);
     return tab;
+  }
+
+  /**
+   * Moves an open tab to another key, for example when a new item is saved and gets its ID, so
+   * opening that item later brings this tab to the front.
+   * @param tab - The tab.
+   * @param key - The new key; a tab already open under it is replaced in the registry.
+   */
+  public rekey(tab: OpenTab<State, ToWebview>, key: string): void {
+    if (tab.closed) {
+      return;
+    }
+    this.forget(tab);
+    this.tabs.set(key, tab);
   }
 
   /**
@@ -105,5 +122,17 @@ export class WebviewTabs<State, FromWebview, ToWebview> implements Disposable {
 
   public dispose(): void {
     this.closeAll();
+  }
+
+  /**
+   * Removes a tab from the registry, under whichever key it is.
+   * @param tab - The tab.
+   */
+  private forget(tab: OpenTab<State, ToWebview>): void {
+    for (const [key, open] of this.tabs) {
+      if (open === tab) {
+        this.tabs.delete(key);
+      }
+    }
   }
 }
