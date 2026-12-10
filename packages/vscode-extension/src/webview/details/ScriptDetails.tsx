@@ -17,13 +17,6 @@ export interface ScriptDetailsProps {
  * @returns The details page.
  */
 export function ScriptDetails({ script, onDownload }: ScriptDetailsProps): ReactElement {
-  const summary: readonly [string, string][] = [
-    ["Primary key", String(script.primaryKey)],
-    ["Include ID", localizeEncoded(script.includeId, navigator.language)],
-    ["Script ID", localizeEncoded(script.ejscriptId, navigator.language)],
-    ["Folder", script.path || "(root)"],
-  ];
-
   return (
     <main className="page">
       <PageHeader
@@ -36,40 +29,65 @@ export function ScriptDetails({ script, onDownload }: ScriptDetailsProps): React
           </button>
         }
       />
-
-      <section aria-labelledby="summary-heading">
-        <h2 id="summary-heading">Summary</h2>
-        <dl className="properties">
-          {summary.map(([label, value]) => (
-            <div key={label} className="property">
-              <dt>{label}</dt>
-              <dd>{value || "—"}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      <section aria-labelledby="columns-heading">
-        <h2 id="columns-heading">Archive columns</h2>
-        <DataTable
-          rows={Object.entries(script.columns)}
-          rowKey={([column]) => column}
-          columns={[
-            { header: "Column", className: "mono", cell: ([column]) => column },
-            {
-              header: "Value",
-              className: "mono",
-              title: ([, value]) => value,
-              cell: ([, value]) => localizeEncoded(value, navigator.language),
-            },
-          ]}
-        />
-      </section>
-
+      <ScriptSummary script={script} />
+      <ArchiveColumns columns={script.columns} />
       <details className="raw">
         <summary>Raw JSON</summary>
         <pre className="mono">{JSON.stringify(script, null, 2)}</pre>
       </details>
     </main>
+  );
+}
+
+/**
+ * The script's IDs and folder.
+ * @param props - The script.
+ * @returns The summary section.
+ */
+function ScriptSummary({ script }: { readonly script: ScriptInfo }): ReactElement {
+  const summary: readonly [string, string][] = [
+    ["Primary key", String(script.primaryKey)],
+    ["Include ID", localizeEncoded(script.includeId, navigator.language)],
+    ["Script ID", localizeEncoded(script.ejscriptId, navigator.language)],
+    ["Folder", script.path || "(root)"],
+  ];
+  return (
+    <section aria-labelledby="summary-heading">
+      <h2 id="summary-heading">Summary</h2>
+      <dl className="properties">
+        {summary.map(([label, value]) => (
+          <div key={label} className="property">
+            <dt>{label}</dt>
+            <dd>{value || "—"}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+/**
+ * The script's archive columns, with encoded values decoded and the raw value as a tooltip.
+ * @param props - The columns, by name.
+ * @returns The columns section.
+ */
+function ArchiveColumns({ columns }: { readonly columns: ScriptInfo["columns"] }): ReactElement {
+  return (
+    <section aria-labelledby="columns-heading">
+      <h2 id="columns-heading">Archive columns</h2>
+      <DataTable
+        rows={Object.entries(columns)}
+        rowKey={([column]) => column}
+        columns={[
+          { header: "Column", className: "mono", cell: ([column]) => column },
+          {
+            header: "Value",
+            className: "mono",
+            title: ([, value]) => value,
+            cell: ([, value]) => localizeEncoded(value, navigator.language),
+          },
+        ]}
+      />
+    </section>
   );
 }

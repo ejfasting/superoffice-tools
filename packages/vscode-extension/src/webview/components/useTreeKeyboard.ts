@@ -69,28 +69,48 @@ export function useTreeKeyboard<Row extends NavigableRow>(
     }
   };
 
-  const itemAttributes = (row: NavigableRow, label: string): TreeItemAttributes => ({
+  const itemAttributes = (row: NavigableRow, label: string): TreeItemAttributes =>
+    treeItemAttributes(row, label, row.key === activeKey, rowElements.current, setFocusedKey);
+
+  return { onKeyDown, itemAttributes };
+}
+
+/**
+ * Builds a row's `treeitem` attributes.
+ * @param row - The row.
+ * @param label - The accessible name.
+ * @param isTabStop - Whether the row is the tree's one tab stop.
+ * @param rowElements - The rendered rows by key, so arrow keys can move focus; kept up to date here.
+ * @param onFocused - Called with the row's key when the row itself gets focus.
+ * @returns The attributes to spread on the `<li>`.
+ */
+function treeItemAttributes(
+  row: NavigableRow,
+  label: string,
+  isTabStop: boolean,
+  rowElements: Map<string, HTMLLIElement>,
+  onFocused: (key: string) => void,
+): TreeItemAttributes {
+  return {
     role: "treeitem",
     className: "tree-item",
     "aria-label": label,
     "aria-level": row.level,
     "aria-expanded": row.expandable ? row.expanded : undefined,
-    tabIndex: row.key === activeKey ? 0 : -1,
+    tabIndex: isTabStop ? 0 : -1,
     "data-tree-key": row.key,
     ref: (element) => {
       if (element) {
-        rowElements.current.set(row.key, element);
+        rowElements.set(row.key, element);
       } else {
-        rowElements.current.delete(row.key);
+        rowElements.delete(row.key);
       }
     },
     onFocus: (event) => {
       // Focus events bubble from nested items; only the item itself becomes the tab stop.
       if (event.target === event.currentTarget) {
-        setFocusedKey(row.key);
+        onFocused(row.key);
       }
     },
-  });
-
-  return { onKeyDown, itemAttributes };
+  };
 }
