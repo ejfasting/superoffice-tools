@@ -6,6 +6,7 @@ import type { IScmService } from "./scmService";
 import { NotSignedInError } from "../shared/auth/sessionGuard";
 import { errorSentence } from "../shared/errors";
 import type { ScriptInfo } from "../shared/explorer/explorerData";
+import { scriptSourceOf } from "../shared/superoffice/scriptSource";
 
 /** Outcome of downloading several scripts. */
 export interface DownloadResults {
@@ -99,7 +100,7 @@ export class ScriptService implements IScriptService {
    * @returns Resolves once the version is stored.
    */
   private async track(filePath: Uri, scriptEntity: CRMScriptEntity): Promise<void> {
-    await this.scriptSourceControlService?.trackScript(filePath, scriptEntity.sourceCode ?? "");
+    await this.scriptSourceControlService?.trackScript(filePath, scriptSourceOf(scriptEntity));
   }
 }
 
