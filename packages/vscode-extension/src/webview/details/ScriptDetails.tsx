@@ -28,8 +28,8 @@ export interface ScriptDetailsProps {
 }
 
 /**
- * A form for a saved or a new script: its name, description, include ID and type, with Save and,
- * for a saved script, Download and its source code.
+ * A form for a saved or a new script: its name, description, include ID, access key and type,
+ * with Save and, for a saved script, Download and its source code.
  * @param props - What the host sent, and how to send messages back.
  * @returns The details page.
  */

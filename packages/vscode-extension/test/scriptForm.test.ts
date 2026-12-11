@@ -24,6 +24,7 @@ const saved: CRMScriptEntity = {
   name: "OnSave",
   description: "Runs on save",
   includeId: "onSave",
+  accessKey: "key1",
   scriptType: CRMSCRIPT,
   sourceCode: "print('hi');",
 };
@@ -32,6 +33,7 @@ const values: ScriptFormValues = {
   name: "OnSave",
   description: "Runs on save",
   includeId: "onSave",
+  accessKey: "key1",
   scriptType: "CRMScript",
 };
 
@@ -41,6 +43,7 @@ describe("toScriptFormValues", () => {
       name: "",
       description: "",
       includeId: "",
+      accessKey: "",
       scriptType: "",
     });
   });
@@ -61,19 +64,14 @@ describe("toScriptFormInfo", () => {
       folderPath: "#Scripts",
       scriptType: "CRMScript",
       uniqueIdentifier: "abc",
-      accessKey: "",
       source: "",
       registered: "2026-01-02T03:04:05.000Z",
       updated: undefined,
     });
   });
 
-  it("reads the access key, and the source code from sourceCode before source", () => {
-    const info = toScriptFormInfo(
-      { accessKey: "k1", source: "old", sourceCode: "new" },
-      "#Scripts",
-    );
-    expect([info.accessKey, info.source]).toEqual(["k1", "new"]);
+  it("reads the source code from sourceCode before source", () => {
+    expect(toScriptFormInfo({ source: "old", sourceCode: "new" }, "#Scripts").source).toBe("new");
   });
 
   it("reads the source code from source when sourceCode is empty", () => {
@@ -94,6 +92,7 @@ describe("applyScriptForm", () => {
       name: "OnSave",
       description: "Runs on save",
       includeId: "onSave",
+      accessKey: "key1",
       scriptType: JAVASCRIPT,
       htmlOutput: 1,
     });
@@ -113,8 +112,9 @@ describe("changedScriptFields", () => {
   });
 
   it("lists only the changed fields", () => {
-    expect(changedScriptFields(saved, { ...values, description: "" })).toEqual({
+    expect(changedScriptFields(saved, { ...values, description: "", accessKey: "key2" })).toEqual({
       description: "",
+      accessKey: "key2",
     });
   });
 

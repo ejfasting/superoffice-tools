@@ -49,6 +49,32 @@ export function ScriptFields({
         value={values.description}
         onChange={(event) => onChange({ description: event.target.value })}
       />
+      <ScriptKeyFields values={values} includeIdRequired={includeIdRequired} onChange={onChange} />
+      {isNew && <ScriptTypeField value={values.scriptType} onChange={onChange} />}
+    </fieldset>
+  );
+}
+
+/** Props for {@link ScriptKeyFields}. */
+interface ScriptKeyFieldsProps {
+  readonly values: ScriptFormValues;
+  readonly includeIdRequired: boolean;
+  readonly onChange: (change: Partial<ScriptFormValues>) => void;
+}
+
+/**
+ * The include ID and the access key, the names other scripts and the customer pages use for the
+ * script.
+ * @param props - The values, whether the include ID is required, and what to do on a change.
+ * @returns The labels and the inputs.
+ */
+function ScriptKeyFields({
+  values,
+  includeIdRequired,
+  onChange,
+}: ScriptKeyFieldsProps): ReactElement {
+  return (
+    <>
       <label htmlFor="script-include-id">
         Include ID
         {includeIdRequired && <RequiredMark />}
@@ -61,8 +87,14 @@ export function ScriptFields({
         aria-invalid={includeIdRequired && values.includeId.trim() === ""}
         onChange={(event) => onChange({ includeId: event.target.value })}
       />
-      {isNew && <ScriptTypeField value={values.scriptType} onChange={onChange} />}
-    </fieldset>
+      <label htmlFor="script-access-key">Access key</label>
+      <input
+        id="script-access-key"
+        className="input mono"
+        value={values.accessKey}
+        onChange={(event) => onChange({ accessKey: event.target.value })}
+      />
+    </>
   );
 }
 
@@ -116,8 +148,8 @@ export interface ScriptInfoListProps {
 }
 
 /**
- * What the form shows but does not edit: the folder, and for a saved script its IDs, access key,
- * type and dates. The type is shown here because a saved script's type cannot be changed.
+ * What the form shows but does not edit: the folder, and for a saved script its IDs, type and
+ * dates. The type is shown here because a saved script's type cannot be changed.
  * @param props - The information and the primary key.
  * @returns The information section.
  */
@@ -128,7 +160,6 @@ export function ScriptInfoList({ info, primaryKey }: ScriptInfoListProps): React
       ["Script ID", String(primaryKey)],
       ["Type", info.scriptType],
       ["Unique identifier", info.uniqueIdentifier],
-      ["Access key", info.accessKey],
       ["Registered", localDate(info.registered)],
       ["Updated", localDate(info.updated)],
     );

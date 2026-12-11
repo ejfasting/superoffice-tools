@@ -12,6 +12,8 @@ export interface ScriptFormValues {
   readonly name: string;
   readonly description: string;
   readonly includeId: string;
+  /** Access key used to run the script on the customer pages. */
+  readonly accessKey: string;
   /** A `ScriptType` name, such as `CRMScript`, or empty text when the entity has none. */
   readonly scriptType: string;
 }
@@ -23,8 +25,6 @@ export interface ScriptFormInfo {
   /** The script type, such as `CRMScript`, or empty text when the entity has none. */
   readonly scriptType: string;
   readonly uniqueIdentifier: string;
-  /** Access key used to run the script on the customer pages, or empty text when it has none. */
-  readonly accessKey: string;
   /** The script's source code, or empty text when it has none. */
   readonly source: string;
   /** When the script was registered, as an ISO date, or `undefined` before it is saved. */
@@ -53,7 +53,7 @@ export interface ScriptFormEdits {
 
 /** The fields of a saved script that the form can change. */
 export type ScriptFieldChanges = Partial<
-  Pick<CRMScriptEntity, "name" | "description" | "includeId">
+  Pick<CRMScriptEntity, "name" | "description" | "includeId" | "accessKey">
 >;
 
 /** The form's label for each field it can change, for telling the user what a save changes. */
@@ -61,6 +61,7 @@ const FIELD_LABELS: Readonly<Record<keyof ScriptFieldChanges, string>> = {
   name: "Name",
   description: "Description",
   includeId: "Include ID",
+  accessKey: "Access key",
 };
 
 /** The script types a new script can have. */
@@ -85,6 +86,7 @@ export function toScriptFormValues(entity: CRMScriptEntity): ScriptFormValues {
     name: entity.name ?? "",
     description: entity.description ?? "",
     includeId: entity.includeId ?? "",
+    accessKey: entity.accessKey ?? "",
     scriptType: entity.scriptType ?? "",
   };
 }
@@ -100,7 +102,6 @@ export function toScriptFormInfo(entity: CRMScriptEntity, folderPath: string): S
     folderPath,
     scriptType: entity.scriptType ?? "",
     uniqueIdentifier: entity.uniqueIdentifier ?? "",
-    accessKey: entity.accessKey ?? "",
     // The entity has two source fields, and which one holds the code depends on the script type:
     // a JavaScript script fills `sourceCode`, a CRMScript script sends it empty and fills `source`.
     source: entity.sourceCode || entity.source || "",
@@ -124,6 +125,7 @@ export function applyScriptForm(
     name: values.name,
     description: values.description,
     includeId: values.includeId,
+    accessKey: values.accessKey,
     // scriptFormProblems has already required a type from SCRIPT_TYPES; the check only turns the
     // text into the library's enum type.
     scriptType: isScriptType(values.scriptType) ? values.scriptType : entity.scriptType,
@@ -152,6 +154,9 @@ export function changedScriptFields(
   if (values.includeId !== before.includeId) {
     changes.includeId = values.includeId;
   }
+  if (values.accessKey !== before.accessKey) {
+    changes.accessKey = values.accessKey;
+  }
   return changes;
 }
 
@@ -177,6 +182,7 @@ export function sameScriptForm(a: ScriptFormValues, b: ScriptFormValues): boolea
     a.name === b.name &&
     a.description === b.description &&
     a.includeId === b.includeId &&
+    a.accessKey === b.accessKey &&
     a.scriptType === b.scriptType
   );
 }
@@ -229,6 +235,7 @@ export function isScriptFormValues(value: unknown): value is ScriptFormValues {
     typeof value.name === "string" &&
     typeof value.description === "string" &&
     typeof value.includeId === "string" &&
+    typeof value.accessKey === "string" &&
     typeof value.scriptType === "string"
   );
 }

@@ -6,7 +6,7 @@ All notable changes to SuperOffice Tools are listed here. The format follows [Ke
 
 ### Added
 
-- The script details tab shows the script's source code and access key.
+- The script details tab shows the script's source code, and the access key can be edited.
 
 ### Changed
 
