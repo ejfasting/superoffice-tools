@@ -1,4 +1,5 @@
 import type { CRMScriptEntity, ScriptType } from "@superoffice/webapi";
+import { scriptSourceOf } from "../superoffice/scriptSource";
 import { isRecord } from "../unknownValue";
 
 /**
@@ -102,9 +103,7 @@ export function toScriptFormInfo(entity: CRMScriptEntity, folderPath: string): S
     folderPath,
     scriptType: entity.scriptType ?? "",
     uniqueIdentifier: entity.uniqueIdentifier ?? "",
-    // The entity has two source fields, and which one holds the code depends on the script type:
-    // a JavaScript script fills `sourceCode`, a CRMScript script sends it empty and fills `source`.
-    source: entity.sourceCode || entity.source || "",
+    source: scriptSourceOf(entity),
     registered: isoDate(entity.registered),
     updated: isoDate(entity.updated),
   };
