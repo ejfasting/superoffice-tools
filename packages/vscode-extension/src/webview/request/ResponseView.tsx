@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { ReactElement } from "react";
 import type {
   RequestOutcome,
@@ -8,6 +9,7 @@ import {
   formatBytes,
   formatDuration,
   MAX_DISPLAY_BYTES,
+  revealsResponse,
   statusCategory,
 } from "../../shared/webapiTester/responseFormat";
 import type { ApiResponse, DisplayBody } from "../../shared/webapiTester/responseFormat";
@@ -38,8 +40,19 @@ export interface ResponseViewProps {
  * @returns The response section.
  */
 export function ResponseView({ outcome, send }: ResponseViewProps): ReactElement {
+  const sectionRef = useRef<HTMLElement>(null);
+  const previousOutcome = useRef(outcome);
+  // The host sends the same message for a live result and, when the tab loads again, for the
+  // stored one. Only a live result follows "sending" within this page, so only it moves the page.
+  useEffect(() => {
+    if (revealsResponse(previousOutcome.current, outcome) && !isEditing(document.activeElement)) {
+      sectionRef.current?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
+    }
+    previousOutcome.current = outcome;
+  }, [outcome]);
+
   return (
-    <section className="response" aria-labelledby="response-heading">
+    <section ref={sectionRef} className="response" aria-labelledby="response-heading">
       <h2 id="response-heading">Response</h2>
       {outcome === undefined ? (
         <Note>Send the request to see the response here.</Note>
@@ -52,6 +65,27 @@ export function ResponseView({ outcome, send }: ResponseViewProps): ReactElement
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * Scrolls smoothly unless the user asked the system for less motion.
+ * @returns The behavior for `scrollIntoView`.
+ */
+function scrollBehavior(): ScrollBehavior {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}
+
+/**
+ * Whether the user is typing in a field, where scrolling away would hide what they are editing.
+ * @param element - The focused element.
+ * @returns `true` for a text field, text area or drop-down.
+ */
+function isEditing(element: Element | null): boolean {
+  return (
+    element instanceof HTMLInputElement ||
+    element instanceof HTMLTextAreaElement ||
+    element instanceof HTMLSelectElement
   );
 }
 

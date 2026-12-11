@@ -7,6 +7,7 @@ All notable changes to SuperOffice Tools are listed here. The format follows [Ke
 ### Changed
 
 - Downloading a script folder shows a progress bar with the script being downloaded, and can be cancelled.
+- The WebAPI tester scrolls to the response when a request finishes.
 
 ## [0.2.2] - 2026-12-11
 
