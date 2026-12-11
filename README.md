@@ -90,6 +90,15 @@ vp test
 vp run vscode:bundle
 ```
 
+## Releasing
+
+CI publishes the extension to the Marketplace when `packages/vscode-extension/package.json` on `main` has a version that is not on the Marketplace yet. To release, open one PR that:
+
+1. Bumps `version` in `packages/vscode-extension/package.json`.
+2. In `packages/vscode-extension/CHANGELOG.md`, renames `## [Unreleased]` to `## [<version>] - <YYYY-MM-DD>` and adds a new, empty `## [Unreleased]` above it.
+
+Merging the PR publishes the release.
+
 ## Contributing
 
 - Keep changes focused and scoped: one task per PR.
