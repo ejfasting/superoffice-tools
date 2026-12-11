@@ -21,3 +21,56 @@ jobs:
       - run: vp check
       - run: vp test
       - run: vp run vscode:bundle
+
+  # Decides whether to publish: only when package.json has a version that is not on the Marketplace yet.
+  version:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.compare.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: voidzero-dev/setup-vp@v1.21.2
+        with:
+          node-version: "lts/*"
+          cache: true
+
+      - run: vp install
+
+      - id: compare
+        working-directory: packages/vscode-extension
+        run: |
+          extension_id=$(node -p "const p = require('./package.json'); p.publisher + '.' + p.name")
+          local_version=$(node -p "require('./package.json').version")
+          published_version=$(vp exec vsce show "$extension_id" --json | node -p "JSON.parse(require('node:fs').readFileSync(0, 'utf8')).versions[0].version")
+          echo "package.json: $local_version, Marketplace: $published_version"
+          if [ "$local_version" = "$published_version" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Publishes through Marketplace Trusted Publishing (OIDC), so no token is stored in the repository.
+  # The Marketplace policy names this file and the "marketplace" environment.
+  publish:
+    needs: [ci, version]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    environment: marketplace
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: voidzero-dev/setup-vp@v1.21.2
+        with:
+          node-version: "lts/*"
+          cache: true
+
+      - run: vp install
+      - run: vp run langium:bundle
+
+      - working-directory: packages/vscode-extension
+        run: vp exec vsce publish --oidc --no-dependencies --skip-duplicate
