@@ -4,6 +4,12 @@ All notable changes to SuperOffice Tools are listed here. The format follows [Ke
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-11
+
+### Added
+
+- The extension's Marketplace page has a Changelog tab that lists what changed in each release.
+
 ## [0.2.1] - 2026-12-11
 
 ### Added
