@@ -167,7 +167,7 @@ Each folder under `packages/vscode-extension/src/` has one job:
 - Import named members: `import { window } from "vscode"`, `import { join } from "node:path"`. No `import * as` _(lint)_.
 - No default exports _(lint)_, except `vite.config.ts`, which Vite loads through one.
 - The ESM packages (`webapi-spec`, `script-core`, `langium-crmscript`) use `.js` extensions on relative imports. The extension is bundled as CommonJS and uses none.
-- Before referencing a dependency, check that it is declared in the package's `package.json`. Versions live in the catalog in `pnpm-workspace.yaml`.
+- Before referencing a dependency, check that it is declared in the package's `package.json`. Versions live in the catalog in `pnpm-workspace.yaml`. One exception: `@types/vscode` is pinned to an exact version in the extension's `package.json`, because `vsce` reads that version literally and cannot parse `catalog:`. Keep it equal to the lowest version `engines.vscode` allows, and change both together.
 
 ## Webviews
 

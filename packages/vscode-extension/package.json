@@ -37,7 +37,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@types/vscode": "catalog:",
+    "@types/vscode": "1.107.0",
     "@types/vscode-webview": "catalog:"
   },
   "contributes": {
