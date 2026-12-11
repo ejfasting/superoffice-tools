@@ -62,36 +62,7 @@ export function ScriptFields({
         onChange={(event) => onChange({ includeId: event.target.value })}
       />
       {isNew && <ScriptTypeField value={values.scriptType} onChange={onChange} />}
-      <HtmlOutputField checked={values.htmlOutput} onChange={onChange} />
     </fieldset>
-  );
-}
-
-/** Props for {@link HtmlOutputField}. */
-interface HtmlOutputFieldProps {
-  readonly checked: boolean;
-  readonly onChange: (change: Partial<ScriptFormValues>) => void;
-}
-
-/**
- * Whether the script returns HTML output.
- * @param props - Whether it is checked, and what to do on a change.
- * @returns An empty label cell and the checkbox with its label.
- */
-function HtmlOutputField({ checked, onChange }: HtmlOutputFieldProps): ReactElement {
-  return (
-    <>
-      {/* The checkbox has its label beside it, so its row's label column stays empty. */}
-      <span />
-      <label className="checkbox-field">
-        <input
-          type="checkbox"
-          checked={checked}
-          onChange={(event) => onChange({ htmlOutput: event.target.checked })}
-        />
-        Returns HTML output
-      </label>
-    </>
   );
 }
 
@@ -145,8 +116,8 @@ export interface ScriptInfoListProps {
 }
 
 /**
- * What the form shows but does not edit: the folder, and for a saved script its IDs, type and
- * dates. The type is shown here because a saved script's type cannot be changed.
+ * What the form shows but does not edit: the folder, and for a saved script its IDs, access key,
+ * type and dates. The type is shown here because a saved script's type cannot be changed.
  * @param props - The information and the primary key.
  * @returns The information section.
  */
@@ -157,6 +128,7 @@ export function ScriptInfoList({ info, primaryKey }: ScriptInfoListProps): React
       ["Script ID", String(primaryKey)],
       ["Type", info.scriptType],
       ["Unique identifier", info.uniqueIdentifier],
+      ["Access key", info.accessKey],
       ["Registered", localDate(info.registered)],
       ["Updated", localDate(info.updated)],
     );
@@ -183,4 +155,30 @@ export function ScriptInfoList({ info, primaryKey }: ScriptInfoListProps): React
  */
 function localDate(iso: string | undefined): string {
   return iso === undefined ? "" : new Date(iso).toLocaleString(navigator.language);
+}
+
+/** Props for {@link ScriptSource}. */
+export interface ScriptSourceProps {
+  readonly source: string;
+}
+
+/**
+ * The script's source code, read-only. Opening the script shows it in the editor.
+ * @param props - The source code.
+ * @returns The source section.
+ */
+export function ScriptSource({ source }: ScriptSourceProps): ReactElement {
+  return (
+    <section aria-labelledby="source-heading">
+      <h2 id="source-heading">Source</h2>
+      {source === "" ? (
+        <p className="script-source-empty">The script has no source code.</p>
+      ) : (
+        // Focusable so keyboard users can scroll it.
+        <pre className="script-source" tabIndex={0}>
+          <code>{source}</code>
+        </pre>
+      )}
+    </section>
+  );
 }

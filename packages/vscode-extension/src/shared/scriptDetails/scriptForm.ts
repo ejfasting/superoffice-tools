@@ -14,7 +14,6 @@ export interface ScriptFormValues {
   readonly includeId: string;
   /** A `ScriptType` name, such as `CRMScript`, or empty text when the entity has none. */
   readonly scriptType: string;
-  readonly htmlOutput: boolean;
 }
 
 /** What the form shows but does not edit. */
@@ -24,6 +23,10 @@ export interface ScriptFormInfo {
   /** The script type, such as `CRMScript`, or empty text when the entity has none. */
   readonly scriptType: string;
   readonly uniqueIdentifier: string;
+  /** Access key used to run the script on the customer pages, or empty text when it has none. */
+  readonly accessKey: string;
+  /** The script's source code, or empty text when it has none. */
+  readonly source: string;
   /** When the script was registered, as an ISO date, or `undefined` before it is saved. */
   readonly registered: string | undefined;
   /** When the script was last updated, as an ISO date, or `undefined` before it is saved. */
@@ -50,7 +53,7 @@ export interface ScriptFormEdits {
 
 /** The fields of a saved script that the form can change. */
 export type ScriptFieldChanges = Partial<
-  Pick<CRMScriptEntity, "name" | "description" | "includeId" | "htmlOutput">
+  Pick<CRMScriptEntity, "name" | "description" | "includeId">
 >;
 
 /** The form's label for each field it can change, for telling the user what a save changes. */
@@ -58,7 +61,6 @@ const FIELD_LABELS: Readonly<Record<keyof ScriptFieldChanges, string>> = {
   name: "Name",
   description: "Description",
   includeId: "Include ID",
-  htmlOutput: "Returns HTML output",
 };
 
 /** The script types a new script can have. */
@@ -84,7 +86,6 @@ export function toScriptFormValues(entity: CRMScriptEntity): ScriptFormValues {
     description: entity.description ?? "",
     includeId: entity.includeId ?? "",
     scriptType: entity.scriptType ?? "",
-    htmlOutput: (entity.htmlOutput ?? 0) !== 0,
   };
 }
 
@@ -99,6 +100,10 @@ export function toScriptFormInfo(entity: CRMScriptEntity, folderPath: string): S
     folderPath,
     scriptType: entity.scriptType ?? "",
     uniqueIdentifier: entity.uniqueIdentifier ?? "",
+    accessKey: entity.accessKey ?? "",
+    // The entity has two source fields, and which one holds the code depends on the script type:
+    // a JavaScript script fills `sourceCode`, a CRMScript script sends it empty and fills `source`.
+    source: entity.sourceCode || entity.source || "",
     registered: isoDate(entity.registered),
     updated: isoDate(entity.updated),
   };
@@ -122,7 +127,6 @@ export function applyScriptForm(
     // scriptFormProblems has already required a type from SCRIPT_TYPES; the check only turns the
     // text into the library's enum type.
     scriptType: isScriptType(values.scriptType) ? values.scriptType : entity.scriptType,
-    htmlOutput: values.htmlOutput ? 1 : 0,
   };
 }
 
@@ -147,9 +151,6 @@ export function changedScriptFields(
   }
   if (values.includeId !== before.includeId) {
     changes.includeId = values.includeId;
-  }
-  if (values.htmlOutput !== before.htmlOutput) {
-    changes.htmlOutput = values.htmlOutput ? 1 : 0;
   }
   return changes;
 }
@@ -176,8 +177,7 @@ export function sameScriptForm(a: ScriptFormValues, b: ScriptFormValues): boolea
     a.name === b.name &&
     a.description === b.description &&
     a.includeId === b.includeId &&
-    a.scriptType === b.scriptType &&
-    a.htmlOutput === b.htmlOutput
+    a.scriptType === b.scriptType
   );
 }
 
@@ -229,8 +229,7 @@ export function isScriptFormValues(value: unknown): value is ScriptFormValues {
     typeof value.name === "string" &&
     typeof value.description === "string" &&
     typeof value.includeId === "string" &&
-    typeof value.scriptType === "string" &&
-    typeof value.htmlOutput === "boolean"
+    typeof value.scriptType === "string"
   );
 }
 

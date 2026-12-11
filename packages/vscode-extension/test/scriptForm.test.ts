@@ -25,7 +25,6 @@ const saved: CRMScriptEntity = {
   description: "Runs on save",
   includeId: "onSave",
   scriptType: CRMSCRIPT,
-  htmlOutput: 1,
   sourceCode: "print('hi');",
 };
 
@@ -34,17 +33,15 @@ const values: ScriptFormValues = {
   description: "Runs on save",
   includeId: "onSave",
   scriptType: "CRMScript",
-  htmlOutput: true,
 };
 
 describe("toScriptFormValues", () => {
-  it("reads missing text as empty and a non-zero htmlOutput as checked", () => {
-    expect(toScriptFormValues({ htmlOutput: 2 })).toEqual({
+  it("reads missing text as empty", () => {
+    expect(toScriptFormValues({})).toEqual({
       name: "",
       description: "",
       includeId: "",
       scriptType: "",
-      htmlOutput: true,
     });
   });
 });
@@ -64,17 +61,33 @@ describe("toScriptFormInfo", () => {
       folderPath: "#Scripts",
       scriptType: "CRMScript",
       uniqueIdentifier: "abc",
+      accessKey: "",
+      source: "",
       registered: "2026-01-02T03:04:05.000Z",
       updated: undefined,
     });
   });
+
+  it("reads the access key, and the source code from sourceCode before source", () => {
+    const info = toScriptFormInfo(
+      { accessKey: "k1", source: "old", sourceCode: "new" },
+      "#Scripts",
+    );
+    expect([info.accessKey, info.source]).toEqual(["k1", "new"]);
+  });
+
+  it("reads the source code from source when sourceCode is empty", () => {
+    expect(toScriptFormInfo({ source: "print('hi');", sourceCode: "" }, "#Scripts").source).toBe(
+      "print('hi');",
+    );
+  });
 });
 
 describe("applyScriptForm", () => {
-  it("writes the form into the entity, with htmlOutput as a number, and keeps the other fields", () => {
+  it("writes the form into the entity and keeps the other fields", () => {
     const entity = applyScriptForm(
-      { hierarchyId: 102, scriptType: UNKNOWN },
-      { ...values, htmlOutput: false, scriptType: "JavaScript" },
+      { hierarchyId: 102, scriptType: UNKNOWN, htmlOutput: 1 },
+      { ...values, scriptType: "JavaScript" },
     );
     expect(entity).toEqual({
       hierarchyId: 102,
@@ -82,7 +95,7 @@ describe("applyScriptForm", () => {
       description: "Runs on save",
       includeId: "onSave",
       scriptType: JAVASCRIPT,
-      htmlOutput: 0,
+      htmlOutput: 1,
     });
   });
 
@@ -99,10 +112,9 @@ describe("changedScriptFields", () => {
     expect(changedScriptFields(sparse, toScriptFormValues(sparse))).toEqual({});
   });
 
-  it("lists only the changed fields, with htmlOutput as a number", () => {
-    expect(changedScriptFields(saved, { ...values, description: "", htmlOutput: false })).toEqual({
+  it("lists only the changed fields", () => {
+    expect(changedScriptFields(saved, { ...values, description: "" })).toEqual({
       description: "",
-      htmlOutput: 0,
     });
   });
 
@@ -113,10 +125,7 @@ describe("changedScriptFields", () => {
 
 describe("changedFieldLabels", () => {
   it("names the changed fields as the form labels them, in the form's order", () => {
-    expect(changedFieldLabels({ htmlOutput: 0, name: "x" })).toEqual([
-      "Name",
-      "Returns HTML output",
-    ]);
+    expect(changedFieldLabels({ includeId: "y", name: "x" })).toEqual(["Name", "Include ID"]);
   });
 });
 
@@ -164,7 +173,7 @@ describe("isScriptFormValues", () => {
   });
 
   it("rejects a field of the wrong type", () => {
-    expect(isScriptFormValues({ ...values, htmlOutput: 1 })).toBe(false);
+    expect(isScriptFormValues({ ...values, includeId: 1 })).toBe(false);
   });
 });
 
