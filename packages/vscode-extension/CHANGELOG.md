@@ -1,0 +1,37 @@
+# Changelog
+
+All notable changes to SuperOffice Tools are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+## [0.2.1] - 2026-12-11
+
+### Added
+
+- Create a script from the Scripts tree, and edit a script's name, description, include ID and HTML output setting in its details tab.
+- The Scripts tree shows SuperOffice's script folders under `#Scripts`, with the number of items in each folder.
+
+### Fixed
+
+- Downloading a CRMScript script no longer writes an empty file.
+
+## [0.2.0] - 2026-12-10
+
+### Added
+
+- CRMScript language support: syntax highlighting, error checking and `#include` of other scripts.
+- A WebAPI tester: the API tab lists the SuperOffice REST endpoints, and a request tab sends a request to your tenant and shows the response.
+- Notifications that ask you to refresh or sign in have a **Refresh** or **Sign in** button.
+- Problems that used to be ignored silently are logged in Output → SuperOffice.
+
+### Changed
+
+- The Scripts and Extra Tables views are now one Explorer view with tabs and a filter. Selecting a script or an extra table opens its details in an editor tab.
+
+### Fixed
+
+- When your SuperOffice session expires, you are signed out with one message instead of seeing failed requests.
+- Signing in works when two sign-ins run at once, and ignores links that belong to another sign-in.
+- The extension starts when no folder is open.
+- Downloading a script refuses folder names that would write outside the workspace.
+- A workspace cloned from someone else can no longer make **Discard Changes** read or write files outside the workspace.

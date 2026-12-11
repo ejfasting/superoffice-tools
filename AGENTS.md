@@ -52,6 +52,17 @@ A change is ready for review when:
 - `vp check` passes with no new warnings, and `vp test` passes.
 - `vp run vscode:bundle` builds. It runs the production build that publishing uses (`vp pack --minify` in `packages/vscode-extension`), the only step that catches bundling problems; it does not publish anything.
 - The PR fills in `.github/pull_request_template.md`, including the manual checks in VS Code that are still needed.
+- A PR that changes what users see or do adds its entry to `packages/vscode-extension/CHANGELOG.md` (see below).
+
+### Changelog
+
+`packages/vscode-extension/CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The Marketplace shows it in the extension's Changelog tab.
+
+- A PR that changes what users see or do adds one line under `## [Unreleased]`, in `Added`, `Changed`, `Fixed` or `Removed`.
+- The line is written for users, not developers: what they can now do, or what no longer goes wrong. No file or function names.
+- Refactors, tests, CI, dependencies without visible effect, and agent or docs-only changes add no entry. The PR says "No changelog entry: internal change."
+- A security fix gets an entry under `Fixed`.
+- The release PR, not the feature PR, renames `## [Unreleased]` to the version and date (see "Releasing" in [README.md](README.md)).
 
 Commit messages are one imperative sentence that says what changed ("Fix sign-in when two run at once"), without a prefix. GitHub adds the PR number when the PR is squash-merged.
 

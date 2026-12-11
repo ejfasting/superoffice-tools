@@ -9,6 +9,7 @@ Part of #
 - [ ] No new pattern, library, folder or abstraction, or it is named here and `AGENTS.md` is updated in this PR.
 - [ ] No refactor outside the task, or it is named here.
 - [ ] Every new runtime dependency and every new generated or committed data file is listed here with its size.
+- [ ] `packages/vscode-extension/CHANGELOG.md` has an entry under `[Unreleased]`, or this PR says "No changelog entry: internal change."
 - [ ] `vp check` passes with no new warnings, `vp test` passes, and `vp run vscode:bundle` builds.
 
 ## Manual checks in VS Code
