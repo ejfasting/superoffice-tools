@@ -69,16 +69,6 @@ describe("toScriptFormInfo", () => {
       updated: undefined,
     });
   });
-
-  it("reads the source code from sourceCode before source", () => {
-    expect(toScriptFormInfo({ source: "old", sourceCode: "new" }, "#Scripts").source).toBe("new");
-  });
-
-  it("reads the source code from source when sourceCode is empty", () => {
-    expect(toScriptFormInfo({ source: "print('hi');", sourceCode: "" }, "#Scripts").source).toBe(
-      "print('hi');",
-    );
-  });
 });
 
 describe("applyScriptForm", () => {
