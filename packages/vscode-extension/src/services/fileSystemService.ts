@@ -5,6 +5,7 @@ import type { ITextFileService } from "./textFileService";
 import type { Logger } from "../shared/logger";
 import { parseSuoFile } from "../shared/auth/session";
 import { scriptFilePath } from "../shared/explorer/scriptFilePath";
+import { scriptSourceOf } from "../shared/superoffice/scriptSource";
 import type { SuoFile } from "../shared/auth/session";
 
 /** Thrown when a new script's file would replace a file that is already in the workspace. */
@@ -91,7 +92,7 @@ export class FileSystemService implements IFileSystemService {
     folderPath: string,
   ): Promise<Uri> {
     const fileUri = this.getFileUriInWorkspace(scriptFilePathOf(crmscriptEntity, folderPath));
-    await this.textFiles.writeFile(fileUri, crmscriptEntity.sourceCode ?? "");
+    await this.textFiles.writeFile(fileUri, scriptSourceOf(crmscriptEntity));
     return fileUri;
   }
 
