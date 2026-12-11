@@ -214,11 +214,11 @@ catalogs:
       specifier: 0.8.3
       version: 0.8.3
     langium:
-      specifier: ~4.4.0
-      version: 4.4.0
+      specifier: ~4.5.0
+      version: 4.5.0
     langium-cli:
-      specifier: ~4.4.0
-      version: 4.4.0
+      specifier: ~4.5.0
+      version: 4.5.0
     react:
       specifier: 19.3.1
       version: 19.3.1
@@ -238,8 +238,8 @@ catalogs:
       specifier: 12.0.0
       version: 12.0.0
     vscode-languageserver:
-      specifier: 10.1.1
-      version: 10.1.1
+      specifier: 11.0.2
+      version: 11.0.2
 
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.0
@@ -262,17 +262,17 @@ importers:
         version: link:../script-core
       langium:
         specifier: 'catalog:'
-        version: 4.4.0
+        version: 4.5.0
     devDependencies:
       langium-cli:
         specifier: 'catalog:'
-        version: 4.4.0
+        version: 4.5.0
       typescript:
         specifier: 'catalog:'
         version: 5.8.3
       vscode-languageserver:
         specifier: 'catalog:'
-        version: 10.1.1
+        version: 11.0.2
 
   packages/script-core:
     devDependencies:
@@ -293,7 +293,7 @@ importers:
         version: link:../langium-crmscript
       langium:
         specifier: 'catalog:'
-        version: 4.4.0
+        version: 4.5.0
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -308,7 +308,7 @@ importers:
         version: 12.0.0
       vscode-languageserver:
         specifier: 'catalog:'
-        version: 10.1.1
+        version: 11.0.2
     devDependencies:
       '@superoffice/webapi':
         specifier: 'catalog:'
@@ -1265,9 +1265,9 @@ packages:
     resolution: {integrity: sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==}
     engines: {node: '>=18'}
 
-  chalk@5.6.2:
-    resolution: {integrity: sha512-7NzBL0rN6fMUW+f7A6Io4h40qQlG+xGmtMxfbnH/K7TAtt8JQWVQK+6g0UXKMeVJoyV5EkkNsErQ8pVD3bLHbA==}
-    engines: {node: ^12.17.0 || ^14.13 || >=16.0.0}
+  chalk@6.0.1:
+    resolution: {integrity: sha512-/Ce6KNm3vIbWdMlNna6RVIZ/ICQxnJxCicet5LBKK9ZffBkqzDw0xh9EiKSljdRtiIQ1S1z4YgcscUUGzNCWrA==}
+    engines: {node: '>=22'}
 
   chevrotain-allstar@0.5.0:
     resolution: {integrity: sha512-KV7jVd28Qp4Kg9Ovhwlx5vyucoQxqxB22DLpxqRR2YDsHUHirr/NHAHx5bYk+bhJCD88xrLvOrfjlrrZRVa2Mg==}
@@ -1290,8 +1290,8 @@ packages:
     resolution: {integrity: sha512-Vw8qHK3bZM9y/P10u3Vib8o/DdkvA2OtPtZvD871QKjy74Wj1WSKFILMPRPSdUSx5RFK1arlJzEtA4PkFgnbuA==}
     engines: {node: '>=18'}
 
-  commander@15.0.0:
-    resolution: {integrity: sha512-z67u4ZhzCL/Tydu1lJARtEZYWbWaN7oYLHbsuzocr6y4N6WZAagG3RQ4FW61V1/0+jImpj293XfrcYnd1qxtPg==}
+  commander@15.1.0:
+    resolution: {integrity: sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==}
     engines: {node: '>=22.12.0'}
 
   convert-source-map@2.0.0:
@@ -1507,17 +1507,17 @@ packages:
   jws@4.0.1:
     resolution: {integrity: sha512-EKI/M/yqPncGUUh44xz0PxSidXFr/+r0pA70+gIYhjv+et7yxM+s29Y+VGDkovRofQem0fs7Uvf4+YmAdyRduA==}
 
-  langium-cli@4.4.0:
-    resolution: {integrity: sha512-CSqwKebp8qWa9Y5s1xgEl4qxGPH71Wf4yMXKPuwICoL2yRfVtUl2zpTwF4O5WhYOxnuSpf0rJrxzjQRK5whL7Q==}
-    engines: {node: '>=20.10.0', npm: '>=10.2.3'}
+  langium-cli@4.5.0:
+    resolution: {integrity: sha512-DQ4cVfYgrqWEtRw6qhccAnZjLDJm+RffPviL/5bDtJOoCAgpu5Wd/poBgQqCx2rZRBHHIYpw+/ckPnvDwfWAMw==}
+    engines: {node: ^22.22.2 || ^24.15.0 || >=26, npm: '>=10.2.3'}
     hasBin: true
 
-  langium-railroad@4.4.0:
-    resolution: {integrity: sha512-5dZINWslRqUkQaVtn+45SdZyOZ2+LwBGrzWKbRkVf76IZPCRTBzbmNYaCFW09Nwl5dMmv+iQvwkUwViljN0hvg==}
+  langium-railroad@4.5.0:
+    resolution: {integrity: sha512-F4GfunGlmfX9+bux7ikTZ9M2dJBXjcJhwvrHAenXjl4QkGfldVCgLK0q01M3MWvDYoLiSmaaSv5mPqupYe1T+A==}
 
-  langium@4.4.0:
-    resolution: {integrity: sha512-VFIFtohpsmJeQ+LkaeuUNtyvkklecklI0FSLxFS8JfiGABE9XCpUJwYUNnLk6C2aOyk0w99tNlvd0pmbJ2AW/w==}
-    engines: {node: '>=20.10.0', npm: '>=10.2.3'}
+  langium@4.5.0:
+    resolution: {integrity: sha512-qj8VmrLLln2nAswh0YMKO4SN6z1Czr6EEdKlS4KWoQ8ljcD4xIJ7NVHCUzMuEq2i1KO7JmSkqW31WIxBVKuAQg==}
+    engines: {node: ^22.22.2 || ^24.15.0 || >=26, npm: '>=10.2.3'}
 
   lightningcss-android-arm64@1.33.0:
     resolution: {integrity: sha512-gEpRTalKdosp4Bb8qWtc2iOgE5SeIHlpS1up9bFq2wAyYhl1UdTObYiHe98zEM9SQvSoqQZ1IQD0JNpg3Ml5pg==}
@@ -1967,38 +1967,25 @@ packages:
     resolution: {integrity: sha512-U6K7wa1t8jTZf7eoHJLKSNdHE0oi9r/+/4TSXWPSLQ2FSQVMYLR5TvzQHrYjwW/lLjq0eTm+pi8vWz4jSV7o4w==}
     engines: {node: '>=14.17.0'}
 
-  vscode-jsonrpc@9.0.2:
-    resolution: {integrity: sha512-SbQSV9yRemARxeXw6LU5sS6Zq0e9/DgCCX5yelH263ZQWukbTk8EF8fjTrr1dziasf4GwlJbvTwFnTrnQFWZXQ==}
-    engines: {node: '>=14.0.0'}
-
   vscode-languageclient@12.0.0:
     resolution: {integrity: sha512-lDxVFl/sr++Mf/v9oY9Kh9Ihh+241zkVijtjJ1Q9w4QSeOkjojKO3Teg5bNPWHZU1zXbaI9/OTcajYjDZUWPEA==}
     engines: {vscode: ^1.91.0}
 
-  vscode-languageserver-protocol@3.18.3:
-    resolution: {integrity: sha512-DF49+WeV5py4zO5hhobp60jjsDSK0lAqA0OuKBLBvp423HPWQcCbhZz3JgyfIewsEz2f8U+X75xNIFHdiXZm2w==}
-
   vscode-languageserver-protocol@3.18.7:
     resolution: {integrity: sha512-5oItSZDTTehe0zXzwJCFUMso6RfUb2FWVTFfQxAesV3nTbkY1hjW3O6q8872M9TACEXFcALaU5xU37sGudYI8g==}
-
-  vscode-languageserver-textdocument@1.0.14:
-    resolution: {integrity: sha512-EQyqJMi552E4ZTf46izQ4Fj6XquqxCySR3J5ZSD1SisMf6RfpeOWHxGBE8Gr6V0/3GHIGdAzDn8F8+1nTGCnoQ==}
 
   vscode-languageserver-textdocument@1.0.16:
     resolution: {integrity: sha512-qeNEuOi9a3qkqRf7Gfez2WL2VwlBTLCNekHBGO9kxPVUp9XuY15yfTJ9jwvOwKI0I2MhUUfZq95NSp+LK1CLQg==}
 
-  vscode-languageserver-types@3.18.3:
-    resolution: {integrity: sha512-XIlzJ7Qp/jzSI1ds7/FwPAWrPeTZA7pAtlW4hdJ1J6xXWJL6dR9QYnDhJOdLzdKhUQ5Mm6mvUMw+3DcOQQasPw==}
-
   vscode-languageserver-types@3.18.6:
     resolution: {integrity: sha512-DEDtik4YupS+nOg4JxqJ2H5ec/m4tTD9a5mGcBVGYkQKZQo1AIF3ZToiP8+A0kUzyhyqX5dMnPDEnhtmzts7GA==}
 
-  vscode-languageserver@10.1.1:
-    resolution: {integrity: sha512-/cG04Fiq99rEtoDrfPpv0k6NyUFlck5GNtZLQZv1rxkBkc/4FrJNvEKTN5k1Si3O1hRguP++ciYlX9cdjdYxFQ==}
+  vscode-languageserver@11.0.2:
+    resolution: {integrity: sha512-H9kpIzliLfhF+zWpixEQErHqcLzu2dC4iWL4Wdvls0WVWRfsEABntsAInZvJ8eikmftjIeQiASWgR9Gt/2eGuQ==}
     hasBin: true
 
-  vscode-uri@3.1.0:
-    resolution: {integrity: sha512-/BpdSx+yCQGnCvecbyXdxHDkuk55/G3xwnC0GqY4gmQ3j+A+g8kzzgB4Nk/SINjqn6+waqw3EgbVF2QKExkRxQ==}
+  vscode-uri@3.2.0:
+    resolution: {integrity: sha512-m2gXo3bn0G1kT9InzMf07fTbqMbGtyckj3bH5ktLO+1Ssv+yiATZ4dhwaQv9UZWxJh6E9IFGnQyjgWVDWVBDrg==}
 
   why-is-node-running@3.2.1:
     resolution: {integrity: sha512-Tb2FUhB4vUsGQlfSquQLYkApkuPAFQXGFzxWKHHumVz2dK+X1RUm/HnID4+TfIGYJ1kTcwOaCk/buYCEJr6YjQ==}
@@ -2758,7 +2745,7 @@ snapshots:
 
   chai@6.3.0: {}
 
-  chalk@5.6.2: {}
+  chalk@6.0.1: {}
 
   chevrotain-allstar@0.5.0(chevrotain@13.2.0):
     dependencies:
@@ -2781,7 +2768,7 @@ snapshots:
 
   commander@12.1.0: {}
 
-  commander@15.0.0: {}
+  commander@15.1.0: {}
 
   convert-source-map@2.0.0: {}
 
@@ -2991,31 +2978,31 @@ snapshots:
       jwa: 2.0.1
       safe-buffer: 5.2.1
 
-  langium-cli@4.4.0:
+  langium-cli@4.5.0:
     dependencies:
-      chalk: 5.6.2
-      commander: 15.0.0
+      chalk: 6.0.1
+      commander: 15.1.0
       fs-extra: 11.4.1
       jsonschema: 1.5.0
-      langium: 4.4.0
-      langium-railroad: 4.4.0
+      langium: 4.5.0
+      langium-railroad: 4.5.0
       lodash: 4.18.1
 
-  langium-railroad@4.4.0:
+  langium-railroad@4.5.0:
     dependencies:
-      langium: 4.4.0
+      langium: 4.5.0
       railroad-diagrams: 1.0.0
 
-  langium@4.4.0:
+  langium@4.5.0:
     dependencies:
       '@chevrotain/regexp-to-ast': 13.2.0
       chevrotain: 13.2.0
       chevrotain-allstar: 0.5.0(chevrotain@13.2.0)
-      vscode-languageserver: 10.1.1
-      vscode-languageserver-protocol: 3.18.3
-      vscode-languageserver-textdocument: 1.0.14
-      vscode-languageserver-types: 3.18.3
-      vscode-uri: 3.1.0
+      vscode-languageserver: 11.0.2
+      vscode-languageserver-protocol: 3.18.7
+      vscode-languageserver-textdocument: 1.0.16
+      vscode-languageserver-types: 3.18.6
+      vscode-uri: 3.2.0
 
   lightningcss-android-arm64@1.33.0:
     optional: true
@@ -3438,8 +3425,6 @@ snapshots:
 
   vscode-jsonrpc@10.0.2: {}
 
-  vscode-jsonrpc@9.0.2: {}
-
   vscode-languageclient@12.0.0:
     dependencies:
       minimatch: 11.0.11
@@ -3447,29 +3432,20 @@ snapshots:
       vscode-languageserver-protocol: 3.18.7
       vscode-languageserver-textdocument: 1.0.16
 
-  vscode-languageserver-protocol@3.18.3:
-    dependencies:
-      vscode-jsonrpc: 9.0.2
-      vscode-languageserver-types: 3.18.3
-
   vscode-languageserver-protocol@3.18.7:
     dependencies:
       vscode-jsonrpc: 10.0.2
       vscode-languageserver-types: 3.18.6
 
-  vscode-languageserver-textdocument@1.0.14: {}
-
   vscode-languageserver-textdocument@1.0.16: {}
-
-  vscode-languageserver-types@3.18.3: {}
 
   vscode-languageserver-types@3.18.6: {}
 
-  vscode-languageserver@10.1.1:
+  vscode-languageserver@11.0.2:
     dependencies:
-      vscode-languageserver-protocol: 3.18.3
+      vscode-languageserver-protocol: 3.18.7
 
-  vscode-uri@3.1.0: {}
+  vscode-uri@3.2.0: {}
 
   why-is-node-running@3.2.1: {}
 
