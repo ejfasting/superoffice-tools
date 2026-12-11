@@ -6,6 +6,7 @@ import {
   jsonChildren,
   jsonPreview,
   responseText,
+  revealsResponse,
   statusCategory,
   truncateUtf8,
 } from "../src/shared/webapiTester/responseFormat";
@@ -104,5 +105,23 @@ describe("responseText", () => {
     expect(responseText('{"Id":9007199254740993,"Rate":1.50}', "application/json").text).toBe(
       '{\n  "Id": 9007199254740993,\n  "Rate": 1.50\n}',
     );
+  });
+});
+
+describe("revealsResponse", () => {
+  it("reveals a response that ends a request", () => {
+    expect(revealsResponse({ kind: "sending" }, { kind: "response" })).toBe(true);
+  });
+
+  it("reveals an error that ends a request", () => {
+    expect(revealsResponse({ kind: "sending" }, { kind: "error" })).toBe(true);
+  });
+
+  it("does not reveal a result without a request before it", () => {
+    expect(revealsResponse(undefined, { kind: "response" })).toBe(false);
+  });
+
+  it("does not reveal a result that follows another result", () => {
+    expect(revealsResponse({ kind: "response" }, { kind: "error" })).toBe(false);
   });
 });

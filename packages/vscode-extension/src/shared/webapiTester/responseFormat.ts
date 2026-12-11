@@ -159,6 +159,20 @@ export function jsonChildren(value: JsonValue): (readonly [string, JsonValue])[]
   return [];
 }
 
+/**
+ * Decides whether the request tab should bring the response into view: only when a request that
+ * was sending has ended, with a response or an error.
+ * @param previous - The kind of outcome the tab showed before, or `undefined` before the first.
+ * @param next - The kind of outcome that just arrived, or `undefined` when there is none.
+ * @returns `true` when the outcome went from sending to a result.
+ */
+export function revealsResponse(
+  previous: { readonly kind: string } | undefined,
+  next: { readonly kind: string } | undefined,
+): boolean {
+  return previous?.kind === "sending" && next !== undefined && next.kind !== "sending";
+}
+
 function isJsonContentType(contentType: string, body: string): boolean {
   if (/[/+]json\b/i.test(contentType)) {
     return true;
