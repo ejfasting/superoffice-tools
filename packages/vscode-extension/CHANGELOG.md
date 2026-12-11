@@ -4,6 +4,10 @@ All notable changes to SuperOffice Tools are listed here. The format follows [Ke
 
 ## [Unreleased]
 
+### Changed
+
+- Downloading a script folder shows a progress bar with the script being downloaded, and can be cancelled.
+
 ## [0.2.2] - 2026-12-11
 
 ### Added

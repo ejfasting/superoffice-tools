@@ -5,7 +5,7 @@ import type { IApiSpecService } from "../services/apiSpecService";
 import type { IExplorerStore } from "../services/explorerStore";
 import { isSignInCancelled } from "../shared/auth/signInCancelled";
 import type { IScmService } from "../services/scmService";
-import type { IScriptService } from "../services/scriptService";
+import type { DownloadResults, IScriptService } from "../services/scriptService";
 import { SessionExpiredError } from "../shared/auth/sessionGuard";
 import type { ScriptInfo } from "../shared/explorer/explorerData";
 import { errorSentence } from "../shared/errors";
@@ -129,20 +129,48 @@ async function downloadScriptFolder(deps: CommandDependencies, arg: unknown): Pr
     return;
   }
   const scripts = deps.explorerStore.scriptsInFolder(path);
+  if (scripts.length === 0) {
+    window.showInformationMessage(`${path} has no scripts to download.`);
+    return;
+  }
   const results = await window.withProgress(
     {
       location: ProgressLocation.Notification,
-      title: `Downloading ${scripts.length} scripts from ${path}...`,
+      title: `Downloading scripts from ${path}`,
+      cancellable: true,
     },
-    () => deps.scriptService.downloadScripts(scripts),
+    (progress, token) =>
+      deps.scriptService.downloadScripts(
+        scripts,
+        {
+          report: ({ script, position, total, finished }) =>
+            progress.report(
+              finished
+                ? { increment: 100 / total }
+                : { message: `${position} of ${total}: ${script.name}` },
+            ),
+        },
+        token,
+      ),
   );
-  const summary = `Downloaded ${results.downloadedCount} of ${scripts.length} scripts from ${path}.`;
-  if (results.errors.length > 0) {
-    window.showWarningMessage(
-      `${summary} ${results.errors.length} failed: ${results.errors.join("; ")}`,
-    );
-  } else {
-    window.showInformationMessage(summary);
+  showDownloadSummary(results, scripts.length);
+}
+
+/**
+ * Tells the user how a folder download ended. A download that got every script needs no message,
+ * since the progress notification already showed it.
+ * @param results - The download's outcome.
+ * @param total - How many scripts the folder had.
+ */
+function showDownloadSummary(results: DownloadResults, total: number): void {
+  const count = `${results.downloadedCount} of ${total} scripts`;
+  const { errors } = results;
+  const failed = errors.length > 0 ? ` ${errors.length} failed: ${errors.join("; ")}` : "";
+  const outcome = results.cancelled ? `Download cancelled after ${count}.` : `Downloaded ${count}.`;
+  if (failed) {
+    window.showWarningMessage(`${outcome}${failed}`);
+  } else if (results.cancelled) {
+    window.showInformationMessage(outcome);
   }
 }
 

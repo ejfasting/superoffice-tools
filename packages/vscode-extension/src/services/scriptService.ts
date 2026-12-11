@@ -1,5 +1,5 @@
 import type { CRMScriptEntity } from "@superoffice/webapi";
-import { Uri, window, workspace } from "vscode";
+import { CancellationToken, Progress, Uri, window, workspace } from "vscode";
 import type { IFileSystemService } from "./fileSystemService";
 import type { IHttpService } from "./httpService";
 import type { IScmService } from "./scmService";
@@ -12,6 +12,25 @@ import { scriptSourceOf } from "../shared/superoffice/scriptSource";
 export interface DownloadResults {
   readonly downloadedCount: number;
   readonly errors: readonly string[];
+  /** `true` when the caller cancelled before every script was tried. */
+  readonly cancelled: boolean;
+}
+
+/** One step of downloading several scripts, reported before and after each script. */
+export interface DownloadProgress {
+  readonly script: ScriptInfo;
+  /** The script's place in the download, counted from 1. */
+  readonly position: number;
+  readonly total: number;
+  /** `false` when the script is about to be downloaded, `true` once it is downloaded or failed. */
+  readonly finished: boolean;
+}
+
+/** Why one script of a batch was not downloaded. */
+interface BatchDownloadError {
+  readonly message: string;
+  /** `true` when the remaining scripts would fail the same way, for example after signing out. */
+  readonly stopsBatch: boolean;
 }
 
 /** Downloads scripts from SuperOffice into the workspace. */
@@ -25,10 +44,17 @@ export interface IScriptService {
 
   /**
    * Downloads several scripts into the workspace without opening them. A failure does not stop the others.
+   * Scripts already written stay when the download is cancelled.
    * @param scripts - The scripts to download, for example every script in a folder.
-   * @returns How many were downloaded and the errors for the rest.
+   * @param progress - Told when each script starts and finishes.
+   * @param token - Checked before each script; a script already being downloaded is finished.
+   * @returns How many were downloaded, the errors for the rest, and whether it was cancelled.
    */
-  downloadScripts(scripts: readonly ScriptInfo[]): Promise<DownloadResults>;
+  downloadScripts(
+    scripts: readonly ScriptInfo[],
+    progress?: Progress<DownloadProgress>,
+    token?: CancellationToken,
+  ): Promise<DownloadResults>;
 
   /**
    * Writes a script that was just created into the workspace, tracks it in source control and
@@ -60,29 +86,55 @@ export class ScriptService implements IScriptService {
     await openInEditor(filePath);
   }
 
-  public async downloadScripts(scripts: readonly ScriptInfo[]): Promise<DownloadResults> {
+  public async downloadScripts(
+    scripts: readonly ScriptInfo[],
+    progress?: Progress<DownloadProgress>,
+    token?: CancellationToken,
+  ): Promise<DownloadResults> {
     let downloadedCount = 0;
     const errors: string[] = [];
 
-    for (const script of scripts) {
-      if (!script.ejscriptId) {
-        errors.push(`${script.name} has no script ID.`);
-        continue;
+    for (const [index, script] of scripts.entries()) {
+      if (token?.isCancellationRequested) {
+        return { downloadedCount, errors, cancelled: true };
       }
-      try {
-        await this.saveScript(script);
+      const step = { script, position: index + 1, total: scripts.length };
+      progress?.report({ ...step, finished: false });
+      const error = await this.tryDownload(script);
+      if (error === undefined) {
         downloadedCount++;
-      } catch (error) {
-        if (error instanceof NotSignedInError) {
-          // The user is signed out (possibly mid-batch), so the remaining downloads would fail too.
-          errors.push(error.message);
-          break;
-        }
-        errors.push(`${script.name}: ${errorSentence(error)}`);
+      } else {
+        errors.push(error.message);
+      }
+      progress?.report({ ...step, finished: true });
+      if (error?.stopsBatch) {
+        break;
       }
     }
 
-    return { downloadedCount, errors };
+    return { downloadedCount, errors, cancelled: false };
+  }
+
+  /**
+   * Downloads one script of a batch without opening it.
+   * @param script - The script to download.
+   * @returns `undefined` when it was downloaded, otherwise the error text and whether the rest of
+   * the batch would fail too.
+   */
+  private async tryDownload(script: ScriptInfo): Promise<BatchDownloadError | undefined> {
+    if (!script.ejscriptId) {
+      return { message: `${script.name} has no script ID.`, stopsBatch: false };
+    }
+    try {
+      await this.saveScript(script);
+      return undefined;
+    } catch (error) {
+      if (error instanceof NotSignedInError) {
+        // The user is signed out (possibly mid-batch), so the remaining downloads would fail too.
+        return { message: error.message, stopsBatch: true };
+      }
+      return { message: `${script.name}: ${errorSentence(error)}`, stopsBatch: false };
+    }
   }
 
   private async saveScript(script: ScriptInfo): Promise<Uri> {
