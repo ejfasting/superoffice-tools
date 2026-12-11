@@ -2,6 +2,8 @@ import type { ScriptType } from "@superoffice/webapi";
 import { describe, expect, it } from "vite-plus/test";
 import { scriptSourceOf } from "../src/shared/superoffice/scriptSource";
 
+// The library's ESM build does not load in tests, so its enum values are written out. `as` is safe:
+// these are the enum's string values.
 const CRMSCRIPT = "CRMScript" as ScriptType;
 const JAVASCRIPT = "JavaScript" as ScriptType;
 
