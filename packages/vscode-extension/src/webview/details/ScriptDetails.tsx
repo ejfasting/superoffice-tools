@@ -19,7 +19,7 @@ import { LoadStateView } from "../components/LoadStateView";
 import { PageHeader } from "../components/PageHeader";
 import { ErrorMessage, Note } from "../components/Status";
 import { usePersistedState } from "../host/usePersistedState";
-import { ScriptFields, ScriptInfoList } from "./ScriptFields";
+import { ScriptFields, ScriptInfoList, ScriptSource } from "./ScriptFields";
 
 /** Props for {@link ScriptDetails}. */
 export interface ScriptDetailsProps {
@@ -28,8 +28,8 @@ export interface ScriptDetailsProps {
 }
 
 /**
- * A form for a saved or a new script: its name, description, include ID, type and HTML output,
- * with Save and, for a saved script, Download.
+ * A form for a saved or a new script: its name, description, include ID, access key and type,
+ * with Save and, for a saved script, Download and its source code.
  * @param props - What the host sent, and how to send messages back.
  * @returns The details page.
  */
@@ -56,7 +56,7 @@ interface ScriptEditorProps extends ScriptDetailsProps {
 /**
  * The loaded form.
  * @param props - The content, the loaded values and how to send messages.
- * @returns The header, the fields and the read-only information.
+ * @returns The header, the fields, the read-only information and a saved script's source.
  */
 function ScriptEditor({ content, data, send }: ScriptEditorProps): ReactElement {
   const { primaryKey, saving, saveError } = content;
@@ -99,6 +99,7 @@ function ScriptEditor({ content, data, send }: ScriptEditorProps): ReactElement 
       />
       {changed && problems.length > 0 && <Note role="note">{problems.join(" ")}</Note>}
       <ScriptInfoList info={data.info} primaryKey={primaryKey} />
+      {!isNew && <ScriptSource source={data.info.source} />}
     </>
   );
 }

@@ -49,6 +49,32 @@ export function ScriptFields({
         value={values.description}
         onChange={(event) => onChange({ description: event.target.value })}
       />
+      <ScriptKeyFields values={values} includeIdRequired={includeIdRequired} onChange={onChange} />
+      {isNew && <ScriptTypeField value={values.scriptType} onChange={onChange} />}
+    </fieldset>
+  );
+}
+
+/** Props for {@link ScriptKeyFields}. */
+interface ScriptKeyFieldsProps {
+  readonly values: ScriptFormValues;
+  readonly includeIdRequired: boolean;
+  readonly onChange: (change: Partial<ScriptFormValues>) => void;
+}
+
+/**
+ * The include ID and the access key, the names other scripts and the customer pages use for the
+ * script.
+ * @param props - The values, whether the include ID is required, and what to do on a change.
+ * @returns The labels and the inputs.
+ */
+function ScriptKeyFields({
+  values,
+  includeIdRequired,
+  onChange,
+}: ScriptKeyFieldsProps): ReactElement {
+  return (
+    <>
       <label htmlFor="script-include-id">
         Include ID
         {includeIdRequired && <RequiredMark />}
@@ -61,36 +87,13 @@ export function ScriptFields({
         aria-invalid={includeIdRequired && values.includeId.trim() === ""}
         onChange={(event) => onChange({ includeId: event.target.value })}
       />
-      {isNew && <ScriptTypeField value={values.scriptType} onChange={onChange} />}
-      <HtmlOutputField checked={values.htmlOutput} onChange={onChange} />
-    </fieldset>
-  );
-}
-
-/** Props for {@link HtmlOutputField}. */
-interface HtmlOutputFieldProps {
-  readonly checked: boolean;
-  readonly onChange: (change: Partial<ScriptFormValues>) => void;
-}
-
-/**
- * Whether the script returns HTML output.
- * @param props - Whether it is checked, and what to do on a change.
- * @returns An empty label cell and the checkbox with its label.
- */
-function HtmlOutputField({ checked, onChange }: HtmlOutputFieldProps): ReactElement {
-  return (
-    <>
-      {/* The checkbox has its label beside it, so its row's label column stays empty. */}
-      <span />
-      <label className="checkbox-field">
-        <input
-          type="checkbox"
-          checked={checked}
-          onChange={(event) => onChange({ htmlOutput: event.target.checked })}
-        />
-        Returns HTML output
-      </label>
+      <label htmlFor="script-access-key">Access key</label>
+      <input
+        id="script-access-key"
+        className="input mono"
+        value={values.accessKey}
+        onChange={(event) => onChange({ accessKey: event.target.value })}
+      />
     </>
   );
 }
@@ -183,4 +186,30 @@ export function ScriptInfoList({ info, primaryKey }: ScriptInfoListProps): React
  */
 function localDate(iso: string | undefined): string {
   return iso === undefined ? "" : new Date(iso).toLocaleString(navigator.language);
+}
+
+/** Props for {@link ScriptSource}. */
+export interface ScriptSourceProps {
+  readonly source: string;
+}
+
+/**
+ * The script's source code, read-only. Opening the script shows it in the editor.
+ * @param props - The source code.
+ * @returns The source section.
+ */
+export function ScriptSource({ source }: ScriptSourceProps): ReactElement {
+  return (
+    <section aria-labelledby="source-heading">
+      <h2 id="source-heading">Source</h2>
+      {source === "" ? (
+        <p className="script-source-empty">The script has no source code.</p>
+      ) : (
+        // Focusable so keyboard users can scroll it.
+        <pre className="script-source" tabIndex={0}>
+          <code>{source}</code>
+        </pre>
+      )}
+    </section>
+  );
 }

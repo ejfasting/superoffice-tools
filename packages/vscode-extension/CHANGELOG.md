@@ -4,10 +4,18 @@ All notable changes to SuperOffice Tools are listed here. The format follows [Ke
 
 ## [Unreleased]
 
+### Added
+
+- The script details tab shows the script's source code, and the access key can be edited.
+
 ### Changed
 
 - Downloading a script folder shows a progress bar with the script being downloaded, and can be cancelled.
 - The WebAPI tester scrolls to the response when a request finishes.
+
+### Removed
+
+- The Returns HTML output option in the script details tab.
 
 ## [0.2.2] - 2026-12-11
 

@@ -50,10 +50,22 @@
   resize: vertical;
 }
 
-.checkbox-field {
-  display: flex;
-  gap: 6px;
-  align-items: center;
+/* A saved script's source code, read-only, in the editor's font and colours. */
+.script-source {
+  margin: 0;
+  padding: 8px 12px;
+  max-height: 60vh;
+  overflow: auto;
+  font-family: var(--vscode-editor-font-family);
+  font-size: var(--vscode-editor-font-size);
+  color: var(--vscode-editor-foreground);
+  background: var(--vscode-editor-background);
+  border: 1px solid var(--vscode-panel-border);
+  tab-size: 4;
+}
+
+.script-source-empty {
+  color: var(--vscode-descriptionForeground);
 }
 
 .page-actions {
