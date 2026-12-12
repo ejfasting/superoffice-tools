@@ -76,11 +76,13 @@ Commit messages are one imperative sentence that says what changed ("Fix sign-in
 - `packages/langium-crmscript` (`crmscript-language`): the CRMScript Langium grammar (`src/*.langium`), the validator and the type system.
 - `packages/script-core` (`@ejfasting/script-core`): shared CRMScript include handling.
 - `packages/webapi-spec` (`@ejfasting/webapi-spec`): the SuperOffice WebAPI Swagger definitions in compact form for the WebAPI tester, with the converter and update script. See its README.
+- `packages/crmscript-builtins` (`@ejfasting/crmscript-builtins`): the CRMScript built-in classes, enums and global functions as definition text, generated from SuperOffice's CRMScript reference, with the converter and update script. See its README.
 
 ## Generated files: do not edit by hand
 
 - `packages/langium-crmscript/src/generated/` and `packages/langium-crmscript/syntaxes/*.tmLanguage.json`: change the `.langium` grammar instead, then run `vp run langium:generate`.
 - `packages/webapi-spec/data/`: run `vp run webapi-spec:update` instead (it downloads the Swagger files from docs.superoffice.com).
+- `packages/crmscript-builtins/data/`: run `vp run crmscript-builtins:update` instead (it downloads the CRMScript reference from the SuperOfficeDocs repository on GitHub).
 - `dist/` in any package: build output.
 
 ## Branches
@@ -182,7 +184,7 @@ Each folder under `packages/vscode-extension/src/` has one job:
 
 - Import named members: `import { window } from "vscode"`, `import { join } from "node:path"`. No `import * as` _(lint)_.
 - No default exports _(lint)_, except `vite.config.ts`, which Vite loads through one.
-- The ESM packages (`webapi-spec`, `script-core`, `langium-crmscript`) use `.js` extensions on relative imports. The extension is bundled as CommonJS and uses none.
+- The ESM packages (`webapi-spec`, `crmscript-builtins`, `script-core`, `langium-crmscript`) use `.js` extensions on relative imports. The extension is bundled as CommonJS and uses none.
 - Before referencing a dependency, check that it is declared in the package's `package.json`. Versions live in the catalog in `pnpm-workspace.yaml`. One exception: `@types/vscode` is pinned to an exact version in the extension's `package.json`, because `vsce` reads that version literally and cannot parse `catalog:`. Keep it equal to the lowest version `engines.vscode` allows, and change both together.
 
 ## Webviews
