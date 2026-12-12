@@ -128,6 +128,21 @@
         "command": "ejfasting.changes.discard",
         "title": "Discard Changes",
         "icon": "$(discard)"
+      },
+      {
+        "command": "ejfasting.changes.upload",
+        "title": "Upload to SuperOffice",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "ejfasting.changes.forceUpload",
+        "title": "Force Upload to SuperOffice",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "ejfasting.changes.uploadAll",
+        "title": "Upload All Changes to SuperOffice",
+        "icon": "$(cloud-upload)"
       }
     ],
     "viewsContainers": {
@@ -204,6 +219,25 @@
         {
           "command": "ejfasting.changes.discard",
           "when": "false"
+        },
+        {
+          "command": "ejfasting.changes.upload",
+          "when": "false"
+        },
+        {
+          "command": "ejfasting.changes.forceUpload",
+          "when": "false"
+        },
+        {
+          "command": "ejfasting.changes.uploadAll",
+          "when": "false"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "ejfasting.changes.forceUpload",
+          "when": "superoffice.conflictDiffActive",
+          "group": "navigation"
         }
       ],
       "view/title": [
@@ -222,6 +256,11 @@
         {
           "command": "ejfasting.changes.discard",
           "group": "0_change@1",
+          "when": "webviewId == 'ejfasting.view.explorer' && webviewSection == 'change'"
+        },
+        {
+          "command": "ejfasting.changes.upload",
+          "group": "0_change@2",
           "when": "webviewId == 'ejfasting.view.explorer' && webviewSection == 'change'"
         },
         {

@@ -8,8 +8,12 @@ import { groupExtraTables, toScriptInfos } from "../shared/superoffice/archiveMa
 import { fetchAllPages } from "../shared/superoffice/paging";
 import { toScriptFolders } from "../shared/superoffice/scriptFolders";
 import type { ScriptFieldChanges } from "../shared/scriptDetails/scriptForm";
+import type { ScriptFileType } from "../shared/explorer/scriptFilePath";
+import { sourceFieldOf } from "../shared/superoffice/scriptSource";
+import type { ScriptSourceField } from "../shared/superoffice/scriptSource";
+import { validationBodyOf } from "../shared/superoffice/scriptValidation";
 import type { ApiSession } from "../shared/auth/session";
-import { NotSignedInError, runWithSession } from "../shared/auth/sessionGuard";
+import { NotSignedInError, runWithSession, TenantChangedError } from "../shared/auth/sessionGuard";
 import type { SessionGuard } from "../shared/auth/sessionGuard";
 
 const SCRIPT_PAGE_SIZE = 200;
@@ -32,9 +36,12 @@ export interface IHttpService {
   /**
    * Fetches the full script entity, including the source code.
    * @param scriptId - The script's primary key.
+   * @param expectedTenant - When given, the tenant the request is meant for: if the signed-in
+   * session belongs to another when the request is made, nothing is sent.
    * @returns The script entity.
+   * @throws TenantChangedError when the session's tenant is not `expectedTenant`.
    */
-  getScriptEntity(scriptId: number): Promise<CRMScriptEntity>;
+  getScriptEntity(scriptId: number, expectedTenant?: string): Promise<CRMScriptEntity>;
 
   /**
    * Gets a new script entity with the server's default values, for creating a script.
@@ -60,15 +67,40 @@ export interface IHttpService {
   patchScriptEntity(scriptId: number, changes: ScriptFieldChanges): Promise<CRMScriptEntity>;
 
   /**
+   * Replaces a script's code, in `source` for CRMScript or `sourceCode` for TypeScript, and leaves
+   * the other fields. Invalid TypeScript is not an error here: SuperOffice may answer it with an
+   * error status, so the returned entity's `validationResult` must be checked instead.
+   * @param scriptId - The script's primary key.
+   * @param scriptType - The script type, which decides the field.
+   * @param source - The new code.
+   * @param expectedTenant - The tenant the code is meant for: if the signed-in session belongs to
+   * another when the request is made, nothing is sent.
+   * @returns The script entity after the save, with its validation result.
+   * @throws TenantChangedError when the session's tenant is not `expectedTenant`.
+   */
+  patchScriptSource(
+    scriptId: number,
+    scriptType: ScriptFileType,
+    source: string,
+    expectedTenant: string,
+  ): Promise<CRMScriptEntity>;
+
+  /**
    * Fetches every extra table field from the `dynamic` archive, page by page, grouped by table.
    * @returns All extra tables with their fields.
    */
   getExtraTables(): Promise<ExtraTable[]>;
 }
 
+/** The signed-in session, with its tenant, as the HTTP service needs it. */
+export interface TenantSession extends ApiSession {
+  /** The tenant, for example `Cust12345`. */
+  readonly contextIdentifier: string;
+}
+
 /** The library clients made for one session. */
 interface SessionClients {
-  readonly session: ApiSession;
+  readonly session: TenantSession;
   readonly api: WebApi;
   readonly scripts: CRMScriptRestApi;
 }
@@ -91,7 +123,7 @@ export class HttpService implements IHttpService {
    */
   constructor(
     private readonly sessionGuard: SessionGuard,
-    private readonly currentSession: () => ApiSession | undefined,
+    private readonly currentSession: () => TenantSession | undefined,
   ) {}
 
   public async fetchAllScripts(): Promise<ScriptInfo[]> {
@@ -120,8 +152,14 @@ export class HttpService implements IHttpService {
     return toScriptFolders(folders);
   }
 
-  public async getScriptEntity(scriptId: number): Promise<CRMScriptEntity> {
-    return this.request(({ api }) => api.getCRMScriptAgent().getCRMScriptEntityAsync(scriptId));
+  public async getScriptEntity(
+    scriptId: number,
+    expectedTenant?: string,
+  ): Promise<CRMScriptEntity> {
+    return this.request(
+      ({ api }) => api.getCRMScriptAgent().getCRMScriptEntityAsync(scriptId),
+      expectedTenant,
+    );
   }
 
   public async createDefaultScriptEntity(): Promise<CRMScriptEntity> {
@@ -137,6 +175,18 @@ export class HttpService implements IHttpService {
     changes: ScriptFieldChanges,
   ): Promise<CRMScriptEntity> {
     return this.request(({ scripts }) => scripts.patchByIdAsync(scriptId, changes));
+  }
+
+  public async patchScriptSource(
+    scriptId: number,
+    scriptType: ScriptFileType,
+    source: string,
+    expectedTenant: string,
+  ): Promise<CRMScriptEntity> {
+    return this.request(
+      ({ scripts }) => scripts.patchSourceAsync(scriptId, sourceFieldOf(scriptType), source),
+      expectedTenant,
+    );
   }
 
   public async getExtraTables(): Promise<ExtraTable[]> {
@@ -159,15 +209,23 @@ export class HttpService implements IHttpService {
     return groupExtraTables(rows);
   }
 
-  private request<T>(call: (clients: SessionClients) => Promise<T>): Promise<T> {
-    return runWithSession(this.sessionGuard, () => call(this.clients()));
+  private request<T>(
+    call: (clients: SessionClients) => Promise<T>,
+    expectedTenant?: string,
+  ): Promise<T> {
+    return runWithSession(this.sessionGuard, () => call(this.clients(expectedTenant)));
   }
 
-  private clients(): SessionClients {
+  private clients(expectedTenant?: string): SessionClients {
     const session = this.currentSession();
     if (!session) {
       this.client = undefined;
       throw new NotSignedInError();
+    }
+    // Checked when the request is made, after `runWithSession`'s await, so a tenant switch
+    // since the caller's own check cannot send the request to the other tenant.
+    if (expectedTenant !== undefined && session.contextIdentifier !== expectedTenant) {
+      throw new TenantChangedError();
     }
     if (this.client?.session !== session) {
       const api = new WebApi(session.webApiUri);
@@ -203,7 +261,7 @@ class CRMScriptRestApi extends WebApiBase {
    */
   public async patchByIdAsync(
     scriptId: number,
-    changes: ScriptFieldChanges,
+    changes: ScriptFieldChanges | Partial<Record<ScriptSourceField, string>>,
   ): Promise<CRMScriptEntity> {
     const operations: WebApiPatchOperation[] = Object.entries(changes)
       .filter(([, value]) => value !== undefined)
@@ -211,5 +269,29 @@ class CRMScriptRestApi extends WebApiBase {
     const config = WebApiBase.GetAxiosRequestConfig(undefined, this._options);
     const response = await this._axios.patch<unknown>(String(scriptId), operations, config);
     return Create_CRMScriptEntity_From(response.data);
+  }
+
+  /**
+   * Replaces a script's code. An error response that carries the script with its validation result
+   * (invalid TypeScript) is read as the answer, whatever its status.
+   * @param scriptId - The script's primary key.
+   * @param field - The field that holds the code for the script's type.
+   * @param source - The new code.
+   * @returns The script entity after the save, with its validation result.
+   */
+  public async patchSourceAsync(
+    scriptId: number,
+    field: ScriptSourceField,
+    source: string,
+  ): Promise<CRMScriptEntity> {
+    try {
+      return await this.patchByIdAsync(scriptId, { [field]: source });
+    } catch (error) {
+      const body = validationBodyOf(error);
+      if (body === undefined) {
+        throw error;
+      }
+      return Create_CRMScriptEntity_From(body);
+    }
   }
 }

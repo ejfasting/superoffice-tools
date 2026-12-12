@@ -6,6 +6,7 @@ import type { IChangeTracker } from "./changeTracker";
 import { NotSignedInError } from "../shared/auth/sessionGuard";
 import { errorSentence } from "../shared/errors";
 import type { ScriptInfo } from "../shared/explorer/explorerData";
+import { scriptLinkOf, tenantIfUnchanged } from "../shared/explorer/scriptIndex";
 import { scriptSourceOf } from "../shared/superoffice/scriptSource";
 
 /** Outcome of downloading several scripts. */
@@ -70,10 +71,18 @@ export interface IScriptService {
 
 /** Downloads scripts from SuperOffice into the workspace and tracks their changes. */
 export class ScriptService implements IScriptService {
+  /**
+   * @param httpService - Fetches the scripts.
+   * @param fileSystemService - Writes the scripts into the workspace.
+   * @param changeTracker - Stores the downloaded versions, or `undefined` when no folder is open.
+   * @param currentTenant - Gives the signed-in tenant (`contextIdentifier`), or `undefined` when
+   * signed out; recorded with each download so an upload knows where it goes.
+   */
   constructor(
     private readonly httpService: IHttpService,
     private readonly fileSystemService: IFileSystemService,
     private readonly changeTracker: IChangeTracker | undefined,
+    private readonly currentTenant: () => string | undefined,
   ) {}
 
   public async downloadScript(script: ScriptInfo): Promise<void> {
@@ -81,8 +90,9 @@ export class ScriptService implements IScriptService {
   }
 
   public async openNewScript(scriptEntity: CRMScriptEntity, folderPath: string): Promise<void> {
+    const tenantBefore = this.currentTenant();
     const filePath = await this.fileSystemService.writeNewScriptToFile(scriptEntity, folderPath);
-    await this.track(filePath, scriptEntity);
+    await this.track(filePath, scriptEntity, tenantBefore);
     await openInEditor(filePath);
   }
 
@@ -138,21 +148,30 @@ export class ScriptService implements IScriptService {
   }
 
   private async saveScript(script: ScriptInfo): Promise<Uri> {
+    const tenantBefore = this.currentTenant();
     const scriptEntity = await this.httpService.getScriptEntity(script.primaryKey);
     const filePath = await this.fileSystemService.writeScriptToFile(scriptEntity, script.path);
-    await this.track(filePath, scriptEntity);
+    await this.track(filePath, scriptEntity, tenantBefore);
     return filePath;
   }
 
   /**
    * Keeps a written script's source code as the server version, so the Changes tab shows the
-   * changes made after this.
+   * changes made after this, with the script's ID and tenant.
    * @param filePath - The written file.
    * @param scriptEntity - The script, with its source code.
+   * @param tenantBefore - The tenant signed in before the script was fetched. When it is not the
+   * one signed in now, the script may come from either, so it is tracked as not linked.
    * @returns Resolves once the version is stored.
    */
-  private async track(filePath: Uri, scriptEntity: CRMScriptEntity): Promise<void> {
-    await this.changeTracker?.trackScript(filePath, scriptSourceOf(scriptEntity));
+  private async track(
+    filePath: Uri,
+    scriptEntity: CRMScriptEntity,
+    tenantBefore: string | undefined,
+  ): Promise<void> {
+    const tenant = tenantIfUnchanged(tenantBefore, this.currentTenant());
+    const link = scriptLinkOf(scriptEntity, tenant);
+    await this.changeTracker?.trackScript(filePath, scriptSourceOf(scriptEntity), link);
   }
 }
 

@@ -126,6 +126,8 @@ function TabPanel({ tab, data, changes, filter, send }: TabPanelProps): ReactEle
           onOpenChange={(path) => send({ type: "openChange", path })}
           onOpenFile={(path) => send({ type: "openChangedFile", path })}
           onDiscard={(path) => send({ type: "discardChange", path })}
+          onUpload={(path) => send({ type: "uploadChange", path })}
+          onUploadAll={() => send({ type: "uploadAllChanges" })}
           emptyFocusId="explorer-tab-changes"
         />
       );

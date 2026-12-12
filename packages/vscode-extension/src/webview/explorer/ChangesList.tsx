@@ -17,6 +17,9 @@ export interface ChangesListProps {
   readonly onOpenChange: (path: string) => void;
   readonly onOpenFile: (path: string) => void;
   readonly onDiscard: (path: string) => void;
+  readonly onUpload: (path: string) => void;
+  /** Uploads every changed script, not only the ones the filter shows. */
+  readonly onUploadAll: () => void;
   /** The element to focus when the focused script was the last one, such as the Changes tab. */
   readonly emptyFocusId: string;
 }
@@ -24,9 +27,9 @@ export interface ChangesListProps {
 /**
  * The Changes tab: the downloaded scripts whose local file differs from the stored SuperOffice
  * version, as a flat tree with the same rows and keys as the Scripts tab. Clicking a row, or Enter
- * or Space on it, opens the diff. Open File and Discard Changes are hover buttons and, for keyboard
+ * or Space on it, opens the diff. Open File, Discard Changes and Upload are hover buttons and, for keyboard
  * users, `webview/context` menu entries that match the `change` section in each row's
- * `data-vscode-context`.
+ * `data-vscode-context`. An Upload All button above the rows uploads every changed script.
  * @param props - The changed scripts and what to do with them.
  * @returns The list, or a note when it is empty.
  */
@@ -52,23 +55,30 @@ export function ChangesList(props: ChangesListProps): ReactElement {
     );
   }
   return (
-    <ul
-      ref={focus.listRef}
-      className="tree"
-      role="tree"
-      aria-label="Changed scripts"
-      onKeyDown={keyboard.onKeyDown}
-      onFocus={focus.onFocus}
-    >
-      {entries.map(({ item, row }) => (
-        <ChangeItem
-          key={item.path}
-          item={item}
-          attributes={keyboard.itemAttributes(row, `${item.path}, changed`)}
-          list={props}
-        />
-      ))}
-    </ul>
+    <>
+      <div className="changes-toolbar">
+        <button type="button" className="button button-secondary" onClick={props.onUploadAll}>
+          <Codicon name="cloud-upload" /> Upload All
+        </button>
+      </div>
+      <ul
+        ref={focus.listRef}
+        className="tree"
+        role="tree"
+        aria-label="Changed scripts"
+        onKeyDown={keyboard.onKeyDown}
+        onFocus={focus.onFocus}
+      >
+        {entries.map(({ item, row }) => (
+          <ChangeItem
+            key={item.path}
+            item={item}
+            attributes={keyboard.itemAttributes(row, `${item.path}, changed`)}
+            list={props}
+          />
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -156,6 +166,15 @@ function ChangeItem({ item, attributes, list }: ChangeItemProps): ReactElement {
             icon="discard"
             label={`Discard changes to ${item.path}`}
             onClick={() => list.onDiscard(item.path)}
+          />
+          <ActionButton
+            icon="cloud-upload"
+            label={
+              item.linked
+                ? `Upload ${item.path} to SuperOffice`
+                : `Upload ${item.path} (download it again first)`
+            }
+            onClick={() => list.onUpload(item.path)}
           />
         </span>
       </div>

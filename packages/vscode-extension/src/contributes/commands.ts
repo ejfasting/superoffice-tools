@@ -6,12 +6,17 @@ import type { IExplorerStore } from "../services/explorerStore";
 import { isSignInCancelled } from "../shared/auth/signInCancelled";
 import type { IChangeTracker } from "../services/changeTracker";
 import type { DownloadResults, IScriptService } from "../services/scriptService";
+import type { IScriptUploadService } from "../services/scriptUploadService";
+import type { IConflictSnapshotStore } from "../services/conflictSnapshotStore";
 import { SessionExpiredError } from "../shared/auth/sessionGuard";
 import type { ScriptInfo } from "../shared/explorer/explorerData";
 import { errorSentence } from "../shared/errors";
 import { requestTabContent } from "../shared/webapiTester/requestTab";
 import { numberField, stringField } from "../shared/unknownValue";
 import { discardChanges, openChangedFile, showChanges } from "./changeCommands";
+import { forceUpload } from "./forceUploadCommand";
+import { uploadAllChanges } from "./uploadAllCommand";
+import { uploadChange } from "./uploadCommands";
 
 export enum Commands {
   Authenticate = "ejfasting.authenticate",
@@ -25,6 +30,9 @@ export enum Commands {
   ShowChanges = "ejfasting.changes.showChanges",
   OpenChangedFile = "ejfasting.changes.openFile",
   DiscardChanges = "ejfasting.changes.discard",
+  UploadChange = "ejfasting.changes.upload",
+  ForceUpload = "ejfasting.changes.forceUpload",
+  UploadAllChanges = "ejfasting.changes.uploadAll",
 }
 
 /** Services the commands act on. */
@@ -34,6 +42,10 @@ export interface CommandDependencies {
   readonly scriptService: IScriptService;
   /** `undefined` when no folder is open; its commands are only run from the explorer's Changes tab. */
   readonly changeTracker: IChangeTracker | undefined;
+  /** `undefined` when no folder is open, like {@link CommandDependencies.changeTracker}. */
+  readonly scriptUploadService: IScriptUploadService | undefined;
+  /** The SuperOffice code of each upload conflict, which the conflict diff shows. */
+  readonly conflictSnapshots: IConflictSnapshotStore;
   readonly explorerStore: IExplorerStore;
   readonly detailsPanels: DetailsPanels;
   readonly apiSpecService: IApiSpecService;
@@ -69,6 +81,9 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
     [Commands.ShowChanges]: (arg) => showChanges(deps.changeTracker, arg),
     [Commands.OpenChangedFile]: (arg) => openChangedFile(deps.changeTracker, arg),
     [Commands.DiscardChanges]: (arg) => discardChanges(deps.changeTracker, arg),
+    [Commands.UploadChange]: (arg) => uploadChange(deps, arg),
+    [Commands.ForceUpload]: () => forceUpload(deps),
+    [Commands.UploadAllChanges]: () => uploadAllChanges(deps),
   };
   for (const command of Object.values(Commands)) {
     context.subscriptions.push(commands.registerCommand(command, handlers[command]));
@@ -221,13 +236,15 @@ function showScriptNotFound(): void {
 }
 
 /** A button on a notification, and the command it runs. */
-interface NotificationAction {
+export interface NotificationAction {
   readonly label: string;
   readonly command: Commands;
+  /** The argument the command gets, such as `{ primaryKey }`; none when left out. */
+  readonly arg?: unknown;
 }
 
 const REFRESH: NotificationAction = { label: "Refresh", command: Commands.RefreshExplorer };
-const SIGN_IN: NotificationAction = { label: "Sign in", command: Commands.Authenticate };
+export const SIGN_IN: NotificationAction = { label: "Sign in", command: Commands.Authenticate };
 
 /**
  * Tells the user their session has expired, with a Sign in button.
@@ -245,7 +262,7 @@ export function showSessionExpired(message: string): void {
  * @param message - The error; it already says what to do.
  * @param action - The button.
  */
-function showErrorWithAction(message: string, action: NotificationAction): void {
+export function showErrorWithAction(message: string, action: NotificationAction): void {
   // Not awaited: a notification left open must not keep the command running.
   void window.showErrorMessage(message, action.label).then((choice) => runAction(choice, action));
 }
@@ -257,6 +274,6 @@ function showErrorWithAction(message: string, action: NotificationAction): void 
  */
 function runAction(choice: string | undefined, action: NotificationAction): void {
   if (choice === action.label) {
-    void commands.executeCommand(action.command);
+    void commands.executeCommand(action.command, action.arg);
   }
 }

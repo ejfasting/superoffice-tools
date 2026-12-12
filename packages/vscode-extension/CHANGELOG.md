@@ -4,6 +4,10 @@ All notable changes to SuperOffice Tools are listed here. The format follows [Ke
 
 ## [Unreleased]
 
+### Added
+
+- Upload changed scripts to SuperOffice from the Changes tab, one at a time or all at once. If a script was changed in SuperOffice after you downloaded it, the upload stops and Show Diff lets you compare, merge and then Force Upload.
+
 ### Changed
 
 - Local changes to downloaded scripts are listed in a new Changes tab in the SuperOffice explorer instead of in the Source Control panel. Click a script to see its changes; hover or right-click it to open the file or discard the changes. Once the explorer has been opened, the sidebar icon shows how many scripts changed.

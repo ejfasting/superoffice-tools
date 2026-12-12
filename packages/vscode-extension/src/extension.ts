@@ -4,7 +4,7 @@ import type { LanguageClient } from "vscode-languageclient/node";
 import { registerAuthenticationProvider } from "./contributes/authentication";
 import { registerCommands } from "./contributes/commands";
 import { registerBuiltinsFileSystem, startLanguageClient } from "./contributes/language";
-import { registerChangeTracking } from "./contributes/changeTracking";
+import { registerChangeTracking, registerConflictDiff } from "./contributes/changeTracking";
 import { registerViews } from "./contributes/views";
 import { DetailsPanels } from "./providers/detailsPanels";
 import { RequestPanels } from "./providers/requestPanels";
@@ -14,10 +14,17 @@ import { ApiSpecService } from "./services/apiSpecService";
 import { AuthenticationService } from "./services/authenticationService";
 import { ExplorerStore } from "./services/explorerStore";
 import type { IExplorerStore } from "./services/explorerStore";
+import type { IChangeTracker } from "./services/changeTracker";
 import { TextFileService } from "./services/textFileService";
+import type { ITextFileService } from "./services/textFileService";
 import { FileSystemService } from "./services/fileSystemService";
+import type { IFileSystemService } from "./services/fileSystemService";
 import { HttpService } from "./services/httpService";
+import type { IHttpService } from "./services/httpService";
 import { ScriptService } from "./services/scriptService";
+import type { IScriptService } from "./services/scriptService";
+import { ScriptUploadService } from "./services/scriptUploadService";
+import type { IScriptUploadService } from "./services/scriptUploadService";
 import { summarizeCatalog } from "./shared/webapiTester/apiEndpoints";
 import type { SuperOfficeAuthenticationSession } from "./shared/auth/session";
 import { stringField } from "./shared/unknownValue";
@@ -41,7 +48,11 @@ export async function activate(context: ExtensionContext): Promise<void> {
     authProvider.getCurrentSession();
   const httpService = new HttpService(authProvider, currentSession);
   const changeTracker = await registerChangeTracking(context, textFiles, log);
-  const scriptService = new ScriptService(httpService, fileSystemService, changeTracker);
+  const conflictSnapshots = registerConflictDiff(context);
+  const { scriptService, scriptUploadService } = createScriptServices(
+    { httpService, fileSystemService, textFiles, changeTracker },
+    () => currentSession()?.contextIdentifier,
+  );
 
   const apiSpecService = new ApiSpecService(context.asAbsolutePath(join("dist", "webapi-spec")));
   const explorerStore = new ExplorerStore(httpService, async () =>
@@ -61,6 +72,8 @@ export async function activate(context: ExtensionContext): Promise<void> {
     authProviderId: publisher.toLowerCase(),
     scriptService,
     changeTracker,
+    scriptUploadService,
+    conflictSnapshots,
     explorerStore,
     detailsPanels,
     apiSpecService,
@@ -103,6 +116,41 @@ function createCoreServices(context: ExtensionContext, publisher: string): CoreS
     log,
   );
   return { log, textFiles, fileSystemService, authProvider };
+}
+
+/** What the script services are built on. */
+interface ScriptServiceDependencies {
+  readonly httpService: IHttpService;
+  readonly fileSystemService: IFileSystemService;
+  readonly textFiles: ITextFileService;
+  /** `undefined` when no folder is open. */
+  readonly changeTracker: IChangeTracker | undefined;
+}
+
+/** The services that download and upload scripts. */
+interface ScriptServices {
+  readonly scriptService: IScriptService;
+  /** `undefined` when no folder is open: there are no tracked scripts to upload. */
+  readonly scriptUploadService: IScriptUploadService | undefined;
+}
+
+/**
+ * Creates the services that download scripts into the workspace and upload changed ones.
+ * @param deps - The HTTP, file and change-tracking services they use.
+ * @param currentTenant - Gives the signed-in tenant (`contextIdentifier`), or `undefined` when signed out.
+ * @returns The created services.
+ */
+function createScriptServices(
+  deps: ScriptServiceDependencies,
+  currentTenant: () => string | undefined,
+): ScriptServices {
+  const { httpService, fileSystemService, textFiles, changeTracker } = deps;
+  return {
+    scriptService: new ScriptService(httpService, fileSystemService, changeTracker, currentTenant),
+    scriptUploadService:
+      changeTracker &&
+      new ScriptUploadService(httpService, changeTracker, textFiles, currentTenant),
+  };
 }
 
 /**

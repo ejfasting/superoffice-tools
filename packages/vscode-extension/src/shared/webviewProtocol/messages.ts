@@ -92,6 +92,21 @@ export interface DiscardChangeMessage {
   readonly path: string;
 }
 
+/** Asks the host to confirm and upload a changed script to SuperOffice. Sent by the Changes tab. */
+export interface UploadChangeMessage {
+  readonly type: "uploadChange";
+  /** The script's workspace-relative path; the host looks it up again in the changed scripts. */
+  readonly path: string;
+}
+
+/**
+ * Asks the host to confirm and upload every changed script that can be uploaded. Sent by the
+ * Changes tab's Upload All button. The host takes the scripts from its own list.
+ */
+export interface UploadAllChangesMessage {
+  readonly type: "uploadAllChanges";
+}
+
 /** Messages the explorer sidebar sends to the extension. */
 export type ExplorerToExtensionMessage =
   | ReadyMessage
@@ -104,7 +119,9 @@ export type ExplorerToExtensionMessage =
   | OpenEndpointMessage
   | OpenChangeMessage
   | OpenChangedFileMessage
-  | DiscardChangeMessage;
+  | DiscardChangeMessage
+  | UploadChangeMessage
+  | UploadAllChangesMessage;
 
 /** Gives the explorer everything it shows. Sent after `ready` and whenever the data changes. */
 export interface ExplorerStateMessage {

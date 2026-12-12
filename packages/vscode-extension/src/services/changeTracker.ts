@@ -3,6 +3,7 @@ import { toChangedScriptItem } from "../shared/explorer/changedScripts";
 import type { ChangedScriptItem } from "../shared/explorer/changedScripts";
 import { SCRIPT_FILE_GLOB } from "../shared/explorer/scriptFilePath";
 import { indexKeyOf } from "../shared/explorer/scriptIndex";
+import type { ScriptLink } from "../shared/explorer/scriptIndex";
 import type { IScriptOriginalStore } from "./scriptOriginalStore";
 import type { ITextFileService } from "./textFileService";
 
@@ -13,6 +14,14 @@ const REFRESH_DELAY_MS = 300;
 export interface ChangedScript extends ChangedScriptItem {
   /** The local file. */
   readonly fileUri: Uri;
+  /** Where the script came from in SuperOffice, or `undefined` when its index entry does not say. */
+  readonly link: ScriptLink | undefined;
+}
+
+/** A tracked file's stored SuperOffice version and where the script came from. */
+interface TrackedVersion {
+  readonly content: string;
+  readonly link: ScriptLink | undefined;
 }
 
 /**
@@ -50,6 +59,22 @@ export interface IChangeTracker {
   findChangedScript(path: string): ChangedScript | undefined;
 
   /**
+   * Finds a downloaded file and where it came from, whether or not it is changed now, for example
+   * after the user made it equal to the stored version again while merging a conflict.
+   * @param file - The downloaded file.
+   * @returns The script in the same shape as a changed one, or `undefined` when the file is not
+   * tracked.
+   */
+  findTrackedScript(file: Uri): ChangedScript | undefined;
+
+  /**
+   * Gives the SuperOffice version stored for a downloaded file.
+   * @param file - The downloaded file.
+   * @returns The stored source code, or `undefined` when the file is not tracked.
+   */
+  getOriginalContent(file: Uri): string | undefined;
+
+  /**
    * Loads the stored versions from disk and compares them with the local files. Called once on
    * activation.
    * @returns Resolves once the first list of changed scripts is ready.
@@ -61,10 +86,11 @@ export interface IChangeTracker {
    * changes. Called right after a script is downloaded and written.
    * @param file - The downloaded file.
    * @param originalContent - The script's source code in SuperOffice.
+   * @param link - Where the script came from, or `undefined` when that is not known.
    * @returns Resolves once the version is stored.
    * @throws FileSystemError when the version cannot be written.
    */
-  trackScript(file: Uri, originalContent: string): Promise<void>;
+  trackScript(file: Uri, originalContent: string, link: ScriptLink | undefined): Promise<void>;
 
   /**
    * Overwrites the local file with its stored SuperOffice version, like `git checkout -- <file>`.
@@ -81,7 +107,7 @@ export interface IChangeTracker {
  */
 export class ChangeTracker implements IChangeTracker, OriginalContentSource, Disposable {
   /** The stored versions, keyed by {@link fileKey}. */
-  private readonly originals = new Map<string, string>();
+  private readonly originals = new Map<string, TrackedVersion>();
   private changedScripts: readonly ChangedScript[] = [];
   private readonly watcher: FileSystemWatcher;
   private readonly disposables: Disposable[] = [];
@@ -124,23 +150,33 @@ export class ChangeTracker implements IChangeTracker, OriginalContentSource, Dis
     return this.changedScripts.find((script) => script.path === path);
   }
 
+  public findTrackedScript(file: Uri): ChangedScript | undefined {
+    const key = fileKey(file);
+    const tracked = this.originals.get(key);
+    return tracked && this.toScript(Uri.parse(key), tracked.link);
+  }
+
   public getOriginalContent(file: Uri): string | undefined {
-    return this.originals.get(fileKey(file));
+    return this.originals.get(fileKey(file))?.content;
   }
 
   public async initialize(): Promise<void> {
-    for (const { file, content } of await this.store.readAll()) {
-      this.originals.set(fileKey(file), content);
+    for (const { file, content, link } of await this.store.readAll()) {
+      this.originals.set(fileKey(file), { content, link });
       // A diff restored with the window may already be open, showing nothing until told.
       this._onDidChangeOriginal.fire(file);
     }
     await this.refresh();
   }
 
-  public async trackScript(file: Uri, originalContent: string): Promise<void> {
-    this.originals.set(fileKey(file), originalContent);
+  public async trackScript(
+    file: Uri,
+    originalContent: string,
+    link: ScriptLink | undefined,
+  ): Promise<void> {
+    this.originals.set(fileKey(file), { content: originalContent, link });
     this._onDidChangeOriginal.fire(file);
-    await this.store.save(file, originalContent);
+    await this.store.save(file, originalContent, link);
     // The download also wrote the file, so the watcher's event joins this one refresh.
     this.scheduleRefresh();
   }
@@ -168,19 +204,29 @@ export class ChangeTracker implements IChangeTracker, OriginalContentSource, Dis
     this.refreshTimer = setTimeout(() => void this.refresh(), REFRESH_DELAY_MS);
   }
 
+  /**
+   * Describes a tracked file as the Changes tab and the upload commands see it.
+   * @param fileUri - The file, as a local file.
+   * @param link - Where the script came from, or `undefined` when its index entry does not say.
+   * @returns The script.
+   */
+  private toScript(fileUri: Uri, link: ScriptLink | undefined): ChangedScript {
+    const relativePath = indexKeyOf(this.workspaceRoot.path, fileUri.path);
+    return { ...toChangedScriptItem(relativePath, link !== undefined), fileUri, link };
+  }
+
   /** Compares every tracked file with its stored version and publishes the changed ones. */
   private async refresh(): Promise<void> {
     const generation = ++this.refreshGeneration;
     const changed: ChangedScript[] = [];
-    for (const [key, original] of this.originals) {
+    for (const [key, { content, link }] of this.originals) {
       const fileUri = Uri.parse(key);
       const local = await this.textFiles.readFile(fileUri);
       // A file deleted locally is not listed: there is nothing to diff or discard into.
-      if (local === undefined || local === original) {
+      if (local === undefined || local === content) {
         continue;
       }
-      const item = toChangedScriptItem(indexKeyOf(this.workspaceRoot.path, fileUri.path));
-      changed.push({ ...item, fileUri });
+      changed.push(this.toScript(fileUri, link));
     }
     if (generation !== this.refreshGeneration) {
       return;

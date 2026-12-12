@@ -94,3 +94,9 @@
   outline-offset: -1px;
   background: var(--vscode-list-focusBackground, var(--vscode-list-hoverBackground));
 }
+
+.changes-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 8px;
+}
