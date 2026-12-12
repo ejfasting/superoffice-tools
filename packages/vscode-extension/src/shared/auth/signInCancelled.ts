@@ -34,3 +34,30 @@ export function isSignInCancelled(error: unknown): boolean {
     error.message === CONSENT_DECLINED_MESSAGE
   );
 }
+
+/**
+ * Gives the error a sign-in was aborted with, so a timeout or Cancel keeps its own message.
+ * @param signal - The aborted signal.
+ * @returns The abort reason, or a cancellation when the reason is not an error.
+ */
+export function abortReason(signal: AbortSignal): Error {
+  return signal.reason instanceof Error ? signal.reason : new SignInCancelledError();
+}
+
+/**
+ * Waits for a step of a sign-in, but stops waiting when the sign-in is aborted, so a step that
+ * never settles cannot keep it pending past Cancel or the timeout.
+ * @param step - The step's promise.
+ * @param signal - The sign-in's abort signal.
+ * @returns The step's result, or a rejection with the abort reason if the sign-in is aborted first.
+ */
+export function untilAborted<T>(step: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) {
+    return Promise.reject(abortReason(signal));
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = (): void => reject(abortReason(signal));
+    signal.addEventListener("abort", onAbort, { once: true });
+    step.then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
+  });
+}

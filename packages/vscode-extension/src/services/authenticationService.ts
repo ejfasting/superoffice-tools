@@ -17,7 +17,7 @@ import {
 } from "../shared/auth/authorizationCode";
 import { parseToken } from "../shared/auth/session";
 import type { Token } from "../shared/auth/session";
-import { SignInCancelledError } from "../shared/auth/signInCancelled";
+import { abortReason, SignInCancelledError, untilAborted } from "../shared/auth/signInCancelled";
 import { signInCallbackUri, signInState } from "../shared/auth/signInCallback";
 
 const CLIENT_ID = `1a5764a8090f136cc9d30f381626d5fa`;
@@ -106,7 +106,9 @@ export class AuthenticationService implements IAuthenticationService, Disposable
     }
 
     try {
-      const state = await callbackState();
+      // Everything from here to opening the browser runs without a pause, so a sign-in that is
+      // cancelled or times out while VS Code builds the callback never opens the browser.
+      const state = await untilAborted(callbackState(), abort.signal);
       const codeVerifier = toBase64UrlEncoding(randomBytes(32));
       const authorizePage = authorizeUrl({
         environment,
@@ -201,15 +203,6 @@ async function requestToken(
 async function callbackState(): Promise<string> {
   const callback = await env.asExternalUri(Uri.parse(signInCallbackUri(env.uriScheme)));
   return signInState(uuid(), callback.toString());
-}
-
-/**
- * Gives the error a sign-in was aborted with, so a timeout or Cancel keeps its own message.
- * @param signal - The aborted signal.
- * @returns The abort reason, or a cancellation when the reason is not an error.
- */
-function abortReason(signal: AbortSignal): Error {
-  return signal.reason instanceof Error ? signal.reason : new SignInCancelledError();
 }
 
 function toBase64UrlEncoding(buffer: Buffer): string {
