@@ -7,13 +7,8 @@ interface Directive {
   end: number;
 }
 
-/**
- * Returns the `#include` directives in `text`: lines consisting solely of the directive, outside
- * of line comments, block comments and string literals. A block comment or string without a
- * closing delimiter is not treated as one.
- * @param text - The script.
- * @returns The directives, in order.
- */
+// A directive is a line holding only `#include "name"`, outside line comments, block comments
+// and string literals. A block comment or string without a closing delimiter is not one.
 function findDirectives(text: string): Directive[] {
   const directives: Directive[] = [];
   let i = 0;
@@ -79,16 +74,8 @@ function indexOfLineEnd(text: string, from: number): number {
   return text.length;
 }
 
-/**
- * Expands the includes in `text`. Yields each location whose content is needed and expects
- * that content to be passed back through `next()`.
- * @param text - The script to expand.
- * @param location - Where `text` comes from.
- * @param host - Resolves include names.
- * @param seen - The locations being expanded, to detect cycles.
- * @yields The location of each included script whose content is needed.
- * @returns The expanded text and its segments.
- */
+// Yields the location of each included script whose content is needed, and expects that content
+// back through `next()`. `seen` holds the locations being expanded, to detect cycles.
 function* expand(
   text: string,
   location: string,
@@ -100,61 +87,60 @@ function* expand(
   }
   seen.add(location);
 
-  let result = "";
+  const result: ExpandResult = { expanded: "", segments: [] };
   let lastIndex = 0;
-  const segments: IncludeSegment[] = [];
-
-  for (const { name, start: directiveStart, end: directiveEnd } of findDirectives(text)) {
-    const before = text.slice(lastIndex, directiveStart);
-    segments.push({
-      generatedStart: result.length,
-      generatedEnd: result.length + before.length,
-      sourceLocation: location,
-      sourceStart: lastIndex,
-    });
-    result += before;
-
-    const targetLocation = host.resolveIncludeName(name, location);
+  for (const directive of findDirectives(text)) {
+    appendSource(result, text, location, lastIndex, directive.start);
+    const targetLocation = host.resolveIncludeName(directive.name, location);
     if (!targetLocation) {
-      throw new Error(`Cannot resolve include '${name}' from ${location}`);
+      throw new Error(`Cannot resolve include '${directive.name}' from ${location}`);
     }
     const includedText = yield targetLocation;
     const nested = yield* expand(includedText, targetLocation, host, new Set(seen));
-
-    // Replaces any directive recorded by a deeper level with this document's directive.
-    const includedVia: IncludeDirective = { location, start: directiveStart, end: directiveEnd };
-    for (const seg of nested.segments) {
-      segments.push({
-        ...seg,
-        generatedStart: seg.generatedStart + result.length,
-        generatedEnd: seg.generatedEnd + result.length,
-        includedVia,
-      });
-    }
-    result += nested.expanded;
-    lastIndex = directiveEnd;
+    appendIncluded(result, nested, { location, start: directive.start, end: directive.end });
+    lastIndex = directive.end;
   }
-
-  const tail = text.slice(lastIndex);
-  segments.push({
-    generatedStart: result.length,
-    generatedEnd: result.length + tail.length,
-    sourceLocation: location,
-    sourceStart: lastIndex,
-  });
-  result += tail;
-
-  return { expanded: result, segments };
+  appendSource(result, text, location, lastIndex, text.length);
+  return result;
 }
 
-/**
- * Replaces every `#include` directive with the included script's text, recursively.
- * @param text - The script to expand.
- * @param location - Where `text` comes from, used to resolve relative includes.
- * @param host - Finds and reads included scripts; may answer asynchronously.
- * @returns The expanded text and the segments that map it back to the original files.
- * @throws Error when scripts include each other in a cycle.
- */
+function appendSource(
+  result: ExpandResult,
+  text: string,
+  location: string,
+  start: number,
+  end: number,
+): void {
+  const piece = text.slice(start, end);
+  result.segments.push({
+    generatedStart: result.expanded.length,
+    generatedEnd: result.expanded.length + piece.length,
+    sourceLocation: location,
+    sourceStart: start,
+  });
+  result.expanded += piece;
+}
+
+// Replaces any directive recorded by a deeper level with this document's directive.
+function appendIncluded(
+  result: ExpandResult,
+  nested: ExpandResult,
+  includedVia: IncludeDirective,
+): void {
+  const offset = result.expanded.length;
+  for (const segment of nested.segments) {
+    result.segments.push({
+      ...segment,
+      generatedStart: segment.generatedStart + offset,
+      generatedEnd: segment.generatedEnd + offset,
+      includedVia,
+    });
+  }
+  result.expanded += nested.expanded;
+}
+
+// Replaces every `#include` directive with the included script's text, recursively. Throws when
+// scripts include each other in a cycle or an include name cannot be resolved.
 export async function expandIncludes(
   text: string,
   location: string,
@@ -168,14 +154,8 @@ export async function expandIncludes(
   return step.value;
 }
 
-/**
- * Synchronous version of {@link expandIncludes}, for hosts that read scripts synchronously.
- * @param text - The script to expand.
- * @param location - Where `text` comes from, used to resolve relative includes.
- * @param host - Finds and reads included scripts; `readContent` must return a string.
- * @returns The expanded text and the segments that map it back to the original files.
- * @throws Error when the host returns a Promise, or scripts include each other in a cycle.
- */
+// The synchronous form of `expandIncludes`. Also throws when the host's `readContent` returns a
+// Promise.
 export function expandIncludesSync(
   text: string,
   location: string,
@@ -195,14 +175,8 @@ export function expandIncludesSync(
   return step.value;
 }
 
-/**
- * Returns the segment whose `[generatedStart, generatedEnd)` range contains `offset`. An
- * offset equal to the end of the last segment (the end of the document) returns the last
- * segment.
- * @param segments - The segments from {@link expandIncludes}.
- * @param offset - An offset in the expanded text.
- * @returns The segment, or `undefined` when the offset is outside every segment.
- */
+// An offset equal to the end of the last segment (the end of the document) returns the last
+// segment.
 export function findSegment(
   segments: IncludeSegment[],
   offset: number,
@@ -224,12 +198,6 @@ export function findSegment(
   return last && offset === last.generatedEnd ? last : undefined;
 }
 
-/**
- * Maps an offset in expanded text back to the file and offset it came from.
- * @param segments - The segments from {@link expandIncludes}.
- * @param offset - An offset in the expanded text.
- * @returns The original location and offset, or `undefined` when the offset is outside every segment.
- */
 export function offsetToOriginal(
   segments: IncludeSegment[],
   offset: number,
