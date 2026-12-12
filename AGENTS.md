@@ -101,15 +101,15 @@ Commit messages are one imperative sentence that says what changed ("Fix sign-in
 
 Each folder under `packages/vscode-extension/src/` has one job:
 
-| Folder         | Holds                                                                                                                                                         |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `extension.ts` | `activate`: creates every service and provider and passes them their dependencies.                                                                            |
-| `contributes/` | Registration with VS Code: commands, views, source control, authentication, language client. One file per contribution point, named after it (`commands.ts`). |
-| `providers/`   | Classes that implement a VS Code provider interface, and the webview views and panels.                                                                        |
-| `services/`    | I/O (HTTP, files, secrets) and state. Services throw; they do not show messages.                                                                              |
-| `shared/`      | Pure logic and types: no `vscode` import, no I/O. Used by the host and the webviews, and where most unit tests point.                                         |
-| `webview/`     | The React app. `host/` talks to the extension, `components/` holds reusable parts, one folder per view.                                                       |
-| `language/`    | The CRMScript language server entry point.                                                                                                                    |
+| Folder         | Holds                                                                                                                                                                                                                                                                      |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `extension.ts` | `activate`: creates every service and provider and passes them their dependencies.                                                                                                                                                                                         |
+| `contributes/` | Registration with VS Code: commands, views, change tracking, authentication, language client. One file per contribution point, named after it (`commands.ts`); a feature's command handlers may live in their own file (`changeCommands.ts`), registered in `commands.ts`. |
+| `providers/`   | Classes that implement a VS Code provider interface, and the webview views and panels.                                                                                                                                                                                     |
+| `services/`    | I/O (HTTP, files, secrets) and state. Services throw; they do not show messages.                                                                                                                                                                                           |
+| `shared/`      | Pure logic and types: no `vscode` import, no I/O. Used by the host and the webviews, and where most unit tests point.                                                                                                                                                      |
+| `webview/`     | The React app. `host/` talks to the extension, `components/` holds reusable parts, one folder per view.                                                                                                                                                                    |
+| `language/`    | The CRMScript language server entry point.                                                                                                                                                                                                                                 |
 
 - No other top-level folders, and no catch-all files such as `utils.ts` or `helpers.ts`. Name a file after what it does.
 - If a function does not need `vscode` or I/O, it goes in `shared/`, even if only the host uses it. Nothing in `shared/` imports `vscode` _(lint)_.
@@ -137,7 +137,7 @@ Each folder under `packages/vscode-extension/src/` has one job:
 - The JSDoc for a public member goes on the interface. The class does not repeat it.
 - `dispose()` is not part of the interface; the class implements `Disposable` separately, and whoever creates it disposes it.
 - Tests fake a service by implementing its interface.
-- Only `TextFileService` calls `workspace.fs` _(lint)_. It reads and writes text files at any path and knows nothing about SuperOffice. Services that know which files to use (`FileSystemService` for the `.suo` file and downloaded scripts, `ScmService` for `.superoffice/index.json` and `objects/`) go through `ITextFileService`.
+- Only `TextFileService` calls `workspace.fs` _(lint)_. It reads and writes text files at any path and knows nothing about SuperOffice. Services that know which files to use (`FileSystemService` for the `.suo` file and downloaded scripts, `ScriptOriginalStore` for `.superoffice/index.json` and `objects/`) go through `ITextFileService`.
 - An interface for something that is not a service, such as `SessionGuard` (what the HTTP layer needs from the authentication provider), is named for its role, without `I`.
 
 ## Talking to SuperOffice

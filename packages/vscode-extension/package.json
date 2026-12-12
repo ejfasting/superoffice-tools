@@ -116,14 +116,18 @@
         "title": "New Script"
       },
       {
-        "command": "ejfasting.scm.discardChanges",
-        "title": "Discard Changes",
-        "icon": "$(discard)"
+        "command": "ejfasting.changes.showChanges",
+        "title": "Show Changes"
       },
       {
-        "command": "ejfasting.scm.openFile",
+        "command": "ejfasting.changes.openFile",
         "title": "Open File",
         "icon": "$(go-to-file)"
+      },
+      {
+        "command": "ejfasting.changes.discard",
+        "title": "Discard Changes",
+        "icon": "$(discard)"
       }
     ],
     "viewsContainers": {
@@ -188,6 +192,18 @@
         {
           "command": "ejfasting.api.openEndpoint",
           "when": "false"
+        },
+        {
+          "command": "ejfasting.changes.showChanges",
+          "when": "false"
+        },
+        {
+          "command": "ejfasting.changes.openFile",
+          "when": "false"
+        },
+        {
+          "command": "ejfasting.changes.discard",
+          "when": "false"
         }
       ],
       "view/title": [
@@ -198,6 +214,16 @@
         }
       ],
       "webview/context": [
+        {
+          "command": "ejfasting.changes.openFile",
+          "group": "0_change@0",
+          "when": "webviewId == 'ejfasting.view.explorer' && webviewSection == 'change'"
+        },
+        {
+          "command": "ejfasting.changes.discard",
+          "group": "0_change@1",
+          "when": "webviewId == 'ejfasting.view.explorer' && webviewSection == 'change'"
+        },
         {
           "command": "ejfasting.script.download",
           "group": "0_script@1",
@@ -212,30 +238,6 @@
           "command": "ejfasting.script.downloadFolder",
           "group": "0_script@1",
           "when": "webviewId == 'ejfasting.view.explorer' && webviewSection == 'folder'"
-        }
-      ],
-      "scm/resourceState/context": [
-        {
-          "command": "ejfasting.scm.discardChanges",
-          "group": "inline",
-          "when": "scmProvider == superoffice"
-        },
-        {
-          "command": "ejfasting.scm.openFile",
-          "group": "inline",
-          "when": "scmProvider == superoffice"
-        }
-      ],
-      "scm/resourceState/inline": [
-        {
-          "command": "ejfasting.scm.discardChanges",
-          "group": "inline",
-          "when": "scmProvider == superoffice"
-        },
-        {
-          "command": "ejfasting.scm.openFile",
-          "group": "inline",
-          "when": "scmProvider == superoffice"
         }
       ]
     }

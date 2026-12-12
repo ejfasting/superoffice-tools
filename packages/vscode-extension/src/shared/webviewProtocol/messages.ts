@@ -1,5 +1,6 @@
 import type { ApiKind, ApiOperation, ApiParameter } from "@ejfasting/webapi-spec";
 import type { RequestInput } from "../webapiTester/apiRequest";
+import type { ChangedScriptItem } from "../explorer/changedScripts";
 import type { ExplorerState, ExtraTable, LoadState } from "../explorer/explorerData";
 import type { ScriptFormData, ScriptFormValues } from "../scriptDetails/scriptForm";
 import type { ApiResponse } from "../webapiTester/responseFormat";
@@ -70,6 +71,27 @@ export interface OpenEndpointMessage {
   readonly id: string;
 }
 
+/** Asks the host to open a diff of a changed script against its stored SuperOffice version. Sent by the Changes tab. */
+export interface OpenChangeMessage {
+  readonly type: "openChange";
+  /** The script's workspace-relative path; the host looks it up again in the changed scripts. */
+  readonly path: string;
+}
+
+/** Asks the host to open a changed script's local file. Sent by the Changes tab. */
+export interface OpenChangedFileMessage {
+  readonly type: "openChangedFile";
+  /** The script's workspace-relative path; the host looks it up again in the changed scripts. */
+  readonly path: string;
+}
+
+/** Asks the host to confirm and discard the local changes to a script. Sent by the Changes tab. */
+export interface DiscardChangeMessage {
+  readonly type: "discardChange";
+  /** The script's workspace-relative path; the host looks it up again in the changed scripts. */
+  readonly path: string;
+}
+
 /** Messages the explorer sidebar sends to the extension. */
 export type ExplorerToExtensionMessage =
   | ReadyMessage
@@ -79,7 +101,10 @@ export type ExplorerToExtensionMessage =
   | DownloadFolderMessage
   | NewScriptMessage
   | OpenExtraTableMessage
-  | OpenEndpointMessage;
+  | OpenEndpointMessage
+  | OpenChangeMessage
+  | OpenChangedFileMessage
+  | DiscardChangeMessage;
 
 /** Gives the explorer everything it shows. Sent after `ready` and whenever the data changes. */
 export interface ExplorerStateMessage {
@@ -87,8 +112,17 @@ export interface ExplorerStateMessage {
   readonly state: ExplorerState;
 }
 
-/** Messages the extension sends to the explorer sidebar. A union with one member, so more messages can be added. */
-export type ExtensionToExplorerMessage = ExplorerStateMessage;
+/**
+ * Gives the explorer's Changes tab the changed scripts. Sent after `ready` and whenever the list
+ * changes; empty when no folder is open.
+ */
+export interface ChangedScriptsMessage {
+  readonly type: "changedScripts";
+  readonly items: readonly ChangedScriptItem[];
+}
+
+/** Messages the extension sends to the explorer sidebar. */
+export type ExtensionToExplorerMessage = ExplorerStateMessage | ChangedScriptsMessage;
 
 // Details tabs
 
@@ -232,5 +266,11 @@ export type ExplorerItemContext =
        * entry is only offered when it is set: no folder has ID 0, which a `when` clause reads as false.
        */
       readonly hierarchyId: number | undefined;
+      readonly preventDefaultContextMenuItems: true;
+    }
+  | {
+      readonly webviewSection: "change";
+      /** The changed script's workspace-relative path; the command looks it up again. */
+      readonly path: string;
       readonly preventDefaultContextMenuItems: true;
     };

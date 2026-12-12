@@ -1,16 +1,17 @@
-import { authentication, commands, ExtensionContext, ProgressLocation, Uri, window } from "vscode";
+import { authentication, commands, ExtensionContext, ProgressLocation, window } from "vscode";
 import { DetailsPanels } from "../providers/detailsPanels";
 import { RequestPanels } from "../providers/requestPanels";
 import type { IApiSpecService } from "../services/apiSpecService";
 import type { IExplorerStore } from "../services/explorerStore";
 import { isSignInCancelled } from "../shared/auth/signInCancelled";
-import type { IScmService } from "../services/scmService";
+import type { IChangeTracker } from "../services/changeTracker";
 import type { DownloadResults, IScriptService } from "../services/scriptService";
 import { SessionExpiredError } from "../shared/auth/sessionGuard";
 import type { ScriptInfo } from "../shared/explorer/explorerData";
 import { errorSentence } from "../shared/errors";
 import { requestTabContent } from "../shared/webapiTester/requestTab";
-import { isRecord, numberField, stringField } from "../shared/unknownValue";
+import { numberField, stringField } from "../shared/unknownValue";
+import { discardChanges, openChangedFile, showChanges } from "./changeCommands";
 
 export enum Commands {
   Authenticate = "ejfasting.authenticate",
@@ -21,8 +22,9 @@ export enum Commands {
   NewScript = "ejfasting.script.new",
   ViewExtraTable = "ejfasting.extraTable.viewDetails",
   OpenEndpoint = "ejfasting.api.openEndpoint",
-  DiscardChanges = "ejfasting.scm.discardChanges",
-  OpenFile = "ejfasting.scm.openFile",
+  ShowChanges = "ejfasting.changes.showChanges",
+  OpenChangedFile = "ejfasting.changes.openFile",
+  DiscardChanges = "ejfasting.changes.discard",
 }
 
 /** Services the commands act on. */
@@ -30,8 +32,8 @@ export interface CommandDependencies {
   /** The SuperOffice authentication provider's ID. */
   readonly authProviderId: string;
   readonly scriptService: IScriptService;
-  /** `undefined` when no folder is open; its commands are only offered in the source control view. */
-  readonly scmService: IScmService | undefined;
+  /** `undefined` when no folder is open; its commands are only run from the explorer's Changes tab. */
+  readonly changeTracker: IChangeTracker | undefined;
   readonly explorerStore: IExplorerStore;
   readonly detailsPanels: DetailsPanels;
   readonly apiSpecService: IApiSpecService;
@@ -45,7 +47,8 @@ type CommandHandler = (arg: unknown) => unknown;
 
 /**
  * Registers the extension's commands.
- * Explorer commands take a plain object argument (`{ primaryKey }`, `{ path }`, `{ hierarchyId }`, `{ name }` or `{ id }`). The explorer
+ * Explorer commands take a plain object argument (`{ primaryKey }`, `{ path }`, `{ hierarchyId }`, `{ name }` or `{ id }`);
+ * the Changes tab's commands take the changed script's `{ path }`. The explorer
  * webview passes it when an item is clicked, and VS Code passes the item's `data-vscode-context` for
  * `webview/context` menu entries.
  * @param context - The extension context; registrations are disposed with it.
@@ -63,8 +66,9 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
     [Commands.NewScript]: (arg) => newScript(deps, arg),
     [Commands.ViewExtraTable]: (arg) => viewExtraTable(deps, arg),
     [Commands.OpenEndpoint]: (arg) => openEndpoint(deps, arg),
-    [Commands.DiscardChanges]: (arg) => discardChanges(deps.scmService, arg),
-    [Commands.OpenFile]: (arg) => openFile(deps.scmService, arg),
+    [Commands.ShowChanges]: (arg) => showChanges(deps.changeTracker, arg),
+    [Commands.OpenChangedFile]: (arg) => openChangedFile(deps.changeTracker, arg),
+    [Commands.DiscardChanges]: (arg) => discardChanges(deps.changeTracker, arg),
   };
   for (const command of Object.values(Commands)) {
     context.subscriptions.push(commands.registerCommand(command, handlers[command]));
@@ -207,39 +211,6 @@ async function openEndpoint(deps: CommandDependencies, arg: unknown): Promise<vo
   }
 }
 
-async function discardChanges(scmService: IScmService | undefined, arg: unknown): Promise<void> {
-  const resourceUri = resourceUriOf(arg);
-  if (!resourceUri) {
-    return;
-  }
-  const filename = resourceUri.path.split("/").pop() ?? resourceUri.path;
-  const confirmed = await window.showWarningMessage(
-    `Discard changes to ${filename}? This will restore the version last downloaded from SuperOffice (might not be latest!).`,
-    { modal: true },
-    "Discard",
-  );
-  if (confirmed !== "Discard") {
-    return;
-  }
-  try {
-    await scmService?.discardChanges(resourceUri);
-  } catch (error) {
-    window.showErrorMessage(`Could not discard changes to ${filename}: ${errorSentence(error)}`);
-  }
-}
-
-async function openFile(scmService: IScmService | undefined, arg: unknown): Promise<void> {
-  const resourceUri = resourceUriOf(arg);
-  if (!resourceUri) {
-    return;
-  }
-  try {
-    await scmService?.openFile(resourceUri);
-  } catch (error) {
-    window.showErrorMessage(`Could not open ${resourceUri.path}: ${errorSentence(error)}`);
-  }
-}
-
 function findScript(store: IExplorerStore, arg: unknown): ScriptInfo | undefined {
   const primaryKey = numberField(arg, "primaryKey");
   return primaryKey === undefined ? undefined : store.findScript(primaryKey);
@@ -288,13 +259,4 @@ function runAction(choice: string | undefined, action: NotificationAction): void
   if (choice === action.label) {
     void commands.executeCommand(action.command);
   }
-}
-
-/**
- * Reads the file of a Source Control resource, the argument VS Code passes to SCM commands.
- * @param arg - The command argument.
- * @returns The resource's file, or `undefined` when the argument is not a resource.
- */
-function resourceUriOf(arg: unknown): Uri | undefined {
-  return isRecord(arg) && arg.resourceUri instanceof Uri ? arg.resourceUri : undefined;
 }

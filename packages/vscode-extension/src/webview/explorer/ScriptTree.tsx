@@ -10,6 +10,7 @@ import { describeFolderContents } from "../../shared/explorer/scriptTree";
 import { treeEntryKey, visibleRows } from "../../shared/keyboard/treeNavigation";
 import type { VisibleRow } from "../../shared/keyboard/treeNavigation";
 import { Codicon } from "../components/Codicon";
+import { ActionButton } from "../components/ActionButton";
 import { useTreeKeyboard } from "../components/useTreeKeyboard";
 import type { TreeItemAttributes, TreeKeyboard } from "../components/useTreeKeyboard";
 
@@ -213,38 +214,6 @@ function FolderActions({ folder, tree }: FolderActionsProps): ReactElement {
         onClick={() => tree.props.onDownloadFolder(folder.path)}
       />
     </span>
-  );
-}
-
-/** Props for {@link ActionButton}. */
-interface ActionButtonProps {
-  readonly icon: string;
-  readonly label: string;
-  readonly onClick: () => void;
-}
-
-/**
- * A hover button on a row. It is left out of the Tab order: keyboard users reach the same
- * action through the row's context menu.
- * @param props - The icon, the label and the click handler.
- * @returns The button.
- */
-function ActionButton({ icon, label, onClick }: ActionButtonProps): ReactElement {
-  return (
-    <button
-      type="button"
-      className="icon-button"
-      title={label}
-      aria-label={label}
-      tabIndex={-1}
-      onClick={(event) => {
-        event.stopPropagation();
-        onClick();
-      }}
-      onKeyDown={(event) => event.stopPropagation()}
-    >
-      <Codicon name={icon} />
-    </button>
   );
 }
 

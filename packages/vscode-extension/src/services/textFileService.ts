@@ -4,7 +4,7 @@ import type { Logger } from "../shared/logger";
 
 /**
  * Reads and writes UTF-8 text files at any path. It knows nothing about SuperOffice; the services
- * that do (`FileSystemService`, `ScmService`) decide which files to use and go through it.
+ * that do (`FileSystemService`, `ScriptOriginalStore`) decide which files to use and go through it.
  */
 export interface ITextFileService {
   /**

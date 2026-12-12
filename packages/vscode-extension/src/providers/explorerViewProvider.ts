@@ -9,26 +9,38 @@ import {
 } from "vscode";
 import { Commands } from "../contributes/commands";
 import type { IExplorerStore } from "../services/explorerStore";
+import type { IChangeTracker } from "../services/changeTracker";
 import type { ExplorerState } from "../shared/explorer/explorerData";
-import {
+import type {
+  ChangedScriptsMessage,
   ExplorerToExtensionMessage,
   ExtensionToExplorerMessage,
 } from "../shared/webviewProtocol/messages";
 import { renderWebviewHtml, webviewOptions } from "./webviewAssets";
 
 /**
- * The SuperOffice explorer sidebar: a webview with Scripts, Extra Tables and API tabs.
- * It renders {@link ExplorerStore} state and turns user actions into extension commands.
+ * The SuperOffice explorer sidebar: a webview with Scripts, Extra Tables, API and Changes tabs.
+ * It renders {@link ExplorerStore} state and the changed scripts, and turns user actions into
+ * extension commands.
  */
 export class ExplorerViewProvider implements WebviewViewProvider, Disposable {
   private view: WebviewView | undefined;
   private readonly disposables: Disposable[] = [];
 
+  /**
+   * @param extensionUri - The extension's root URI, for the webview's assets.
+   * @param store - The scripts, extra tables and endpoints the explorer shows.
+   * @param changeTracker - The changed scripts for the Changes tab, or `undefined` when no folder is open.
+   */
   constructor(
     private readonly extensionUri: Uri,
     private readonly store: IExplorerStore,
+    private readonly changeTracker: IChangeTracker | undefined,
   ) {
     this.disposables.push(store.onDidChange((state) => this.postState(state)));
+    if (changeTracker) {
+      this.disposables.push(changeTracker.onDidChangeChanges(() => this.postChanges()));
+    }
   }
 
   public resolveWebviewView(
@@ -62,6 +74,7 @@ export class ExplorerViewProvider implements WebviewViewProvider, Disposable {
     switch (message.type) {
       case "ready":
         this.postState(this.store.state);
+        this.postChanges();
         return;
       case "refresh":
         await commands.executeCommand(Commands.RefreshExplorer);
@@ -86,11 +99,39 @@ export class ExplorerViewProvider implements WebviewViewProvider, Disposable {
       case "openEndpoint":
         await commands.executeCommand(Commands.OpenEndpoint, { id: message.id });
         return;
+      case "openChange":
+        await commands.executeCommand(Commands.ShowChanges, { path: message.path });
+        return;
+      case "openChangedFile":
+        await commands.executeCommand(Commands.OpenChangedFile, { path: message.path });
+        return;
+      case "discardChange":
+        await commands.executeCommand(Commands.DiscardChanges, { path: message.path });
+        return;
     }
   }
 
   private postState(state: ExplorerState): void {
     const message: ExtensionToExplorerMessage = { type: "state", state };
+    void this.view?.webview.postMessage(message);
+  }
+
+  private postChanges(): void {
+    const scripts = this.changeTracker?.getChangedScripts() ?? [];
+    const message: ChangedScriptsMessage = {
+      type: "changedScripts",
+      // Only the item's fields: the file's URI stays on the host.
+      items: scripts.map(({ path, name, folder }) => ({ path, name, folder })),
+    };
+    if (this.view) {
+      this.view.badge =
+        scripts.length > 0
+          ? {
+              value: scripts.length,
+              tooltip: `${scripts.length} changed ${scripts.length === 1 ? "script" : "scripts"}`,
+            }
+          : undefined;
+    }
     void this.view?.webview.postMessage(message);
   }
 }
