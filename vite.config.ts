@@ -129,9 +129,6 @@ export default defineConfig({
       "import/no-namespace": "error",
       "import/no-default-export": "error",
       "no-console": "error",
-      // `@param props` is enough for a destructured parameter; listing every field is noise.
-      "jsdoc/require-param": ["error", { checkDestructured: false }],
-      "jsdoc/require-returns": "error",
       // Warnings, not errors: existing code is over the limits and is split one task at a time.
       "max-lines": ["warn", { max: 300 }],
       "max-lines-per-function": ["warn", { max: 50 }],

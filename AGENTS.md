@@ -134,7 +134,6 @@ Each folder under `packages/vscode-extension/src/` has one job:
 - Every service in `services/` is an interface plus a class, in the same file: `IHttpService` and `class HttpService implements IHttpService`. The interface lists the public members that callers use.
 - Callers depend on the interface: constructor parameters, function parameters and dependency objects such as `CommandDependencies` use `IHttpService`, never `HttpService`. Only `extension.ts` (and the `register…` function that creates a service) names the class.
 - Only one `@superoffice/webapi` `WebApi` client exists, inside `HttpService`: the library keeps the token in static options that every new client replaces.
-- The JSDoc for a public member goes on the interface. The class does not repeat it.
 - `dispose()` is not part of the interface; the class implements `Disposable` separately, and whoever creates it disposes it.
 - Tests fake a service by implementing its interface.
 - Only `TextFileService` calls `workspace.fs` _(lint)_. It reads and writes text files at any path and knows nothing about SuperOffice. Services that know which files to use (`FileSystemService` for the `.suo` file and downloaded scripts, `ScriptOriginalStore` for `.superoffice/index.json` and `objects/`) go through `ITextFileService`.
@@ -169,7 +168,7 @@ Each folder under `packages/vscode-extension/src/` has one job:
 - Do not use `as` on data from outside the code: `JSON.parse`, HTTP responses, secret storage, `getState`, command arguments, `data-*` attributes. Check it with a guard function (`parseToken`, `asSwaggerDocument`); put the guard in `shared/` unless it needs `vscode`. Any other `as` needs a comment that says why it is safe.
 - Data that our own scripts generate and that ships inside the extension (the WebAPI spec files from `@ejfasting/webapi-spec`) is not outside data: it may be read with `as` and a comment that names the script that writes it.
 - Put a type in the module that owns it, or in `shared/` when several modules use it. No `.types.ts` files.
-- Webview messages live in `packages/vscode-extension/src/shared/webviewProtocol/messages.ts`. Name each message as an interface with a JSDoc comment saying who sends it and when, and build each direction's union from those names.
+- Webview messages live in `packages/vscode-extension/src/shared/webviewProtocol/messages.ts`. Name each message as an interface with a comment saying who sends it and when, and build each direction's union from those names.
 
 ## Commands
 
@@ -190,12 +189,14 @@ Each folder under `packages/vscode-extension/src/` has one job:
 - Interactive widgets follow the WAI-ARIA patterns. Put their key handling in `shared/keyboard/`, with tests.
 - Each view folder has its own `.css` file; shared styles go in `webview/styles.css`. Style only with `--vscode-*` theme variables.
 
-## Comments and JSDoc
+## Comments
 
-- Every exported function, including `register…` functions, has a JSDoc comment with a description, `@param` for each parameter, and `@returns` when it returns a value. A function that returns nothing (`void` or `Promise<void>`) needs no `@returns`.
-- Any JSDoc comment, also on a private helper, lists every parameter and the return value _(lint)_. For a destructured parameter such as React props, one `@param props` is enough.
-- Lint cannot check that a JSDoc comment exists, only that it is complete, and it does not check interface members at all. Reviewers check exported functions for a missing comment and service interfaces for missing tags.
-- Comments say why, not what the next line does.
+- Default to no comments. Names, types and structure show what the code does.
+- Comment only what the code cannot show: non-obvious business rules, hidden constraints, magic values, side effects and errors a caller must handle, and why a choice that looks wrong is deliberate. One or two sentences.
+- Do not restate the signature: no `@param` or `@returns` that only repeat a name or a type.
+- When a service member needs a comment, put it on the interface. The class does not repeat it.
+- Never narrate changes or history ("previously X", "refactored from…", "fixed the bug where…") and never refer to plans, sessions or conversations. That belongs in the commit message or the PR description.
+- A comment that no longer matches the code is a bug: fix or delete it in the change that made it wrong.
 
 ## Code shape
 
