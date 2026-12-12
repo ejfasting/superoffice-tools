@@ -5,11 +5,11 @@ import { FileChangeType } from "vscode-languageserver";
 import {
   INCLUDE_MAPPING_PATH,
   WorkspaceIncludeHost,
-} from "../../src/includes/workspace-include-host.js";
+} from "../src/includes/workspace-include-host.js";
 import {
   createMemoryWorkspace,
   MEMORY_WORKSPACE_ROOT as ROOT,
-} from "../helpers/memory-workspace.js";
+} from "./helpers/memory-workspace.js";
 
 async function createHost(files: Record<string, string> = {}) {
   const { shared, store } = await createMemoryWorkspace(files);

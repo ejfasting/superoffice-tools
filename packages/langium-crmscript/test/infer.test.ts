@@ -6,9 +6,9 @@ import {
   isStringExpression,
   isUnaryExpression,
   type Expression,
-} from "../../src/generated/ast.js";
-import { inferType } from "../../src/type-system/infer.js";
-import { parseImplementation } from "../helpers/test-services.js";
+} from "../src/generated/ast.js";
+import { inferType } from "../src/type-system/infer.js";
+import { parseImplementation } from "./helpers/test-services.js";
 
 async function parseSingleExpression(source: string): Promise<Expression> {
   const document = await parseImplementation(source);

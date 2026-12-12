@@ -9,20 +9,20 @@ import {
   type LangiumDocument,
 } from "langium";
 import type { IncludeHost } from "@ejfasting/script-core/includes";
-import type { ImplementationModel } from "../../src/generated/ast.js";
-import { createCrmscriptServices } from "../../src/crmscript-module.js";
+import type { ImplementationModel } from "../src/generated/ast.js";
+import { createCrmscriptServices } from "../src/crmscript-module.js";
 import {
   CrmscriptDocumentFactory,
   getIncludeExpansion,
   getIncludeExpansionError,
-} from "../../src/includes/crmscript-document-factory.js";
-import { getIncludeOrigin } from "../../src/includes/remap.js";
-import { INCLUDE_MAPPING_PATH } from "../../src/includes/workspace-include-host.js";
+} from "../src/includes/crmscript-document-factory.js";
+import { getIncludeOrigin } from "../src/includes/remap.js";
+import { INCLUDE_MAPPING_PATH } from "../src/includes/workspace-include-host.js";
 import {
   createMemoryWorkspace,
   MEMORY_WORKSPACE_ROOT as ROOT,
-} from "../helpers/memory-workspace.js";
-import { parseImplementation } from "../helpers/test-services.js";
+} from "./helpers/memory-workspace.js";
+import { parseImplementation } from "./helpers/test-services.js";
 
 const DIRECTIVE = '#include "lib";';
 const DIRECTIVE_RANGE = {
