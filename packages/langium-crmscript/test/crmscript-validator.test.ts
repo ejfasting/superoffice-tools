@@ -30,6 +30,10 @@ describe("CrmscriptValidator", () => {
     ]);
   });
 
+  it("accepts assigning a whole-valued decimal literal to a Float", async () => {
+    expect(await errors("Float f; f = 2.0;")).toEqual([]);
+  });
+
   it("accepts assigning a value of the same type", async () => {
     expect(await errors('String s; s = "a"; Float f; f = 2.5;')).toEqual([]);
   });

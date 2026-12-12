@@ -150,7 +150,7 @@ type NamedElement = VariableDeclaration | FunctionDeclaration | Class | MethodMe
 
 hidden terminal WS: /\s+/;
 terminal ID: /[_a-zA-Z][\w_]*/;
-terminal NUMBER returns number: /[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?/;
+terminal NUMBER returns string: /[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?/;
 terminal STRING: /"[^"]*"|'[^']*'/;
 
 hidden terminal EJSCRIPT_START: /%EJSCRIPT_START%(.*?)<%/;

@@ -69,9 +69,7 @@ export function inferType(node: AstNode | undefined, context: InferenceContext):
 
 function inferNodeType(node: AstNode, context: InferenceContext): TypeDescription | undefined {
   if (isStringExpression(node)) return builtinType("String", context);
-  if (isNumberExpression(node)) {
-    return builtinType(Number.isInteger(node.value) ? "Integer" : "Float", context);
-  }
+  if (isNumberExpression(node)) return builtinType(numberClassName(node.value), context);
   if (isBooleanExpression(node)) return builtinType("Bool", context);
   if (isNilExpression(node)) return createNilType();
   if (isFunctionDeclaration(node) || isMethodMember(node)) return inferFunctionType(node, context);
@@ -89,6 +87,11 @@ function inferNodeType(node: AstNode, context: InferenceContext): TypeDescriptio
   if (isEnum(node)) return createEnumType(node);
   if (isEnumMember(node)) return createEnumMemberType(node);
   return undefined;
+}
+
+// The spelling decides, so `2.0` is a Float even though its value is whole.
+function numberClassName(spelling: string): BuiltinClassName {
+  return spelling.includes(".") || !Number.isInteger(Number(spelling)) ? "Float" : "Integer";
 }
 
 function builtinType(name: BuiltinClassName, context: InferenceContext): TypeDescription {

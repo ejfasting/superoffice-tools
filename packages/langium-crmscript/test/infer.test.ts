@@ -62,6 +62,10 @@ describe("type-system/infer", () => {
     expect(await inferStatement("true;")).toBe("Bool");
   });
 
+  it("infers a whole-valued decimal literal as Float", async () => {
+    expect(await inferStatement("2.0;")).toBe("Float");
+  });
+
   it("infers a literal and a declaration of the same type as the same class", async () => {
     const [declaration] = (await parse('String s = "a";')).types;
     const literal = infer(isVariableDeclaration(declaration) ? declaration.value : undefined);
