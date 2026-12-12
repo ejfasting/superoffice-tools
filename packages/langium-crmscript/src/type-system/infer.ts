@@ -2,7 +2,6 @@ import { AstNode } from "langium";
 import {
   BinaryExpression,
   Class,
-  Enum,
   FunctionDeclaration,
   isBinaryExpression,
   isBooleanExpression,
@@ -180,26 +179,4 @@ function inferUnaryExpression(expr: UnaryExpression, context: InferenceContext):
   }
   const operand = inferType(expr.value, context);
   return builtinType(isBuiltinType(operand, "Float", context) ? "Float" : "Integer", context);
-}
-
-export function getClassChain(classItem: Class): Class[] {
-  const set = new Set<Class>();
-  const value: Class | undefined = classItem;
-  while (value && !set.has(value)) {
-    set.add(value);
-    //value = value.superClass?.ref;
-  }
-  // Sets preserve insertion order
-  return Array.from(set);
-}
-
-export function getEnumChain(enumItem: Enum): Enum[] {
-  const set = new Set<Enum>();
-  const value: Enum | undefined = enumItem;
-  while (value && !set.has(value)) {
-    set.add(value);
-    //value = value.superClass?.ref;
-  }
-  // Sets preserve insertion order
-  return Array.from(set);
 }

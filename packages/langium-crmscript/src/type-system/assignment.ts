@@ -6,7 +6,6 @@ import {
   TypeDescription,
   typeToString,
 } from "./descriptions.js";
-import { getClassChain } from "./infer.js";
 import { BinaryExpression } from "../generated/ast.js";
 
 export function isAssignable(from: TypeDescription, to: TypeDescription): boolean {
@@ -14,19 +13,10 @@ export function isAssignable(from: TypeDescription, to: TypeDescription): boolea
     if (!isClassType(to)) {
       return false;
     }
-    if (from.isArray != to.isArray) return false;
-
-    const fromLit = from.literal;
-    const fromChain = getClassChain(fromLit);
-    const toClass = to.literal;
-    for (const fromClass of fromChain) {
-      if (fromClass === toClass) {
-        return true;
-      }
-    }
-    return false;
+    return from.isArray === to.isArray && from.literal === to.literal;
   }
   if (isNilType(from)) {
+    // nil fits any class, arrays included, and nothing else.
     return isClassType(to);
   }
   if (isFunctionType(from)) {
