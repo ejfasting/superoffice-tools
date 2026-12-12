@@ -111,6 +111,9 @@ export class ExplorerViewProvider implements WebviewViewProvider, Disposable {
       case "uploadChange":
         await commands.executeCommand(Commands.UploadChange, { path: message.path });
         return;
+      case "uploadAllChanges":
+        await commands.executeCommand(Commands.UploadAllChanges);
+        return;
     }
   }
 

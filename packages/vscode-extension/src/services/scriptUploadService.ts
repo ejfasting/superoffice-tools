@@ -49,7 +49,11 @@ export class WrongTenantError extends Error {
    * @param linkedTenant - The tenant the script was downloaded from.
    * @param currentTenant - The tenant signed in now.
    */
-  constructor(scriptName: string, linkedTenant: string, currentTenant: string) {
+  constructor(
+    scriptName: string,
+    public readonly linkedTenant: string,
+    currentTenant: string,
+  ) {
     super(
       `${scriptName} was downloaded from ${linkedTenant}, but you are signed in to ${currentTenant}. Sign in to ${linkedTenant} to upload it.`,
     );

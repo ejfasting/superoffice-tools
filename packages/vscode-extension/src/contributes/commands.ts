@@ -15,6 +15,7 @@ import { requestTabContent } from "../shared/webapiTester/requestTab";
 import { numberField, stringField } from "../shared/unknownValue";
 import { discardChanges, openChangedFile, showChanges } from "./changeCommands";
 import { forceUpload } from "./forceUploadCommand";
+import { uploadAllChanges } from "./uploadAllCommand";
 import { uploadChange } from "./uploadCommands";
 
 export enum Commands {
@@ -31,6 +32,7 @@ export enum Commands {
   DiscardChanges = "ejfasting.changes.discard",
   UploadChange = "ejfasting.changes.upload",
   ForceUpload = "ejfasting.changes.forceUpload",
+  UploadAllChanges = "ejfasting.changes.uploadAll",
 }
 
 /** Services the commands act on. */
@@ -81,6 +83,7 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
     [Commands.DiscardChanges]: (arg) => discardChanges(deps.changeTracker, arg),
     [Commands.UploadChange]: (arg) => uploadChange(deps, arg),
     [Commands.ForceUpload]: () => forceUpload(deps),
+    [Commands.UploadAllChanges]: () => uploadAllChanges(deps),
   };
   for (const command of Object.values(Commands)) {
     context.subscriptions.push(commands.registerCommand(command, handlers[command]));

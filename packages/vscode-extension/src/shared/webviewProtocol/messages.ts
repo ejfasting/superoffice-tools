@@ -99,6 +99,14 @@ export interface UploadChangeMessage {
   readonly path: string;
 }
 
+/**
+ * Asks the host to confirm and upload every changed script that can be uploaded. Sent by the
+ * Changes tab's Upload All button. The host takes the scripts from its own list.
+ */
+export interface UploadAllChangesMessage {
+  readonly type: "uploadAllChanges";
+}
+
 /** Messages the explorer sidebar sends to the extension. */
 export type ExplorerToExtensionMessage =
   | ReadyMessage
@@ -112,7 +120,8 @@ export type ExplorerToExtensionMessage =
   | OpenChangeMessage
   | OpenChangedFileMessage
   | DiscardChangeMessage
-  | UploadChangeMessage;
+  | UploadChangeMessage
+  | UploadAllChangesMessage;
 
 /** Gives the explorer everything it shows. Sent after `ready` and whenever the data changes. */
 export interface ExplorerStateMessage {

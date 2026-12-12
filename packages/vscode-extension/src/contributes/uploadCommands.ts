@@ -72,7 +72,7 @@ export async function uploadChange(deps: CommandDependencies, arg: unknown): Pro
  * @param file - The file.
  * @returns `true` when it has unsaved edits.
  */
-function hasUnsavedEdits(file: Uri): boolean {
+export function hasUnsavedEdits(file: Uri): boolean {
   return workspace.textDocuments.some(
     (document) => document.isDirty && document.uri.toString() === file.toString(),
   );

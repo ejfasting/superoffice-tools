@@ -6,7 +6,7 @@ All notable changes to SuperOffice Tools are listed here. The format follows [Ke
 
 ### Added
 
-- Upload changed scripts to SuperOffice from the Changes tab.
+- Upload changed scripts to SuperOffice from the Changes tab, one at a time or all at once.
 
 ### Changed
 

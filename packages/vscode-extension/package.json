@@ -138,6 +138,11 @@
         "command": "ejfasting.changes.forceUpload",
         "title": "Force Upload to SuperOffice",
         "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "ejfasting.changes.uploadAll",
+        "title": "Upload All Changes to SuperOffice",
+        "icon": "$(cloud-upload)"
       }
     ],
     "viewsContainers": {
@@ -221,6 +226,10 @@
         },
         {
           "command": "ejfasting.changes.forceUpload",
+          "when": "false"
+        },
+        {
+          "command": "ejfasting.changes.uploadAll",
           "when": "false"
         }
       ],
