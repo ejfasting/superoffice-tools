@@ -10,7 +10,11 @@ import {
 } from "vscode";
 import { v4 as uuid } from "uuid";
 import { createHash, randomBytes } from "crypto";
-import { readSignInRedirect, tokenRequestBody } from "../shared/auth/authorizationCode";
+import {
+  authorizeUrl,
+  readSignInRedirect,
+  tokenRequestBody,
+} from "../shared/auth/authorizationCode";
 import { parseToken } from "../shared/auth/session";
 import type { Token } from "../shared/auth/session";
 import { SignInCancelledError } from "../shared/auth/signInCancelled";
@@ -30,10 +34,12 @@ export interface IAuthenticationService {
   /**
    * Opens the SuperOffice sign-in page in the browser and waits for the redirect back to VS Code.
    * @param environment - The SuperOffice environment, `sod` or `online`.
+   * @param tenant - The context identifier of the tenant to sign in to, such as `Cust12345`, so
+   * SuperOffice skips its tenant picker; `undefined` lets the user pick.
    * @returns The token response.
    * @throws SignInCancelledError when the user cancels, or Error when sign-in fails or times out.
    */
-  login(environment: string): Promise<Token>;
+  login(environment: string, tenant: string | undefined): Promise<Token>;
 }
 
 /**
@@ -60,14 +66,14 @@ export class AuthenticationService implements IAuthenticationService, Disposable
     this._disposable.dispose();
   }
 
-  public async login(environment: string): Promise<Token> {
+  public async login(environment: string, tenant: string | undefined): Promise<Token> {
     return await window.withProgress<Token>(
       {
         location: ProgressLocation.Notification,
         title: "Signing in to SuperOffice...",
         cancellable: true,
       },
-      (_, cancellation) => this.signIn(environment, cancellation),
+      (_, cancellation) => this.signIn(environment, tenant, cancellation),
     );
   }
 
@@ -75,10 +81,15 @@ export class AuthenticationService implements IAuthenticationService, Disposable
    * Opens the authorize page, waits for this sign-in's code and exchanges it for a token. The
    * timeout and Cancel stop every step, the token request included.
    * @param environment - The SuperOffice environment, `sod` or `online`.
+   * @param tenant - The tenant to sign in to, or `undefined` to let the user pick.
    * @param cancellation - Cancelled when the user cancels the progress notification.
    * @returns The token response.
    */
-  private async signIn(environment: string, cancellation: CancellationToken): Promise<Token> {
+  private async signIn(
+    environment: string,
+    tenant: string | undefined,
+    cancellation: CancellationToken,
+  ): Promise<Token> {
     const abort = new AbortController();
     const timer = setTimeout(
       () => abort.abort(new Error("Sign-in timed out. Try signing in again.")),
@@ -94,11 +105,19 @@ export class AuthenticationService implements IAuthenticationService, Disposable
     try {
       const state = uuid();
       const codeVerifier = toBase64UrlEncoding(randomBytes(32));
+      const authorizePage = authorizeUrl({
+        environment,
+        clientId: CLIENT_ID,
+        redirectUri: REDIRECT_URI,
+        state,
+        codeChallenge: toBase64UrlEncoding(sha256(codeVerifier)),
+        tenant,
+      });
       // Listen before opening the browser, so a fast redirect is not missed. Awaiting both
       // together keeps the wait's rejection handled when opening the browser fails.
       const [code] = await Promise.all([
         this.waitForCode(state, abort.signal),
-        env.openExternal(authorizeUri(environment, state, codeVerifier)),
+        env.openExternal(Uri.parse(authorizePage)),
       ]);
       return await requestToken(environment, code, codeVerifier, abort.signal);
     } finally {
@@ -134,28 +153,6 @@ export class AuthenticationService implements IAuthenticationService, Disposable
       });
     }).finally(() => subscription?.dispose());
   }
-}
-
-/**
- * Builds the URL of the SuperOffice authorize page for one sign-in.
- * @param environment - The SuperOffice environment, `sod` or `online`.
- * @param state - This sign-in's `state`.
- * @param codeVerifier - The PKCE code verifier; the page receives its SHA-256 challenge.
- * @returns The authorize page's URL.
- */
-function authorizeUri(environment: string, state: string, codeVerifier: string): Uri {
-  const searchParams = new URLSearchParams([
-    ["response_type", "code"],
-    ["client_id", CLIENT_ID],
-    ["redirect_uri", REDIRECT_URI],
-    ["state", state],
-    ["scope", "openid"],
-    ["code_challenge_method", "S256"],
-    ["code_challenge", toBase64UrlEncoding(sha256(codeVerifier))],
-  ]);
-  return Uri.parse(
-    `https://${environment}.superoffice.com/login/common/oauth/authorize?${searchParams.toString()}`,
-  );
 }
 
 /**

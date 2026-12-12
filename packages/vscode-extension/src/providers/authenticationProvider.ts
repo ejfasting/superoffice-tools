@@ -117,7 +117,8 @@ export class SuperOfficeAuthenticationProvider
       throw new Error("No folder is open. Open a folder, then sign in to SuperOffice.");
     }
     const environment = await this.selectEnvironment();
-    const tokenInformation = await this.authenticationService.login(environment);
+    const tenant = (await this.fileSystemService.readSuoFile())?.contextIdentifier;
+    const tokenInformation = await this.authenticationService.login(environment, tenant);
     const claims = parseIdTokenClaims(tokenInformation.id_token);
     const session = newSession(claims, tokenInformation, uuid(), Date.now());
 
