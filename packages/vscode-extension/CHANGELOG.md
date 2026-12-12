@@ -14,6 +14,7 @@ All notable changes to SuperOffice Tools are listed here. The format follows [Ke
 - Signing in works in VS Code Insiders and other VS Code editions.
 - Symbolic links in a workspace folder can no longer make Discard, Upload or Download read or write files outside the folder.
 - The CRMScript editor reports assigning a value of the wrong type, such as text or an Integer to a Float variable, and no longer reports comparing two different classes as an error.
+- The CRMScript editor no longer shows an error about `AppointmentPrivate` in the built-in library when you open a script.
 
 ## [0.4.0] - 2026-12-12
 

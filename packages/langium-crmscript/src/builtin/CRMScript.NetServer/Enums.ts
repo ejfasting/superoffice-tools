@@ -43,7 +43,7 @@ enum NSAppointmentCautionWarning {
 }
 
 /** Value for field 'private' in table 'appointment'.*/
-enum AppointmentPrivate {
+enum NSAppointmentPrivate {
     Public = 0,
     PrivateUser = 0,
     PrivateGroup = 0

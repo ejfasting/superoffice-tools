@@ -40,7 +40,7 @@ class NSAppointment {
     Integer GetPersonId();
     Integer GetPriorityId();
     String GetPriorityName();
-    AppointmentPrivate GetPrivate();
+    Integer GetPrivate();
     Integer GetProjectId();
     String GetProjectName();
     DateTime GetRecurringEndDate();

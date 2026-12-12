@@ -1,11 +1,15 @@
-import { builtins } from "@ejfasting/crmscript-builtins";
+import { builtins as generated } from "@ejfasting/crmscript-builtins";
 import { describe, expect, it } from "vite-plus/test";
+import { builtins } from "../src/builtin/builtins.js";
 import { crmscriptServices, parseDefinition } from "./helpers/test-services.js";
 
-describe("generated built-in library", () => {
-  it("parses and links without errors", async () => {
-    const document = await parseDefinition(builtins, {
-      documentUri: "builtins:///generated.crmscript-definition",
+describe("built-in library", () => {
+  it.each([
+    ["hand-kept", builtins],
+    ["generated", generated],
+  ])("%s library parses and links without errors", async (name, library) => {
+    const document = await parseDefinition(library, {
+      documentUri: `builtins:///${name}.crmscript-definition`,
     });
     await crmscriptServices.shared.workspace.DocumentBuilder.build([document]);
 
