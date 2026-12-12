@@ -4,7 +4,11 @@ import { CRMScriptEntity, ScriptType } from "@superoffice/webapi";
 import type { ITextFileService } from "./textFileService";
 import type { Logger } from "../shared/logger";
 import { parseSuoFile } from "../shared/auth/session";
-import { scriptFilePath } from "../shared/explorer/scriptFilePath";
+import {
+  CRMSCRIPT_FILE_EXTENSION,
+  scriptFilePath,
+  TYPESCRIPT_FILE_EXTENSION,
+} from "../shared/explorer/scriptFilePath";
 import { scriptSourceOf } from "../shared/superoffice/scriptSource";
 import type { SuoFile } from "../shared/auth/session";
 
@@ -136,10 +140,10 @@ function scriptFilePathOf(scriptEntity: CRMScriptEntity, folderPath: string): st
 
 function fileTypeOf(scriptEntity: CRMScriptEntity): string | undefined {
   if (scriptEntity.scriptType === ScriptType.CRMScript) {
-    return ".crmscript";
+    return CRMSCRIPT_FILE_EXTENSION;
   }
   if (scriptEntity.scriptType === ScriptType.JavaScript) {
-    return ".tsfso";
+    return TYPESCRIPT_FILE_EXTENSION;
   }
   return undefined;
 }

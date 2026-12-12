@@ -4,7 +4,7 @@ import type { LanguageClient } from "vscode-languageclient/node";
 import { registerAuthenticationProvider } from "./contributes/authentication";
 import { registerCommands } from "./contributes/commands";
 import { registerBuiltinsFileSystem, startLanguageClient } from "./contributes/language";
-import { registerSourceControl } from "./contributes/sourceControl";
+import { registerChangeTracking } from "./contributes/changeTracking";
 import { registerViews } from "./contributes/views";
 import { DetailsPanels } from "./providers/detailsPanels";
 import { RequestPanels } from "./providers/requestPanels";
@@ -40,8 +40,8 @@ export async function activate(context: ExtensionContext): Promise<void> {
   const currentSession = (): SuperOfficeAuthenticationSession | undefined =>
     authProvider.getCurrentSession();
   const httpService = new HttpService(authProvider, currentSession);
-  const scmService = await registerSourceControl(context, textFiles, log);
-  const scriptService = new ScriptService(httpService, fileSystemService, scmService);
+  const changeTracker = await registerChangeTracking(context, textFiles, log);
+  const scriptService = new ScriptService(httpService, fileSystemService, changeTracker);
 
   const apiSpecService = new ApiSpecService(context.asAbsolutePath(join("dist", "webapi-spec")));
   const explorerStore = new ExplorerStore(httpService, async () =>
@@ -60,14 +60,14 @@ export async function activate(context: ExtensionContext): Promise<void> {
   registerCommands(context, {
     authProviderId: publisher.toLowerCase(),
     scriptService,
-    scmService,
+    changeTracker,
     explorerStore,
     detailsPanels,
     apiSpecService,
     requestPanels,
     currentWebApiUri: () => currentSession()?.webApiUri,
   });
-  registerViews(context, explorerStore);
+  registerViews(context, explorerStore, changeTracker);
 
   followSession(context, authProvider, explorerStore, [detailsPanels, requestPanels]);
   registerBuiltinsFileSystem(context);

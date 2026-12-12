@@ -56,6 +56,9 @@ These run from the Explorer and its context menus, so they are hidden from the C
 - Download Script Folder (ejfasting.script.downloadFolder)
 - View Extra Table (ejfasting.extraTable.viewDetails)
 - SuperOffice: Open WebAPI Endpoint (ejfasting.api.openEndpoint)
+- Show Changes (ejfasting.changes.showChanges)
+- Open File (ejfasting.changes.openFile)
+- Discard Changes (ejfasting.changes.discard)
 
 ### Context menus
 
@@ -64,16 +67,13 @@ In the Explorer's Scripts tab, right-clicking an item shows:
 - For script items: Download Script
 - For folder items: Download Script Folder (includes subfolders)
 
-### Source Control (SCM) integration
+### Changes tab
 
-The extension registers the superoffice SCM provider which VS Code will use to show inline/context actions for its resources:
+The Explorer's Changes tab lists the downloaded scripts whose local file differs from what was last downloaded from the SuperOffice tenant. The SuperOffice icon in the activity bar shows how many there are.
 
-- Discard Changes (ejfasting.scm.discardChanges)
-- Open File (ejfasting.scm.openFile)
-
-These appear in the Source Control view.
-
-It compares the local file to what was last downloaded from the SuperOffice tenant and creates diffs.
+- Click a script to open a diff between the downloaded version and the local file (Show Changes).
+- Hover a script for Open File and Discard Changes, which restores the downloaded version.
+- The filter at the top of the Explorer also filters this list.
 
 ## Troubleshooting
 

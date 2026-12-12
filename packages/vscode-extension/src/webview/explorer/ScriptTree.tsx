@@ -217,7 +217,7 @@ function FolderActions({ folder, tree }: FolderActionsProps): ReactElement {
 }
 
 /** Props for {@link ActionButton}. */
-interface ActionButtonProps {
+export interface ActionButtonProps {
   readonly icon: string;
   readonly label: string;
   readonly onClick: () => void;
@@ -229,7 +229,7 @@ interface ActionButtonProps {
  * @param props - The icon, the label and the click handler.
  * @returns The button.
  */
-function ActionButton({ icon, label, onClick }: ActionButtonProps): ReactElement {
+export function ActionButton({ icon, label, onClick }: ActionButtonProps): ReactElement {
   return (
     <button
       type="button"

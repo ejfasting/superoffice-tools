@@ -1,5 +1,7 @@
 import { useState } from "react";
 import type { ReactElement } from "react";
+import { filterChangedScripts } from "../../shared/explorer/changedScripts";
+import type { ChangedScriptItem } from "../../shared/explorer/changedScripts";
 import { countEndpoints, filterEndpointGroups } from "../../shared/webapiTester/apiEndpoints";
 import { EXPLORER_LOADING } from "../../shared/explorer/explorerData";
 import type { ExplorerState, LoadState } from "../../shared/explorer/explorerData";
@@ -19,12 +21,13 @@ import type { TabItem } from "../components/Tabs";
 import { useHost } from "../host/useHost";
 import { isString, isStringArray, oneOf } from "../../shared/unknownValue";
 import { usePersistedState } from "../host/usePersistedState";
+import { ChangesList } from "./ChangesList";
 import { EndpointTree } from "./EndpointTree";
 import { ExtraTableList } from "./ExtraTableList";
 import { ScriptTree } from "./ScriptTree";
 import "./explorer.css";
 
-const EXPLORER_TABS = ["scripts", "extraTables", "endpoints"] as const;
+const EXPLORER_TABS = ["scripts", "extraTables", "endpoints", "changes"] as const;
 type ExplorerTab = (typeof EXPLORER_TABS)[number];
 const isExplorerTab = oneOf(EXPLORER_TABS);
 
@@ -32,12 +35,14 @@ const TAB_LABELS: Readonly<Record<ExplorerTab, string>> = {
   scripts: "Scripts",
   extraTables: "Extra Tables",
   endpoints: "API",
+  changes: "Changes",
 };
 
 const FILTER_PLACEHOLDERS: Readonly<Record<ExplorerTab, string>> = {
   scripts: "Filter scripts",
   extraTables: "Filter tables and fields",
   endpoints: "Filter endpoints, for example get contact",
+  changes: "Filter changed scripts",
 };
 
 type Send = (message: ExplorerToExtensionMessage) => void;
@@ -51,14 +56,20 @@ export function ExplorerApp(): ReactElement {
   const [data, setData] = useState<ExplorerState>(EXPLORER_LOADING);
   const [tab, setTab] = usePersistedState<ExplorerTab>("tab", "scripts", isExplorerTab);
   const [filter, setFilter] = usePersistedState("filter", "", isString);
-  const send = useHost<ExtensionToExplorerMessage, ExplorerToExtensionMessage>((message) =>
-    setData(message.state),
-  );
+  const [changes, setChanges] = useState<readonly ChangedScriptItem[]>([]);
+  const send = useHost<ExtensionToExplorerMessage, ExplorerToExtensionMessage>((message) => {
+    if (message.type === "changedScripts") {
+      setChanges(message.items);
+      return;
+    }
+    setData(message.state);
+  });
 
   const counts: Readonly<Record<ExplorerTab, number | undefined>> = {
     scripts: loadedCount(data.scripts, countScripts),
     extraTables: loadedCount(data.extraTables, (tables) => tables.length),
     endpoints: loadedCount(data.endpoints, countEndpoints),
+    changes: changes.length,
   };
   const tabs: readonly TabItem<ExplorerTab>[] = EXPLORER_TABS.map((id) => ({
     id,
@@ -79,7 +90,7 @@ export function ExplorerApp(): ReactElement {
             onChange={(event) => setFilter(event.target.value)}
           />
         </div>
-        <TabPanel tab={tab} data={data} filter={filter} send={send} />
+        <TabPanel tab={tab} data={data} changes={changes} filter={filter} send={send} />
       </Tabs>
     </div>
   );
@@ -89,16 +100,17 @@ export function ExplorerApp(): ReactElement {
 interface TabPanelProps {
   readonly tab: ExplorerTab;
   readonly data: ExplorerState;
+  readonly changes: readonly ChangedScriptItem[];
   readonly filter: string;
   readonly send: Send;
 }
 
 /**
  * The selected tab's content.
- * @param props - The tab, the explorer data, the filter and how to message the host.
+ * @param props - The tab, the explorer data, the changed scripts, the filter and how to message the host.
  * @returns The panel content.
  */
-function TabPanel({ tab, data, filter, send }: TabPanelProps): ReactElement {
+function TabPanel({ tab, data, changes, filter, send }: TabPanelProps): ReactElement {
   const refresh = (): void => send({ type: "refresh" });
   const filtering = filter.trim().length > 0;
   const [openGroups, setOpenGroups] = usePersistedState("openGroups", [], isStringArray);
@@ -106,6 +118,16 @@ function TabPanel({ tab, data, filter, send }: TabPanelProps): ReactElement {
   switch (tab) {
     case "scripts":
       return <ScriptsPanel data={data} filter={filter} send={send} />;
+    case "changes":
+      return (
+        <ChangesList
+          items={filterChangedScripts(changes, filter)}
+          filtering={filtering}
+          onOpenChange={(path) => send({ type: "openChange", path })}
+          onOpenFile={(path) => send({ type: "openChangedFile", path })}
+          onDiscard={(path) => send({ type: "discardChange", path })}
+        />
+      );
     case "extraTables":
       return (
         <LoadStateView state={data.extraTables} noun="extra tables" onRetry={refresh}>
@@ -139,7 +161,11 @@ function TabPanel({ tab, data, filter, send }: TabPanelProps): ReactElement {
  * @param props - The explorer data, the filter and how to message the host.
  * @returns The panel content.
  */
-function ScriptsPanel({ data, filter, send }: Omit<TabPanelProps, "tab">): ReactElement {
+function ScriptsPanel({
+  data,
+  filter,
+  send,
+}: Omit<TabPanelProps, "tab" | "changes">): ReactElement {
   const [openFolders, setOpenFolders] = usePersistedState("openFolders", [], isStringArray);
   return (
     <LoadStateView state={data.scripts} noun="scripts" onRetry={() => send({ type: "refresh" })}>

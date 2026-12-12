@@ -1,5 +1,14 @@
 import { splitScriptPath } from "./scriptTree";
 
+/** The file extension of a downloaded CRMScript script. */
+export const CRMSCRIPT_FILE_EXTENSION = ".crmscript";
+
+/** The file extension of a downloaded TypeScript (JavaScript) script. */
+export const TYPESCRIPT_FILE_EXTENSION = ".tsfso";
+
+/** Matches every downloaded script file in the workspace, for a file watcher. */
+export const SCRIPT_FILE_GLOB = `**/*{${CRMSCRIPT_FILE_EXTENSION},${TYPESCRIPT_FILE_EXTENSION}}`;
+
 /** Thrown when a folder path or include ID from SuperOffice would leave the workspace folder. */
 export class UnsafeScriptPathError extends Error {
   constructor(value: string) {
@@ -29,7 +38,7 @@ export function scriptFilePath(folderPath: string, includeId: string, extension:
   return [...folders, includeId + extension].join("/");
 }
 
-/** A SHA1 as `ScmService` writes it: 40 lowercase hex digits. */
+/** A SHA1 as `ScriptOriginalStore` writes it: 40 lowercase hex digits. */
 const SHA1_PATTERN = /^[0-9a-f]{40}$/;
 
 /**

@@ -2,7 +2,7 @@ import type { CRMScriptEntity } from "@superoffice/webapi";
 import { CancellationToken, Progress, Uri, window, workspace } from "vscode";
 import type { IFileSystemService } from "./fileSystemService";
 import type { IHttpService } from "./httpService";
-import type { IScmService } from "./scmService";
+import type { IChangeTracker } from "./changeTracker";
 import { NotSignedInError } from "../shared/auth/sessionGuard";
 import { errorSentence } from "../shared/errors";
 import type { ScriptInfo } from "../shared/explorer/explorerData";
@@ -36,7 +36,7 @@ interface BatchDownloadError {
 /** Downloads scripts from SuperOffice into the workspace. */
 export interface IScriptService {
   /**
-   * Downloads a script into the workspace, tracks it in source control and opens it.
+   * Downloads a script into the workspace, tracks its changes and opens it.
    * @param script - The script to download.
    * @returns Resolves once the script is open in an editor.
    */
@@ -57,7 +57,7 @@ export interface IScriptService {
   ): Promise<DownloadResults>;
 
   /**
-   * Writes a script that was just created into the workspace, tracks it in source control and
+   * Writes a script that was just created into the workspace, tracks its changes and
    * opens it, as a download would, but from the entity the save returned instead of a new fetch.
    * A file that is already there is left alone.
    * @param scriptEntity - The created script, as SuperOffice returned it.
@@ -68,12 +68,12 @@ export interface IScriptService {
   openNewScript(scriptEntity: CRMScriptEntity, folderPath: string): Promise<void>;
 }
 
-/** Downloads scripts from SuperOffice into the workspace and tracks them in source control. */
+/** Downloads scripts from SuperOffice into the workspace and tracks their changes. */
 export class ScriptService implements IScriptService {
   constructor(
     private readonly httpService: IHttpService,
     private readonly fileSystemService: IFileSystemService,
-    private readonly scriptSourceControlService: IScmService | undefined,
+    private readonly changeTracker: IChangeTracker | undefined,
   ) {}
 
   public async downloadScript(script: ScriptInfo): Promise<void> {
@@ -145,14 +145,14 @@ export class ScriptService implements IScriptService {
   }
 
   /**
-   * Keeps a written script's source code as the server version, so Source Control shows the
+   * Keeps a written script's source code as the server version, so the Changes tab shows the
    * changes made after this.
    * @param filePath - The written file.
    * @param scriptEntity - The script, with its source code.
    * @returns Resolves once the version is stored.
    */
   private async track(filePath: Uri, scriptEntity: CRMScriptEntity): Promise<void> {
-    await this.scriptSourceControlService?.trackScript(filePath, scriptSourceOf(scriptEntity));
+    await this.changeTracker?.trackScript(filePath, scriptSourceOf(scriptEntity));
   }
 }
 
