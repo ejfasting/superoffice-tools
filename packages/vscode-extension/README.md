@@ -59,6 +59,9 @@ These run from the Explorer and its context menus, so they are hidden from the C
 - Show Changes (ejfasting.changes.showChanges)
 - Open File (ejfasting.changes.openFile)
 - Discard Changes (ejfasting.changes.discard)
+- Upload to SuperOffice (ejfasting.changes.upload)
+- Upload All Changes to SuperOffice (ejfasting.changes.uploadAll)
+- Force Upload to SuperOffice (ejfasting.changes.forceUpload), in the title bar of a conflict diff
 
 ### Context menus
 
@@ -72,8 +75,20 @@ In the Explorer's Scripts tab, right-clicking an item shows:
 The Explorer's Changes tab lists the downloaded scripts whose local file differs from what was last downloaded from the SuperOffice tenant. Once the Explorer has been opened, the SuperOffice icon in the activity bar shows how many there are. Like the rest of the Explorer, the tab is shown while you are signed in.
 
 - Click a script to open a diff between the downloaded version and the local file (Show Changes).
-- Hover a script, or right-click it, for Open File and Discard Changes, which restores the downloaded version.
+- Hover a script, or right-click it, for Open File, Discard Changes (restores the downloaded version) and Upload to SuperOffice.
+- Upload All, above the list, uploads every changed script after one confirmation, and ends with a summary of what was uploaded and what was skipped.
 - The filter at the top of the Explorer also filters this list.
+
+#### Uploading
+
+Upload sends the local file's code to the script it was downloaded from, after asking. It names the tenant, since that may be production.
+
+- Save the file first: Upload sends what is on disk.
+- A script is only uploaded to the tenant it was downloaded from. Sign in to that tenant to upload it.
+- Scripts downloaded with an older version of the extension do not record where they came from. Download them again to upload them; this replaces the local file, so keep a copy of your edits.
+- If the script was changed in SuperOffice after you downloaded it, nothing is uploaded. Show Diff opens the code in SuperOffice now next to your local file, where you can merge by hand. Force Upload, in the diff's title bar, then overwrites SuperOffice with your local version. If the script changes in SuperOffice again while the diff is open, Force Upload refreshes the diff and uploads nothing.
+- TypeScript is checked by SuperOffice. If it has an error, the message shows the line (Go to Line), and the script stays in the Changes tab.
+- After an upload, the code SuperOffice saved becomes the new downloaded version, and the script leaves the Changes tab.
 
 ## Troubleshooting
 

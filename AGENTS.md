@@ -119,7 +119,7 @@ Each folder under `packages/vscode-extension/src/` has one job:
   | ------------------ | ----------------------------------------------------------------------------------- |
   | `auth/`            | Sign-in and sessions: token and session types, their parsers, expiry.               |
   | `superoffice/`     | SuperOffice data formats: archive rows, paging, encoded values, field types.        |
-  | `explorer/`        | The explorer sidebar's data and the script folder tree.                             |
+  | `explorer/`        | The explorer sidebar's data, the script folder tree, the Changes tab and upload.    |
   | `webapiTester/`    | The WebAPI tester: endpoint list, request building, response display.               |
   | `scriptDetails/`   | A script's details tab: the form's values, validation and the changes a save sends. |
   | `webviewProtocol/` | How the host and the webviews talk: messages and the webview HTML page.             |
@@ -144,6 +144,8 @@ Each folder under `packages/vscode-extension/src/` has one job:
 
 - SuperOffice API calls go through `@superoffice/webapi`, in `HttpService`.
 - When the library has no client for an endpoint (today: `PATCH /api/v1/CRMScript/{id}`), write a small class in `httpService.ts` that extends its `WebApiBase`, like the library's own REST clients. Make it together with the `WebApi` client, after `authenticateWithToken`, since it copies the token from the library's shared options. Replace it once the library has one.
+- Uploading a script's source goes through `ScriptUploadService`, never a direct PATCH. It refuses a script whose `index.json` entry has no `scriptId` and `tenant` (downloaded before upload existed) or whose tenant is not the signed-in one, and it compares the server's source with the stored version first, so a script changed in SuperOffice is never overwritten without the user's Force Upload. The script type comes from the file extension (`.crmscript` sends `source`, `.tsfso` sends `sourceCode`).
+- For TypeScript, a PATCH's success is `validationResult.valid` in the response, not the HTTP status. An invalid script is not stored as the new downloaded version.
 - Raw `fetch` is only for the WebAPI tester (`ApiRequestService`) and the OAuth token exchange (`AuthenticationService`).
 - Every call that sends the access token goes through `runWithSession`, so an expired or rejected session signs the user out once.
 - The host checks every webview message again before acting on it (for example, `requestPanels` runs `buildRequest` again). Webviews never receive tokens.

@@ -6,7 +6,7 @@ All notable changes to SuperOffice Tools are listed here. The format follows [Ke
 
 ### Added
 
-- Upload changed scripts to SuperOffice from the Changes tab, one at a time or all at once.
+- Upload changed scripts to SuperOffice from the Changes tab, one at a time or all at once. If a script was changed in SuperOffice after you downloaded it, the upload stops and Show Diff lets you compare, merge and then Force Upload.
 
 ### Changed
 
