@@ -72,6 +72,21 @@ export class ScriptConflictError extends Error {
   }
 }
 
+/** Thrown by Force Upload when the script changed in SuperOffice again since the conflict diff. */
+export class ScriptChangedAgainError extends Error {
+  /**
+   * @param scriptName - The file name.
+   * @param serverSource - The script's code in SuperOffice now, the new conflict snapshot.
+   */
+  constructor(
+    scriptName: string,
+    public readonly serverSource: string,
+  ) {
+    super(`${scriptName} changed again in SuperOffice. Review the diff and try again.`);
+    this.name = "ScriptChangedAgainError";
+  }
+}
+
 /** Thrown when the script no longer exists in SuperOffice. */
 export class ScriptDeletedError extends Error {
   /**
@@ -131,6 +146,17 @@ export interface IScriptUploadService {
    * errors.
    */
   upload(script: ChangedScript): Promise<void>;
+
+  /**
+   * Uploads the script's file over a conflict the user has reviewed in the conflict diff. Only the
+   * code the user saw may be overwritten: when SuperOffice has changed since, nothing is sent.
+   * @param script - The changed script.
+   * @param snapshot - The SuperOffice code the conflict diff shows.
+   * @returns Resolves once the code is uploaded and stored.
+   * @throws The errors of {@link IScriptUploadService.upload}, with ScriptChangedAgainError (carrying
+   * the new code) in place of ScriptConflictError.
+   */
+  forceUpload(script: ChangedScript, snapshot: string): Promise<void>;
 }
 
 /** Uploads changed scripts with a conflict check, through the HTTP service. */
@@ -166,18 +192,38 @@ export class ScriptUploadService implements IScriptUploadService {
   public async upload(script: ChangedScript): Promise<void> {
     // Checked again: the user may have switched tenant while the confirmation was open.
     const destination = this.checkTarget(script);
-    const { link } = destination;
-    const local = await this.textFiles.readFile(script.fileUri);
-    if (local === undefined) {
-      throw new Error(`${script.name} could not be read. Check that the file still exists.`);
-    }
-    const serverSource = await this.fetchSource(script, link);
+    const local = await this.readLocal(script);
+    const serverSource = await this.fetchSource(script, destination.link);
     if (serverSource !== this.changeTracker.getOriginalContent(script.fileUri)) {
       throw new ScriptConflictError(script.name, serverSource);
     }
     // No ETag or If-Match exists for scripts, so a change made between the fetch and the patch
     // is not caught. Accepted: the window is short.
     await this.send(script, destination, local);
+  }
+
+  public async forceUpload(script: ChangedScript, snapshot: string): Promise<void> {
+    const destination = this.checkTarget(script);
+    const local = await this.readLocal(script);
+    const serverSource = await this.fetchSource(script, destination.link);
+    if (serverSource !== snapshot) {
+      throw new ScriptChangedAgainError(script.name, serverSource);
+    }
+    await this.send(script, destination, local);
+  }
+
+  /**
+   * Reads the script's file as it is on disk.
+   * @param script - The changed script.
+   * @returns The file's content.
+   * @throws Error when the file cannot be read.
+   */
+  private async readLocal(script: ChangedScript): Promise<string> {
+    const local = await this.textFiles.readFile(script.fileUri);
+    if (local === undefined) {
+      throw new Error(`${script.name} could not be read. Check that the file still exists.`);
+    }
+    return local;
   }
 
   /**

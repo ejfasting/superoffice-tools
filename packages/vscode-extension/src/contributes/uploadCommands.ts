@@ -1,6 +1,8 @@
-import { Position, ProgressLocation, Range, Uri, window, workspace } from "vscode";
+import { commands, Position, ProgressLocation, Range, Uri, window, workspace } from "vscode";
+import { remoteUriOf } from "../providers/remoteVersionProvider";
 import type { ChangedScript } from "../services/changeTracker";
 import {
+  ScriptChangedAgainError,
   ScriptConflictError,
   ScriptDeletedError,
   ScriptNotLinkedError,
@@ -10,6 +12,7 @@ import {
 } from "../services/scriptUploadService";
 import { NotSignedInError, SessionExpiredError } from "../shared/auth/sessionGuard";
 import { errorSentence } from "../shared/errors";
+import { conflictDiffTitle } from "../shared/explorer/conflictDiff";
 import { findScriptByFilePath } from "../shared/explorer/scriptFilePath";
 import { SCRIPTS_ROOT_NAME } from "../shared/explorer/scriptTree";
 import { stringField } from "../shared/unknownValue";
@@ -18,6 +21,9 @@ import type { CommandDependencies } from "./commands";
 
 /** The label of the button that opens the file at the line SuperOffice rejected. */
 const GO_TO_LINE = "Go to Line";
+
+/** The label of the button that opens the conflict diff. */
+const SHOW_DIFF = "Show Diff";
 
 /**
  * Uploads a changed script's file to SuperOffice, after checking that it is saved, linked to the
@@ -90,11 +96,16 @@ async function confirmUpload(name: string, tenant: string): Promise<boolean> {
 
 /**
  * Tells the user why an upload stopped, with a button when there is something to do about it.
+ * Used by Force Upload too.
  * @param deps - The services the commands use, to find the script to download again.
  * @param script - The changed script.
  * @param error - The caught value.
  */
-function showUploadError(deps: CommandDependencies, script: ChangedScript, error: unknown): void {
+export function showUploadError(
+  deps: CommandDependencies,
+  script: ChangedScript,
+  error: unknown,
+): void {
   if (error instanceof SessionExpiredError) {
     return; // Signing out already told the user to sign in again.
   }
@@ -110,16 +121,52 @@ function showUploadError(deps: CommandDependencies, script: ChangedScript, error
     showValidationError(script, error);
     return;
   }
+  if (error instanceof ScriptConflictError || error instanceof ScriptChangedAgainError) {
+    showConflict(deps, script, error);
+    return;
+  }
   if (
     error instanceof WrongTenantError ||
     error instanceof UnsupportedScriptFileError ||
-    error instanceof ScriptConflictError ||
     error instanceof ScriptDeletedError
   ) {
     window.showErrorMessage(error.message);
     return;
   }
   window.showErrorMessage(`Could not upload ${script.name}: ${errorSentence(error)}`);
+}
+
+/**
+ * Keeps the SuperOffice code of a conflict as the file's conflict snapshot, then tells the user.
+ * A new conflict gets a Show Diff button; a script that changed again during Force Upload needs
+ * none, since its open diff updates with the snapshot.
+ * @param deps - The services the commands use.
+ * @param script - The changed script.
+ * @param error - The conflict, with the SuperOffice code.
+ */
+function showConflict(
+  deps: CommandDependencies,
+  script: ChangedScript,
+  error: ScriptConflictError | ScriptChangedAgainError,
+): void {
+  deps.conflictSnapshots.setSnapshot(script.fileUri, error.serverSource);
+  if (error instanceof ScriptChangedAgainError) {
+    window.showErrorMessage(error.message);
+    return;
+  }
+  // Not awaited: a notification left open must not keep the command running.
+  void window.showErrorMessage(error.message, SHOW_DIFF).then(async (choice) => {
+    if (choice !== SHOW_DIFF) {
+      return;
+    }
+    const title = conflictDiffTitle(script.name);
+    await commands.executeCommand(
+      "vscode.diff",
+      remoteUriOf(script.fileUri),
+      script.fileUri,
+      title,
+    );
+  });
 }
 
 /**

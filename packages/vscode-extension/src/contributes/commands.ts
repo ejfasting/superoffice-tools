@@ -7,12 +7,14 @@ import { isSignInCancelled } from "../shared/auth/signInCancelled";
 import type { IChangeTracker } from "../services/changeTracker";
 import type { DownloadResults, IScriptService } from "../services/scriptService";
 import type { IScriptUploadService } from "../services/scriptUploadService";
+import type { IConflictSnapshotStore } from "../services/conflictSnapshotStore";
 import { SessionExpiredError } from "../shared/auth/sessionGuard";
 import type { ScriptInfo } from "../shared/explorer/explorerData";
 import { errorSentence } from "../shared/errors";
 import { requestTabContent } from "../shared/webapiTester/requestTab";
 import { numberField, stringField } from "../shared/unknownValue";
 import { discardChanges, openChangedFile, showChanges } from "./changeCommands";
+import { forceUpload } from "./forceUploadCommand";
 import { uploadChange } from "./uploadCommands";
 
 export enum Commands {
@@ -28,6 +30,7 @@ export enum Commands {
   OpenChangedFile = "ejfasting.changes.openFile",
   DiscardChanges = "ejfasting.changes.discard",
   UploadChange = "ejfasting.changes.upload",
+  ForceUpload = "ejfasting.changes.forceUpload",
 }
 
 /** Services the commands act on. */
@@ -39,6 +42,8 @@ export interface CommandDependencies {
   readonly changeTracker: IChangeTracker | undefined;
   /** `undefined` when no folder is open, like {@link CommandDependencies.changeTracker}. */
   readonly scriptUploadService: IScriptUploadService | undefined;
+  /** The SuperOffice code of each upload conflict, which the conflict diff shows. */
+  readonly conflictSnapshots: IConflictSnapshotStore;
   readonly explorerStore: IExplorerStore;
   readonly detailsPanels: DetailsPanels;
   readonly apiSpecService: IApiSpecService;
@@ -75,6 +80,7 @@ export function registerCommands(context: ExtensionContext, deps: CommandDepende
     [Commands.OpenChangedFile]: (arg) => openChangedFile(deps.changeTracker, arg),
     [Commands.DiscardChanges]: (arg) => discardChanges(deps.changeTracker, arg),
     [Commands.UploadChange]: (arg) => uploadChange(deps, arg),
+    [Commands.ForceUpload]: () => forceUpload(deps),
   };
   for (const command of Object.values(Commands)) {
     context.subscriptions.push(commands.registerCommand(command, handlers[command]));

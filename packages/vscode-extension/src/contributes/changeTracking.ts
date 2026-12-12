@@ -1,9 +1,17 @@
-import { ExtensionContext, workspace } from "vscode";
+import { commands, ExtensionContext, window, workspace } from "vscode";
 import { ORIGINAL_SCHEME, OriginalVersionProvider } from "../providers/originalVersionProvider";
+import { RemoteVersionProvider } from "../providers/remoteVersionProvider";
 import { ChangeTracker } from "../services/changeTracker";
 import type { IChangeTracker } from "../services/changeTracker";
+import { ConflictSnapshotStore } from "../services/conflictSnapshotStore";
+import type { IConflictSnapshotStore } from "../services/conflictSnapshotStore";
 import { ScriptOriginalStore } from "../services/scriptOriginalStore";
 import type { ITextFileService } from "../services/textFileService";
+import {
+  CONFLICT_DIFF_CONTEXT,
+  isConflictDiffInput,
+  REMOTE_SCHEME,
+} from "../shared/explorer/conflictDiff";
 import type { Logger } from "../shared/logger";
 
 /**
@@ -36,4 +44,29 @@ export async function registerChangeTracking(
   );
   await changeTracker.initialize();
   return changeTracker;
+}
+
+/**
+ * Creates the store of conflict snapshots, registers the provider that serves them for conflict
+ * diffs, and keeps the `superoffice.conflictDiffActive` context key in step with the active tab, so
+ * the Force Upload button shows only in a conflict diff's title bar.
+ * @param context - The extension context; registrations are disposed with it.
+ * @returns The conflict snapshot store.
+ */
+export function registerConflictDiff(context: ExtensionContext): IConflictSnapshotStore {
+  const snapshots = new ConflictSnapshotStore();
+  const remoteVersionProvider = new RemoteVersionProvider(snapshots);
+  const updateContext = (): void => {
+    const input = window.tabGroups.activeTabGroup.activeTab?.input;
+    void commands.executeCommand("setContext", CONFLICT_DIFF_CONTEXT, isConflictDiffInput(input));
+  };
+  context.subscriptions.push(
+    snapshots,
+    remoteVersionProvider,
+    workspace.registerTextDocumentContentProvider(REMOTE_SCHEME, remoteVersionProvider),
+    window.tabGroups.onDidChangeTabs(updateContext),
+    window.tabGroups.onDidChangeTabGroups(updateContext),
+  );
+  updateContext();
+  return snapshots;
 }

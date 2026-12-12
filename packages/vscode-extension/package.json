@@ -133,6 +133,11 @@
         "command": "ejfasting.changes.upload",
         "title": "Upload to SuperOffice",
         "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "ejfasting.changes.forceUpload",
+        "title": "Force Upload to SuperOffice",
+        "icon": "$(cloud-upload)"
       }
     ],
     "viewsContainers": {
@@ -213,6 +218,17 @@
         {
           "command": "ejfasting.changes.upload",
           "when": "false"
+        },
+        {
+          "command": "ejfasting.changes.forceUpload",
+          "when": "false"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "ejfasting.changes.forceUpload",
+          "when": "superoffice.conflictDiffActive",
+          "group": "navigation"
         }
       ],
       "view/title": [

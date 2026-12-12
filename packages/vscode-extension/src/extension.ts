@@ -4,7 +4,7 @@ import type { LanguageClient } from "vscode-languageclient/node";
 import { registerAuthenticationProvider } from "./contributes/authentication";
 import { registerCommands } from "./contributes/commands";
 import { registerBuiltinsFileSystem, startLanguageClient } from "./contributes/language";
-import { registerChangeTracking } from "./contributes/changeTracking";
+import { registerChangeTracking, registerConflictDiff } from "./contributes/changeTracking";
 import { registerViews } from "./contributes/views";
 import { DetailsPanels } from "./providers/detailsPanels";
 import { RequestPanels } from "./providers/requestPanels";
@@ -48,6 +48,7 @@ export async function activate(context: ExtensionContext): Promise<void> {
     authProvider.getCurrentSession();
   const httpService = new HttpService(authProvider, currentSession);
   const changeTracker = await registerChangeTracking(context, textFiles, log);
+  const conflictSnapshots = registerConflictDiff(context);
   const { scriptService, scriptUploadService } = createScriptServices(
     { httpService, fileSystemService, textFiles, changeTracker },
     () => currentSession()?.contextIdentifier,
@@ -72,6 +73,7 @@ export async function activate(context: ExtensionContext): Promise<void> {
     scriptService,
     changeTracker,
     scriptUploadService,
+    conflictSnapshots,
     explorerStore,
     detailsPanels,
     apiSpecService,

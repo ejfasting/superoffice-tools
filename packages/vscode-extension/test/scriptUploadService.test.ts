@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { ChangedScript, IChangeTracker } from "../src/services/changeTracker";
 import type { IHttpService } from "../src/services/httpService";
 import {
+  ScriptChangedAgainError,
   ScriptConflictError,
   ScriptDeletedError,
   ScriptNotLinkedError,
@@ -199,5 +200,32 @@ describe("ScriptUploadService.upload", () => {
     const { files, service } = setup("Cust1");
     files.content = undefined;
     await expect(service.upload(changed(LINK))).rejects.toThrow("could not be read");
+  });
+});
+
+describe("ScriptUploadService.forceUpload", () => {
+  it("overwrites the code the user saw in the conflict diff", async () => {
+    const { http, tracker, service } = setup("Cust1");
+    http.serverSource = "changed in SuperOffice";
+    await service.forceUpload(changed(LINK), "changed in SuperOffice");
+    expect(http.patches).toEqual([{ scriptType: "JavaScript", source: "local" }]);
+    expect(tracker.tracked).toEqual([{ content: "local (saved)", link: LINK }]);
+  });
+
+  it("refuses when SuperOffice changed again, with the new code", async () => {
+    const { http, service } = setup("Cust1");
+    http.serverSource = "changed twice";
+    const error = await service
+      .forceUpload(changed(LINK), "changed once")
+      .catch((caught: unknown) => caught);
+    expect(error instanceof ScriptChangedAgainError && error.serverSource).toBe("changed twice");
+    expect(http.patches).toEqual([]);
+  });
+
+  it("still checks the tenant", async () => {
+    const { service } = setup("Cust2");
+    await expect(service.forceUpload(changed(LINK), "stored")).rejects.toBeInstanceOf(
+      WrongTenantError,
+    );
   });
 });
