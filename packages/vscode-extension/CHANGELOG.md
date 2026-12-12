@@ -6,7 +6,7 @@ All notable changes to SuperOffice Tools are listed here. The format follows [Ke
 
 ### Changed
 
-- Local changes to downloaded scripts are listed in a new Changes tab in the SuperOffice explorer, with a count on the sidebar icon, instead of in the Source Control panel. Click a script to see its changes; hover it to open the file or discard the changes.
+- Local changes to downloaded scripts are listed in a new Changes tab in the SuperOffice explorer instead of in the Source Control panel. Click a script to see its changes; hover or right-click it to open the file or discard the changes. Once the explorer has been opened, the sidebar icon shows how many scripts changed.
 
 ## [0.3.0] - 2026-12-11
 

@@ -215,6 +215,16 @@
       ],
       "webview/context": [
         {
+          "command": "ejfasting.changes.openFile",
+          "group": "0_change@0",
+          "when": "webviewId == 'ejfasting.view.explorer' && webviewSection == 'change'"
+        },
+        {
+          "command": "ejfasting.changes.discard",
+          "group": "0_change@1",
+          "when": "webviewId == 'ejfasting.view.explorer' && webviewSection == 'change'"
+        },
+        {
           "command": "ejfasting.script.download",
           "group": "0_script@1",
           "when": "webviewId == 'ejfasting.view.explorer' && webviewSection == 'script'"

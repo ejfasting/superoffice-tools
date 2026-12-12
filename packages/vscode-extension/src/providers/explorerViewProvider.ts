@@ -126,7 +126,10 @@ export class ExplorerViewProvider implements WebviewViewProvider, Disposable {
     if (this.view) {
       this.view.badge =
         scripts.length > 0
-          ? { value: scripts.length, tooltip: `${scripts.length} changed scripts` }
+          ? {
+              value: scripts.length,
+              tooltip: `${scripts.length} changed ${scripts.length === 1 ? "script" : "scripts"}`,
+            }
           : undefined;
     }
     void this.view?.webview.postMessage(message);

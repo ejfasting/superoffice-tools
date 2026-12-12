@@ -69,10 +69,10 @@ In the Explorer's Scripts tab, right-clicking an item shows:
 
 ### Changes tab
 
-The Explorer's Changes tab lists the downloaded scripts whose local file differs from what was last downloaded from the SuperOffice tenant. The SuperOffice icon in the activity bar shows how many there are.
+The Explorer's Changes tab lists the downloaded scripts whose local file differs from what was last downloaded from the SuperOffice tenant. Once the Explorer has been opened, the SuperOffice icon in the activity bar shows how many there are. Like the rest of the Explorer, the tab is shown while you are signed in.
 
 - Click a script to open a diff between the downloaded version and the local file (Show Changes).
-- Hover a script for Open File and Discard Changes, which restores the downloaded version.
+- Hover a script, or right-click it, for Open File and Discard Changes, which restores the downloaded version.
 - The filter at the top of the Explorer also filters this list.
 
 ## Troubleshooting

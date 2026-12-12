@@ -1,4 +1,4 @@
-import { isRecord, parseJson, parseStringRecord } from "../unknownValue";
+import { isRecord, parseJson } from "../unknownValue";
 import { isSafeIndexEntry } from "./scriptFilePath";
 
 /**
@@ -29,7 +29,10 @@ export function parseScriptIndex(text: string): ParsedScriptIndex | undefined {
     return undefined;
   }
   const index = Object.fromEntries(
-    Object.entries(parseStringRecord(text)).filter(([path, sha1]) => isSafeIndexEntry(path, sha1)),
+    Object.entries(value).filter(
+      (entry): entry is [string, string] =>
+        typeof entry[1] === "string" && isSafeIndexEntry(entry[0], entry[1]),
+    ),
   );
   return { index, dropped: Object.keys(value).length - Object.keys(index).length };
 }

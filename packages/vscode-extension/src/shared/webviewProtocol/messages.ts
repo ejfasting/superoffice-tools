@@ -267,4 +267,10 @@ export type ExplorerItemContext =
        */
       readonly hierarchyId: number | undefined;
       readonly preventDefaultContextMenuItems: true;
+    }
+  | {
+      readonly webviewSection: "change";
+      /** The changed script's workspace-relative path; the command looks it up again. */
+      readonly path: string;
+      readonly preventDefaultContextMenuItems: true;
     };

@@ -1,5 +1,4 @@
 import { Disposable, Event, EventEmitter, FileSystemWatcher, Uri, workspace } from "vscode";
-import type { OriginalContentSource } from "../providers/originalVersionProvider";
 import { toChangedScriptItem } from "../shared/explorer/changedScripts";
 import type { ChangedScriptItem } from "../shared/explorer/changedScripts";
 import { SCRIPT_FILE_GLOB } from "../shared/explorer/scriptFilePath";
@@ -14,6 +13,22 @@ const REFRESH_DELAY_MS = 300;
 export interface ChangedScript extends ChangedScriptItem {
   /** The local file. */
   readonly fileUri: Uri;
+}
+
+/**
+ * What the diff provider needs from whoever keeps the SuperOffice versions of downloaded scripts.
+ * A role, not a service: {@link ChangeTracker} fills it for `OriginalVersionProvider`.
+ */
+export interface OriginalContentSource {
+  /** Fires with the downloaded file whose stored version changed. */
+  readonly onDidChangeOriginal: Event<Uri>;
+
+  /**
+   * Gives the SuperOffice version stored for a downloaded file.
+   * @param file - The downloaded file, or its `superoffice-original` URI.
+   * @returns The stored source code, or `undefined` when the file is not tracked.
+   */
+  getOriginalContent(file: Uri): string | undefined;
 }
 
 /** Tracks downloaded scripts and which of them were changed locally, for the explorer's Changes tab. */
@@ -71,6 +86,8 @@ export class ChangeTracker implements IChangeTracker, OriginalContentSource, Dis
   private readonly watcher: FileSystemWatcher;
   private readonly disposables: Disposable[] = [];
   private refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Counts started refreshes, so a slower, older one does not publish over a newer one. */
+  private refreshGeneration = 0;
   private readonly _onDidChangeChanges = new EventEmitter<void>();
   private readonly _onDidChangeOriginal = new EventEmitter<Uri>();
 
@@ -151,6 +168,7 @@ export class ChangeTracker implements IChangeTracker, OriginalContentSource, Dis
 
   /** Compares every tracked file with its stored version and publishes the changed ones. */
   private async refresh(): Promise<void> {
+    const generation = ++this.refreshGeneration;
     const changed: ChangedScript[] = [];
     for (const [key, original] of this.originals) {
       const fileUri = Uri.parse(key);
@@ -162,6 +180,9 @@ export class ChangeTracker implements IChangeTracker, OriginalContentSource, Dis
       const item = toChangedScriptItem(indexKeyOf(this.workspaceRoot.path, fileUri.path));
       changed.push({ ...item, fileUri });
     }
+    if (generation !== this.refreshGeneration) {
+      return;
+    }
     this.changedScripts = changed.sort((a, b) => a.path.localeCompare(b.path));
     this._onDidChangeChanges.fire();
   }
@@ -170,7 +191,7 @@ export class ChangeTracker implements IChangeTracker, OriginalContentSource, Dis
 /**
  * The key of a downloaded file in the map of stored versions: its URI as a local file, so the
  * `superoffice-original` URI of the same path finds it too.
- * @param file - The downloaded file, or its `superoffice-original` URI with the scheme set back.
+ * @param file - The downloaded file, or its `superoffice-original` URI.
  * @returns The key.
  */
 function fileKey(file: Uri): string {

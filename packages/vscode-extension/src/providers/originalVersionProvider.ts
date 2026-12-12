@@ -6,22 +6,10 @@ import {
   TextDocumentContentProvider,
   Uri,
 } from "vscode";
+import type { OriginalContentSource } from "../services/changeTracker";
 
 /** URI scheme for the SuperOffice version of a downloaded script, shown on the left of a diff. */
 export const ORIGINAL_SCHEME = "superoffice-original";
-
-/** What the provider needs from whoever keeps the SuperOffice versions of downloaded scripts. */
-export interface OriginalContentSource {
-  /** Fires with the downloaded file whose stored version changed. */
-  readonly onDidChangeOriginal: Event<Uri>;
-
-  /**
-   * Gives the SuperOffice version stored for a downloaded file.
-   * @param file - The downloaded file.
-   * @returns The stored source code, or `undefined` when the file is not tracked.
-   */
-  getOriginalContent(file: Uri): string | undefined;
-}
 
 /**
  * The URI of a downloaded file's SuperOffice version, for the left side of a diff.
@@ -51,8 +39,7 @@ export class OriginalVersionProvider implements TextDocumentContentProvider, Dis
   }
 
   public provideTextDocumentContent(uri: Uri, _token: CancellationToken): string {
-    // Downloaded scripts are local files; see originalUriOf for the way back.
-    return this.source.getOriginalContent(uri.with({ scheme: "file" })) ?? "";
+    return this.source.getOriginalContent(uri) ?? "";
   }
 
   public dispose(): void {
