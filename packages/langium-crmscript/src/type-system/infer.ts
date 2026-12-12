@@ -21,6 +21,8 @@ import {
   isUnaryExpression,
   isVariableDeclaration,
   MemberCall,
+  Parameter,
+  VariableDeclaration,
 } from "../generated/ast.js";
 import {
   createBooleanType,
@@ -67,7 +69,7 @@ export function inferType(
     const returnType = inferType(node.returnType.ref, cache);
     const parameters = node.parameters.map((e) => ({
       name: e.name,
-      type: inferType(node.returnType.ref, cache),
+      type: inferDeclaredType(e, cache),
     }));
     type = createFunctionType(returnType, parameters);
   } else if (isMemberCall(node)) {
@@ -77,16 +79,8 @@ export function inferType(
         type = type.returnType;
       }
     }
-  } else if (isVariableDeclaration(node)) {
-    if (node.type) {
-      type = inferType(node, cache);
-    } else if (node.value) {
-      type = inferType(node.value, cache);
-    } else {
-      type = createErrorType("No type hint for this element", node);
-    }
-  } else if (isParameter(node)) {
-    type = inferType(node, cache);
+  } else if (isVariableDeclaration(node) || isParameter(node)) {
+    type = inferDeclaredType(node, cache);
   } else if (isFieldMember(node)) {
     type = inferType(node.type.ref, cache);
   } else if (isClass(node)) {
@@ -102,11 +96,7 @@ export function inferType(
   } else if (isPrintStatement(node)) {
     type = createVoidType();
   } else if (isReturnStatement(node)) {
-    if (!node) {
-      type = createVoidType();
-    } else {
-      type = inferType(node.value, cache);
-    }
+    type = node.value ? inferType(node.value, cache) : createVoidType();
   } else if (isConstructorCall(node)) {
     if (isClass(node.type.ref)) {
       type = createClassType(node.type.ref);
@@ -121,6 +111,17 @@ export function inferType(
   }
   cache.set(node, type);
   return type;
+}
+
+function inferDeclaredType(
+  declaration: VariableDeclaration | Parameter,
+  cache: Map<AstNode, TypeDescription>,
+): TypeDescription {
+  const classItem = declaration.type.ref;
+  if (declaration.array && classItem) {
+    return createClassArrayType(classItem);
+  }
+  return inferType(classItem, cache);
 }
 
 function inferMemberCall(node: MemberCall, cache: Map<AstNode, TypeDescription>): TypeDescription {
