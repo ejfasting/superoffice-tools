@@ -116,13 +116,23 @@ export function pathsBelowFolder(
   folderPath: string,
   filePath: string,
 ): readonly string[] | undefined {
-  const folder = folderPath.replace(/\/+$/, "");
-  if (!filePath.startsWith(`${folder}/`)) {
-    return filePath === folder ? [] : undefined;
+  const folder = withLowerCaseDrive(folderPath).replace(/\/+$/, "");
+  const file = withLowerCaseDrive(filePath);
+  if (!file.startsWith(`${folder}/`)) {
+    return file === folder ? [] : undefined;
   }
-  const segments = filePath
+  const segments = file
     .slice(folder.length + 1)
     .split("/")
     .filter((segment) => segment !== "");
   return segments.map((_, index) => `${folder}/${segments.slice(0, index + 1).join("/")}`);
+}
+
+/**
+ * `Uri.toString()` lowercases a Windows drive letter and `Uri.file()` keeps it, so the same file
+ * can come as `/C:/repo` or `/c:/repo`. Only the drive letter is folded: other segments may be on
+ * a case-sensitive file system.
+ */
+function withLowerCaseDrive(path: string): string {
+  return /^\/[A-Z]:/.test(path) ? `/${path.charAt(1).toLowerCase()}${path.slice(2)}` : path;
 }

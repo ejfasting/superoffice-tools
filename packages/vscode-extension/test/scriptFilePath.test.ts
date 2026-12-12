@@ -108,6 +108,15 @@ describe("pathsBelowFolder", () => {
     expect(pathsBelowFolder("/c:/", "/c:/Hooks")).toEqual(["/c:/Hooks"]);
   });
 
+  it("matches a Windows drive letter in either case, and only the drive letter", () => {
+    expect(pathsBelowFolder("/C:/repo", "/c:/repo/Linked/onSave.crmscript")).toEqual([
+      "/c:/repo/Linked",
+      "/c:/repo/Linked/onSave.crmscript",
+    ]);
+    expect(pathsBelowFolder("/c:/repo", "/C:/repo/Linked")).toEqual(["/c:/repo/Linked"]);
+    expect(pathsBelowFolder("/c:/repo", "/c:/Repo/Linked")).toBeUndefined();
+  });
+
   it("lists nothing for the folder itself", () => {
     expect(pathsBelowFolder("/home/me/scripts", "/home/me/scripts")).toEqual([]);
   });
