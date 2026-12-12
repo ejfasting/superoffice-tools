@@ -98,4 +98,17 @@ describe("parseSuoFile", () => {
     expect(parseSuoFile("{}")).toBeUndefined();
     expect(parseSuoFile("not json")).toBeUndefined();
   });
+
+  it("reads the environment the tenant is in", () => {
+    expect(parseSuoFile('{"contextIdentifier":"Cust1","environment":"online"}')).toEqual({
+      contextIdentifier: "Cust1",
+      environment: "online",
+    });
+  });
+
+  it("leaves out an environment it does not know, so sign-in asks for it", () => {
+    expect(parseSuoFile('{"contextIdentifier":"Cust1","environment":"staging"}')).toEqual({
+      contextIdentifier: "Cust1",
+    });
+  });
 });

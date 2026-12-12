@@ -16,11 +16,18 @@ import type { IAuthenticationService } from "../services/authenticationService";
 import { SESSION_EXPIRED_MESSAGE, SessionGuard } from "../shared/auth/sessionGuard";
 import { showSessionExpired } from "../contributes/commands";
 import { expiryTimerDelay, isExpired } from "../shared/auth/sessionExpiry";
-import { newSession, parseIdTokenClaims } from "../shared/auth/session";
+import {
+  isSuperOfficeEnvironment,
+  newSession,
+  parseIdTokenClaims,
+  SUPEROFFICE_ENVIRONMENTS,
+  type SuoFile,
+  type SuperOfficeAuthenticationSession,
+  type SuperOfficeEnvironment,
+} from "../shared/auth/session";
 import type { ISessionStore } from "../services/sessionStore";
 import { errorMessage } from "../shared/errors";
 import type { Logger } from "../shared/logger";
-import type { SuoFile, SuperOfficeAuthenticationSession } from "../shared/auth/session";
 
 /**
  * VS Code authentication provider for SuperOffice. Keeps one session per tenant in secret storage;
@@ -104,7 +111,8 @@ export class SuperOfficeAuthenticationProvider
   }
 
   /**
-   * Signs in: asks for the environment, runs the OAuth flow and stores the new session.
+   * Signs in: runs the OAuth flow, with the tenant and environment from the folder's `.suo` file
+   * when it names them (asking for the environment otherwise), and stores the new session.
    * @param _scopes - Not used; SuperOffice sessions have no scopes.
    * @returns The new session.
    * @throws SignInCancelledError when the user cancels, or Error when sign-in fails.
@@ -116,22 +124,19 @@ export class SuperOfficeAuthenticationProvider
     if (!workspace.workspaceFolders?.length) {
       throw new Error("No folder is open. Open a folder, then sign in to SuperOffice.");
     }
-    const environment = await this.selectEnvironment();
-    const tenant = (await this.fileSystemService.readSuoFile())?.contextIdentifier;
-    const tokenInformation = await this.authenticationService.login(environment, tenant);
-    const claims = parseIdTokenClaims(tokenInformation.id_token);
-    const session = newSession(claims, tokenInformation, uuid(), Date.now());
-
-    await this.storeSessionData(session);
-    await this.setSession(session);
-
-    return session;
-  }
-
-  private async storeSessionData(session: SuperOfficeAuthenticationSession): Promise<void> {
+    const suoFile = await this.fileSystemService.readSuoFile();
+    const environment = suoFile?.environment ?? (await this.selectEnvironment());
+    const token = await this.authenticationService.login(environment, suoFile?.contextIdentifier);
+    const claims = parseIdTokenClaims(token.id_token);
+    const session = newSession(claims, token, uuid(), Date.now());
     // Write the .suo file first: if it fails, the stored sessions are left as they were.
-    await this.fileSystemService.writeSuoFile({ contextIdentifier: session.contextIdentifier });
+    await this.fileSystemService.writeSuoFile({
+      contextIdentifier: claims.contextIdentifier,
+      environment,
+    });
     await this.sessionStore.replaceAll(session);
+    await this.setSession(session);
+    return session;
   }
 
   /**
@@ -250,19 +255,14 @@ export class SuperOfficeAuthenticationProvider
   }
 
   /**
-   * Prompt the user to select an environment
-   * @returns the selected environment
+   * Asks the user for the environment, for a folder whose `.suo` file does not name it.
+   * @returns The selected environment.
    */
-  private async selectEnvironment(): Promise<string> {
-    const environment = await window.showQuickPick(["sod", "online"], {
+  private async selectEnvironment(): Promise<SuperOfficeEnvironment> {
+    const environment = await window.showQuickPick([...SUPEROFFICE_ENVIRONMENTS], {
       placeHolder: "Select an environment",
-      canPickMany: false,
     });
-
-    if (!environment) {
-      throw new SignInCancelledError();
-    }
-
+    if (!isSuperOfficeEnvironment(environment)) throw new SignInCancelledError();
     return environment;
   }
 
