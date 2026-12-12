@@ -148,6 +148,12 @@ export default defineConfig({
         rules: { "no-console": "off" },
       },
       {
+        // Agent tooling in plain JavaScript: it reads untyped DevTools protocol JSON and is not
+        // part of the extension.
+        files: [".claude/skills/**"],
+        rules: { "typescript/no-unsafe-assignment": "off" },
+      },
+      {
         // Size limits do not fit test suites or the CRMScript built-in definitions, which are data.
         files: ["packages/*/test/**", "packages/langium-crmscript/src/builtin/**"],
         rules: { "max-lines": "off", "max-lines-per-function": "off" },

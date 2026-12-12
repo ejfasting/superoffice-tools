@@ -54,6 +54,10 @@ A change is ready for review when:
 - The PR fills in `.github/pull_request_template.md`, including the manual checks in VS Code that are still needed.
 - A PR that changes what users see or do adds its entry to `packages/vscode-extension/CHANGELOG.md` (see below).
 
+### Manual checks in VS Code
+
+The maintainer's machine can run the extension in VS Code Insiders, beside the maintainer's own VS Code, with a real SuperOffice sign-in, and an agent can drive that window from the shell. [`.claude/skills/check-in-vscode/SKILL.md`](.claude/skills/check-in-vscode/SKILL.md) says how, and what needs the maintainer's yes. Use it for a PR's manual checks or when asked; tick only the checks you ran.
+
 ### Changelog
 
 `packages/vscode-extension/CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The Marketplace shows it in the extension's Changelog tab.
