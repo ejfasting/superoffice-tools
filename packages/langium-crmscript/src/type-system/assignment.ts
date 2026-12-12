@@ -48,9 +48,6 @@ export function isAssignable(from: TypeDescription, to: TypeDescription): boolea
     }
     return true;
   }
-  if (isClassType(to)) {
-    return typeToString(from) === typeToString(to);
-  }
   return from.$type === to.$type;
 }
 

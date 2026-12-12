@@ -1,11 +1,14 @@
 import {
   EmptyFileSystemProvider,
   URI,
+  UriUtils,
   type FileSystemProvider,
+  type LangiumDocument,
   type WorkspaceFolder,
 } from "langium";
 import type { LangiumSharedServices } from "langium/lsp";
 import { createCrmscriptServices } from "../../src/crmscript-module.js";
+import type { ImplementationModel } from "../../src/generated/ast.js";
 
 export const MEMORY_WORKSPACE_ROOT = URI.parse("memory:///workspace");
 
@@ -59,4 +62,21 @@ export async function createMemoryWorkspace(
   });
   await shared.workspace.WorkspaceManager.initializeWorkspace([folder]);
   return { shared, store };
+}
+
+let documentCounter = 0;
+
+export async function parseInWorkspace(
+  shared: LangiumSharedServices,
+  source: string,
+  options: { validation?: boolean } = {},
+): Promise<LangiumDocument<ImplementationModel>> {
+  const uri = UriUtils.joinPath(MEMORY_WORKSPACE_ROOT, `parsed-${documentCounter++}.crmscript`);
+  const document = shared.workspace.LangiumDocumentFactory.fromString<ImplementationModel>(
+    source,
+    uri,
+  );
+  shared.workspace.LangiumDocuments.addDocument(document);
+  await shared.workspace.DocumentBuilder.build([document], options);
+  return document;
 }

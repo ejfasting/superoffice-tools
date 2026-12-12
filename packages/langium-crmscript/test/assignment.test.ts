@@ -4,9 +4,7 @@ import {
   createClassArrayType,
   createClassType,
   createFunctionType,
-  createIntegerType,
   createNilType,
-  createStringType,
 } from "../src/type-system/descriptions.js";
 import { isAssignable, setErrorMessage } from "../src/type-system/assignment.js";
 import { createFakeClass } from "./helpers/fake-class.js";
@@ -21,18 +19,22 @@ function createFakeBinaryExpression(): BinaryExpression {
 }
 
 describe("type-system/assignment", () => {
-  it("matches primitive types by kind", () => {
-    expect(isAssignable(createIntegerType(), createIntegerType())).toBe(true);
-    expect(isAssignable(createIntegerType(), createStringType())).toBe(false);
+  const integer = createClassType(createFakeClass("Integer"));
+  const float = createClassType(createFakeClass("Float"));
+  const string = createClassType(createFakeClass("String"));
+
+  it("assigns a class only to the same class", () => {
+    expect(isAssignable(integer, integer)).toBe(true);
+    expect(isAssignable(integer, string)).toBe(false);
+  });
+
+  it("does not assign an Integer to a Float", () => {
+    expect(isAssignable(integer, float)).toBe(false);
   });
 
   it("matches function types by signature, ignoring parameter names", () => {
-    const source = createFunctionType(createStringType(), [
-      { name: "value", type: createIntegerType() },
-    ]);
-    const target = createFunctionType(createStringType(), [
-      { name: "id", type: createIntegerType() },
-    ]);
+    const source = createFunctionType(string, [{ name: "value", type: integer }]);
+    const target = createFunctionType(string, [{ name: "id", type: integer }]);
 
     expect(isAssignable(source, target)).toBe(true);
   });

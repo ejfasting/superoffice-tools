@@ -3,6 +3,7 @@ import {
   BinaryExpression,
   Class,
   Enum,
+  FunctionDeclaration,
   isBinaryExpression,
   isBooleanExpression,
   isClass,
@@ -13,6 +14,7 @@ import {
   isFunctionDeclaration,
   isMemberCall,
   isMethodMember,
+  isNilExpression,
   isNumberExpression,
   isParameter,
   isPrintStatement,
@@ -21,121 +23,129 @@ import {
   isUnaryExpression,
   isVariableDeclaration,
   MemberCall,
+  MethodMember,
   Parameter,
+  UnaryExpression,
   VariableDeclaration,
 } from "../generated/ast.js";
 import {
-  createBooleanType,
-  createClassType,
-  createErrorType,
-  createIntegerType,
-  createStringType,
-  isFunctionType,
-  isStringType,
-  TypeDescription,
-  createVoidType,
-  createFloatType,
-  createFunctionType,
-  createEnumType,
-  createEnumMemberType,
   createClassArrayType,
+  createClassType,
+  createEnumMemberType,
+  createEnumType,
+  createErrorType,
+  createFunctionType,
+  createNilType,
+  isClassType,
+  isFunctionType,
+  TypeDescription,
 } from "./descriptions.js";
 
-export function inferType(
-  node: AstNode | undefined,
-  cache: Map<AstNode, TypeDescription>,
-): TypeDescription {
-  let type: TypeDescription | undefined = undefined;
+export type BuiltinClassName = "String" | "Integer" | "Float" | "Bool" | "Void";
+
+export interface InferenceContext {
+  readonly cache: Map<AstNode, TypeDescription>;
+  readonly classNamed: (name: BuiltinClassName) => Class | undefined;
+}
+
+const BOOLEAN_OPERATORS = ["and", "or", "<", "<=", ">", ">=", "==", "!="];
+const ARITHMETIC_OPERATORS = ["+", "-", "*", "/"];
+
+export function inferType(node: AstNode | undefined, context: InferenceContext): TypeDescription {
   if (!node) {
     return createErrorType("Could not infer type for undefined", node);
   }
-  const existing = cache.get(node);
+  const existing = context.cache.get(node);
   if (existing) {
     return existing;
   }
-  // Prevent recursive inference errors
-  cache.set(node, createErrorType("Recursive definition", node));
-  if (isStringExpression(node)) {
-    type = createStringType(node);
-  } else if (isNumberExpression(node)) {
-    if (Number.isInteger(node.value)) {
-      type = createIntegerType();
-    } else {
-      type = createFloatType();
-    }
-  } else if (isBooleanExpression(node)) {
-    type = createBooleanType(node);
-  } else if (isFunctionDeclaration(node) || isMethodMember(node)) {
-    const returnType = inferType(node.returnType.ref, cache);
-    const parameters = node.parameters.map((e) => ({
-      name: e.name,
-      type: inferDeclaredType(e, cache),
-    }));
-    type = createFunctionType(returnType, parameters);
-  } else if (isMemberCall(node)) {
-    type = inferMemberCall(node, cache);
-    if (node.explicitOperationCall) {
-      if (isFunctionType(type)) {
-        type = type.returnType;
-      }
-    }
-  } else if (isVariableDeclaration(node) || isParameter(node)) {
-    type = inferDeclaredType(node, cache);
-  } else if (isFieldMember(node)) {
-    type = inferType(node.type.ref, cache);
-  } else if (isClass(node)) {
-    type = createClassType(node);
-  } else if (isBinaryExpression(node)) {
-    type = inferBinaryExpression(node, cache);
-  } else if (isUnaryExpression(node)) {
-    if (node.operator === "!") {
-      type = createBooleanType();
-    } else {
-      type = createIntegerType();
-    }
-  } else if (isPrintStatement(node)) {
-    type = createVoidType();
-  } else if (isReturnStatement(node)) {
-    type = node.value ? inferType(node.value, cache) : createVoidType();
-  } else if (isConstructorCall(node)) {
-    if (isClass(node.type.ref)) {
-      type = createClassType(node.type.ref);
-    }
-  } else if (isEnum(node)) {
-    type = createEnumType(node);
-  } else if (isEnumMember(node)) {
-    type = createEnumMemberType(node);
-  }
-  if (!type) {
-    type = createErrorType("Could not infer type for " + node.$type, node);
-  }
-  cache.set(node, type);
+  // A reference back to the node while it is being inferred gets this error instead of looping.
+  context.cache.set(node, createErrorType("Recursive definition", node));
+  const type =
+    inferNodeType(node, context) ?? createErrorType("Could not infer type for " + node.$type, node);
+  context.cache.set(node, type);
   return type;
+}
+
+function inferNodeType(node: AstNode, context: InferenceContext): TypeDescription | undefined {
+  if (isStringExpression(node)) return builtinType("String", context);
+  if (isNumberExpression(node)) return builtinType(numberClassName(node.value), context);
+  if (isBooleanExpression(node)) return builtinType("Bool", context);
+  if (isNilExpression(node)) return createNilType();
+  if (isFunctionDeclaration(node) || isMethodMember(node)) return inferFunctionType(node, context);
+  if (isMemberCall(node)) return inferMemberCallResult(node, context);
+  if (isVariableDeclaration(node) || isParameter(node)) return inferDeclaredType(node, context);
+  if (isFieldMember(node)) return inferType(node.type.ref, context);
+  if (isClass(node)) return createClassType(node);
+  if (isBinaryExpression(node)) return inferBinaryExpression(node, context);
+  if (isUnaryExpression(node)) return inferUnaryExpression(node, context);
+  if (isPrintStatement(node)) return builtinType("Void", context);
+  if (isReturnStatement(node)) {
+    return node.value ? inferType(node.value, context) : builtinType("Void", context);
+  }
+  if (isConstructorCall(node) && node.type.ref) return createClassType(node.type.ref);
+  if (isEnum(node)) return createEnumType(node);
+  if (isEnumMember(node)) return createEnumMemberType(node);
+  return undefined;
+}
+
+// The spelling decides, so `2.0` is a Float even though its value is whole.
+function numberClassName(spelling: string): BuiltinClassName {
+  return spelling.includes(".") || !Number.isInteger(Number(spelling)) ? "Float" : "Integer";
+}
+
+function builtinType(name: BuiltinClassName, context: InferenceContext): TypeDescription {
+  const classItem = context.classNamed(name);
+  return classItem
+    ? createClassType(classItem)
+    : createErrorType(`Built-in class ${name} not found`);
+}
+
+function isBuiltinType(
+  type: TypeDescription,
+  name: BuiltinClassName,
+  context: InferenceContext,
+): boolean {
+  return isClassType(type) && !type.isArray && type.literal === context.classNamed(name);
+}
+
+function inferFunctionType(
+  node: FunctionDeclaration | MethodMember,
+  context: InferenceContext,
+): TypeDescription {
+  const returnType = inferType(node.returnType.ref, context);
+  const parameters = node.parameters.map((e) => ({
+    name: e.name,
+    type: inferDeclaredType(e, context),
+  }));
+  return createFunctionType(returnType, parameters);
 }
 
 function inferDeclaredType(
   declaration: VariableDeclaration | Parameter,
-  cache: Map<AstNode, TypeDescription>,
+  context: InferenceContext,
 ): TypeDescription {
   const classItem = declaration.type.ref;
   if (declaration.array && classItem) {
     return createClassArrayType(classItem);
   }
-  return inferType(classItem, cache);
+  return inferType(classItem, context);
 }
 
-function inferMemberCall(node: MemberCall, cache: Map<AstNode, TypeDescription>): TypeDescription {
+function inferMemberCallResult(node: MemberCall, context: InferenceContext): TypeDescription {
+  const type = inferMemberCall(node, context);
+  return node.explicitOperationCall && isFunctionType(type) ? type.returnType : type;
+}
+
+function inferMemberCall(node: MemberCall, context: InferenceContext): TypeDescription {
   const element = node.element?.ref;
   if (element) {
     if (isVariableDeclaration(element)) {
-      if (element.array && isClass(element.type.$nodeDescription?.node)) {
-        return createClassArrayType(element.type.$nodeDescription?.node);
-      }
-      return inferType(element.type.$nodeDescription?.node, cache);
+      return inferDeclaredType(element, context);
     }
-    return inferType(element, cache);
+    return inferType(element, context);
   } else if (node.explicitOperationCall && node.previous) {
-    const previousType = inferType(node.previous, cache);
+    const previousType = inferType(node.previous, context);
     if (isFunctionType(previousType)) {
       return previousType.returnType;
     }
@@ -144,27 +154,32 @@ function inferMemberCall(node: MemberCall, cache: Map<AstNode, TypeDescription>)
   return createErrorType("Could not infer type for element " + node.element?.$refText, node);
 }
 
-function inferBinaryExpression(
-  expr: BinaryExpression,
-  cache: Map<AstNode, TypeDescription>,
-): TypeDescription {
-  if (["-", "*", "/", "%"].includes(expr.operator)) {
-    return createIntegerType();
-  } else if (["and", "or", "<", "<=", ">", ">=", "==", "!="].includes(expr.operator)) {
-    return createBooleanType();
+function inferBinaryExpression(expr: BinaryExpression, context: InferenceContext): TypeDescription {
+  if (BOOLEAN_OPERATORS.includes(expr.operator)) {
+    return builtinType("Bool", context);
   }
-  const left = inferType(expr.left, cache);
-  const right = inferType(expr.right, cache);
-  if (expr.operator === "+") {
-    if (isStringType(left) || isStringType(right)) {
-      return createStringType();
-    } else {
-      return createIntegerType();
-    }
-  } else if (expr.operator === "=") {
+  const left = inferType(expr.left, context);
+  const right = inferType(expr.right, context);
+  if (expr.operator === "=") {
     return right;
   }
-  return createErrorType("Could not infer type from binary expression", expr);
+  if (!ARITHMETIC_OPERATORS.includes(expr.operator)) {
+    return createErrorType("Could not infer type from binary expression", expr);
+  }
+  const isEither = (name: BuiltinClassName): boolean =>
+    isBuiltinType(left, name, context) || isBuiltinType(right, name, context);
+  if (expr.operator === "+" && isEither("String")) {
+    return builtinType("String", context);
+  }
+  return builtinType(isEither("Float") ? "Float" : "Integer", context);
+}
+
+function inferUnaryExpression(expr: UnaryExpression, context: InferenceContext): TypeDescription {
+  if (expr.operator === "!") {
+    return builtinType("Bool", context);
+  }
+  const operand = inferType(expr.value, context);
+  return builtinType(isBuiltinType(operand, "Float", context) ? "Float" : "Integer", context);
 }
 
 export function getClassChain(classItem: Class): Class[] {
