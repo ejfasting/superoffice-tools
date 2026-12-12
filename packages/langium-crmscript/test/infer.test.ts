@@ -1,138 +1,140 @@
 import { beforeAll, describe, expect, it } from "vite-plus/test";
-import { UriUtils } from "langium";
+import type { AstNode } from "langium";
 import type { LangiumSharedServices } from "langium/lsp";
+import { BuiltinClasses } from "../src/builtin/builtin-classes.js";
 import {
-  isBinaryExpression,
-  isBooleanExpression,
   isFunctionDeclaration,
-  isNumberExpression,
   isReturnStatement,
-  isStringExpression,
-  isUnaryExpression,
   isVariableDeclaration,
-  type Expression,
   type FunctionDeclaration,
   type ImplementationModel,
   type VariableDeclaration,
 } from "../src/generated/ast.js";
-import { isClassType, typeToString } from "../src/type-system/descriptions.js";
-import { inferType } from "../src/type-system/infer.js";
 import {
-  createMemoryWorkspace,
-  MEMORY_WORKSPACE_ROOT as ROOT,
-} from "./helpers/memory-workspace.js";
-import { parseImplementation } from "./helpers/test-services.js";
-
-async function parseSingleExpression(source: string): Promise<Expression> {
-  const document = await parseImplementation(source);
-  const [statement] = document.parseResult.value.statements;
-  return statement as Expression;
-}
+  isClassType,
+  typeToString,
+  type TypeDescription,
+} from "../src/type-system/descriptions.js";
+import { inferType } from "../src/type-system/infer.js";
+import { createMemoryWorkspace, parseInWorkspace } from "./helpers/memory-workspace.js";
 
 describe("type-system/infer", () => {
-  it("infers primitive literal expressions", async () => {
-    const stringExpression = await parseSingleExpression('"hello";');
-    const integerExpression = await parseSingleExpression("1;");
-    const floatExpression = await parseSingleExpression("1.5;");
-    const booleanExpression = await parseSingleExpression("true;");
+  let shared: LangiumSharedServices;
+  let builtinClasses: BuiltinClasses;
 
-    expect(isStringExpression(stringExpression)).toBe(true);
-    expect(isNumberExpression(integerExpression)).toBe(true);
-    expect(isNumberExpression(floatExpression)).toBe(true);
-    expect(isBooleanExpression(booleanExpression)).toBe(true);
-    expect(inferType(stringExpression, new Map()).$type).toBe("String");
-    expect(inferType(integerExpression, new Map()).$type).toBe("Integer");
-    expect(inferType(floatExpression, new Map()).$type).toBe("Float");
-    expect(inferType(booleanExpression, new Map()).$type).toBe("Bool");
+  beforeAll(async () => {
+    ({ shared } = await createMemoryWorkspace());
+    builtinClasses = new BuiltinClasses(shared.workspace.IndexManager);
   });
 
-  it("infers binary operator result types", async () => {
-    const addExpression = await parseSingleExpression('1 + "a";');
-    const compareExpression = await parseSingleExpression("1 < 2;");
+  function infer(node: AstNode | undefined): TypeDescription {
+    return inferType(node, {
+      cache: new Map(),
+      classNamed: (name) => builtinClasses.classNamed(name),
+    });
+  }
 
-    expect(isBinaryExpression(addExpression)).toBe(true);
-    expect(isBinaryExpression(compareExpression)).toBe(true);
-    expect(inferType(addExpression, new Map()).$type).toBe("String");
-    expect(inferType(compareExpression, new Map()).$type).toBe("Bool");
+  async function parse(source: string): Promise<ImplementationModel> {
+    return (await parseInWorkspace(shared, source)).parseResult.value;
+  }
+
+  async function inferStatement(source: string): Promise<string> {
+    const [statement] = (await parse(source)).statements;
+    return typeToString(infer(statement));
+  }
+
+  async function parseFunction(source: string): Promise<FunctionDeclaration> {
+    const [declaration] = (await parse(source)).types;
+    if (!isFunctionDeclaration(declaration)) throw new Error("Expected a function declaration.");
+    return declaration;
+  }
+
+  async function parseVariable(source: string): Promise<VariableDeclaration> {
+    const [declaration] = (await parse(source)).types;
+    if (!isVariableDeclaration(declaration)) throw new Error("Expected a variable declaration.");
+    return declaration;
+  }
+
+  it("infers literals as their built-in classes", async () => {
+    expect(await inferStatement('"hello";')).toBe("String");
+    expect(await inferStatement("1;")).toBe("Integer");
+    expect(await inferStatement("1.5;")).toBe("Float");
+    expect(await inferStatement("true;")).toBe("Bool");
   });
 
-  it("infers unary expression result types", async () => {
-    const bangExpression = await parseSingleExpression("!true;");
-    const minusExpression = await parseSingleExpression("-1;");
+  it("infers a literal and a declaration of the same type as the same class", async () => {
+    const [declaration] = (await parse('String s = "a";')).types;
+    const literal = infer(isVariableDeclaration(declaration) ? declaration.value : undefined);
+    const declared = infer(declaration);
 
-    expect(isUnaryExpression(bangExpression)).toBe(true);
-    expect(isUnaryExpression(minusExpression)).toBe(true);
-    expect(inferType(bangExpression, new Map()).$type).toBe("Bool");
-    expect(inferType(minusExpression, new Map()).$type).toBe("Integer");
+    expect(
+      isClassType(literal) && isClassType(declared) && literal.literal === declared.literal,
+    ).toBe(true);
   });
 
-  describe("with built-in classes linked", () => {
-    let shared: LangiumSharedServices;
-    let documentCounter = 0;
+  it("infers nil as the nil type", async () => {
+    expect(await inferStatement("nil;")).toBe("nil");
+  });
 
-    beforeAll(async () => {
-      ({ shared } = await createMemoryWorkspace());
-    });
+  it("infers comparisons and logical operators as Bool", async () => {
+    expect(await inferStatement("1 < 2;")).toBe("Bool");
+    expect(await inferStatement("true and false;")).toBe("Bool");
+  });
 
-    async function parseLinked(source: string): Promise<ImplementationModel> {
-      const uri = UriUtils.joinPath(ROOT, `infer-${documentCounter++}.crmscript`);
-      const document = shared.workspace.LangiumDocumentFactory.fromString<ImplementationModel>(
-        source,
-        uri,
-      );
-      shared.workspace.LangiumDocuments.addDocument(document);
-      await shared.workspace.DocumentBuilder.build([document]);
-      return document.parseResult.value;
-    }
+  it("infers addition with a String on either side as String", async () => {
+    expect(await inferStatement('1 + "a";')).toBe("String");
+    expect(await inferStatement("String s; s + 1;")).toBe("String");
+  });
 
-    async function parseFunction(source: string): Promise<FunctionDeclaration> {
-      const [declaration] = (await parseLinked(source)).types;
-      if (!isFunctionDeclaration(declaration)) throw new Error("Expected a function declaration.");
-      return declaration;
-    }
+  it("infers arithmetic with a Float on either side as Float", async () => {
+    expect(await inferStatement("1.5 * 2;")).toBe("Float");
+    expect(await inferStatement("Float f; f - 1;")).toBe("Float");
+  });
 
-    async function parseVariable(source: string): Promise<VariableDeclaration> {
-      const [declaration] = (await parseLinked(source)).types;
-      if (!isVariableDeclaration(declaration)) throw new Error("Expected a variable declaration.");
-      return declaration;
-    }
+  it("infers arithmetic on Integers as Integer", async () => {
+    expect(await inferStatement("1 + 2;")).toBe("Integer");
+  });
 
-    it("uses declared parameter types when inferring function signatures", async () => {
-      const declaration = await parseFunction("Integer count(String text, Bool strict) { }");
+  it("infers unary bang as Bool", async () => {
+    expect(await inferStatement("!true;")).toBe("Bool");
+  });
 
-      expect(typeToString(inferType(declaration, new Map()))).toBe(
-        "(text: String, strict: Bool) => Integer",
-      );
-    });
+  it("keeps the operand's numeric class for unary minus", async () => {
+    expect(await inferStatement("-1;")).toBe("Integer");
+    expect(await inferStatement("-1.5;")).toBe("Float");
+  });
 
-    it("infers a parameter as its declared class", async () => {
-      const declaration = await parseFunction("Integer count(String text) { }");
+  it("uses declared parameter types when inferring function signatures", async () => {
+    const declaration = await parseFunction("Integer count(String text, Bool strict) { }");
 
-      expect(typeToString(inferType(declaration.parameters[0], new Map()))).toBe("String");
-    });
+    expect(typeToString(infer(declaration))).toBe("(text: String, strict: Bool) => Integer");
+  });
 
-    it("infers a typed variable declaration as its declared class", async () => {
-      const declaration = await parseVariable("Integer x = 1;");
+  it("infers a parameter as its declared class", async () => {
+    const declaration = await parseFunction("Integer count(String text) { }");
 
-      const type = inferType(declaration, new Map());
-      expect(isClassType(type)).toBe(true);
-      expect(typeToString(type)).toBe("Integer");
-    });
+    expect(typeToString(infer(declaration.parameters[0]))).toBe("String");
+  });
 
-    it("infers a typed array declaration as an array of its class", async () => {
-      const declaration = await parseVariable("String[] names;");
+  it("infers a typed variable declaration as its declared class", async () => {
+    const type = infer(await parseVariable("Integer x = 1;"));
 
-      const type = inferType(declaration, new Map());
-      expect(isClassType(type) && type.isArray).toBe(true);
-      expect(typeToString(type)).toBe("String");
-    });
+    expect(isClassType(type)).toBe(true);
+    expect(typeToString(type)).toBe("Integer");
+  });
 
-    it("infers a bare return statement as void", async () => {
-      const declaration = await parseFunction("Void stop() { return; }");
-      const [statement] = declaration.body.statements;
+  it("infers a typed array declaration as an array of its class", async () => {
+    const type = infer(await parseVariable("String[] names;"));
 
-      expect(isReturnStatement(statement)).toBe(true);
-      expect(inferType(statement, new Map()).$type).toBe("void");
-    });
+    expect(isClassType(type) && type.isArray).toBe(true);
+    expect(typeToString(type)).toBe("String");
+  });
+
+  it("infers a bare return statement as Void", async () => {
+    const declaration = await parseFunction("Void stop() { return; }");
+    const [statement] = declaration.body.statements;
+
+    expect(isReturnStatement(statement)).toBe(true);
+    expect(typeToString(infer(statement))).toBe("Void");
   });
 });

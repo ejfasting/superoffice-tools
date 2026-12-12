@@ -3,8 +3,6 @@ import {
   createClassArrayType,
   createClassType,
   createFunctionType,
-  createIntegerType,
-  createStringType,
   isClassType,
   typeToString,
 } from "../src/type-system/descriptions.js";
@@ -25,8 +23,8 @@ describe("type-system/descriptions", () => {
   });
 
   it("formats a function type as its signature", () => {
-    const functionType = createFunctionType(createStringType(), [
-      { name: "id", type: createIntegerType() },
+    const functionType = createFunctionType(createClassType(createFakeClass("String")), [
+      { name: "id", type: createClassType(createFakeClass("Integer")) },
     ]);
 
     expect(typeToString(functionType)).toBe("(id: Integer) => String");

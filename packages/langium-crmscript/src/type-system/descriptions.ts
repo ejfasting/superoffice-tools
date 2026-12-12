@@ -1,21 +1,8 @@
 import { AstNode } from "langium";
-import {
-  BooleanExpression,
-  Class,
-  Enum,
-  EnumMember,
-  Include,
-  NumberExpression,
-  StringExpression,
-} from "../generated/ast.js";
+import { Class, Enum, EnumMember, Include } from "../generated/ast.js";
 
 export type TypeDescription =
   | NilTypeDescription
-  | VoidTypeDescription
-  | BooleanTypeDescription
-  | StringTypeDescription
-  | IntegerTypeDescription
-  | FloatTypeDescription
   | FunctionTypeDescription
   | ClassTypeDescription
   | EnumTypeDescription
@@ -35,79 +22,6 @@ export function createNilType(): NilTypeDescription {
 
 export function isNilType(item: TypeDescription): item is NilTypeDescription {
   return item.$type === "nil";
-}
-
-export interface VoidTypeDescription {
-  readonly $type: "void";
-}
-
-export function createVoidType(): VoidTypeDescription {
-  return {
-    $type: "void",
-  };
-}
-
-export function isVoidType(item: TypeDescription): item is VoidTypeDescription {
-  return item.$type === "void";
-}
-export interface BooleanTypeDescription {
-  readonly $type: "Bool";
-  readonly literal?: BooleanExpression;
-}
-
-export function createBooleanType(literal?: BooleanExpression): BooleanTypeDescription {
-  return {
-    $type: "Bool",
-    literal,
-  };
-}
-
-export function isBooleanType(item: TypeDescription): item is BooleanTypeDescription {
-  return item.$type === "Bool";
-}
-
-export interface StringTypeDescription {
-  readonly $type: "String";
-  readonly literal?: StringExpression;
-}
-
-export function createStringType(literal?: StringExpression): StringTypeDescription {
-  return {
-    $type: "String",
-    literal,
-  };
-}
-
-export function isStringType(item: TypeDescription): item is StringTypeDescription {
-  return item.$type === "String";
-}
-
-export interface IntegerTypeDescription {
-  readonly $type: "Integer";
-  readonly literal?: NumberExpression;
-}
-
-export function createIntegerType(literal?: NumberExpression): IntegerTypeDescription {
-  return {
-    $type: "Integer",
-    literal,
-  };
-}
-
-export function isIntegerType(item: TypeDescription): item is IntegerTypeDescription {
-  return item.$type === "Integer";
-}
-
-export interface FloatTypeDescription {
-  readonly $type: "Float";
-  readonly literal?: NumberExpression;
-}
-
-export function createFloatType(literal?: NumberExpression): FloatTypeDescription {
-  return {
-    $type: "Float",
-    literal,
-  };
 }
 
 export interface FunctionTypeDescription {
@@ -136,6 +50,8 @@ export function isFunctionType(item: TypeDescription): item is FunctionTypeDescr
   return item.$type === "function";
 }
 
+// String, Integer, Float, Bool and Void are classes from the built-in library too, so a literal
+// and a declaration of the same type share one description.
 export interface ClassTypeDescription {
   readonly $type: "class";
   readonly literal: Class;
@@ -181,6 +97,7 @@ export interface EnumMemberTypeDescription {
   readonly $type: "enumMember";
   readonly literal: EnumMember;
 }
+
 export function createEnumMemberType(literal: EnumMember): EnumMemberTypeDescription {
   return {
     $type: "enumMember",
@@ -191,19 +108,23 @@ export function createEnumMemberType(literal: EnumMember): EnumMemberTypeDescrip
 export function isEnumMemberType(item: TypeDescription): item is EnumMemberTypeDescription {
   return item.$type === "enumMember";
 }
+
 export interface IncludeTypeDescription {
   readonly $type: "include";
   readonly literal: Include;
 }
+
 export function createIncludeType(literal: Include): IncludeTypeDescription {
   return {
     $type: "include",
     literal,
   };
 }
+
 export function isIncludeType(item: TypeDescription): item is IncludeTypeDescription {
   return item.$type === "include";
 }
+
 export interface ErrorType {
   readonly $type: "error";
   readonly source?: AstNode;

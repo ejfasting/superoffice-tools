@@ -14,6 +14,7 @@ import {
 } from "./generated/module.js";
 import { CrmscriptValidator, registerValidationChecks } from "./crmscript-validator.js";
 import { CrmscriptWorkspaceManager } from "./builtin/workspaceManager.js";
+import { BuiltinClasses } from "./builtin/builtin-classes.js";
 import { CrmscriptDocumentFactory } from "./includes/crmscript-document-factory.js";
 import { WorkspaceIncludeHost } from "./includes/workspace-include-host.js";
 export type CrmscriptSharedServices = LangiumSharedServices;
@@ -37,6 +38,9 @@ export interface CrmscriptAddedServices {
   validation: {
     CrmscriptValidator: CrmscriptValidator;
   };
+  types: {
+    BuiltinClasses: BuiltinClasses;
+  };
 }
 
 /**
@@ -55,7 +59,10 @@ export const CrmscriptModule: Module<
   PartialLangiumServices & CrmscriptAddedServices
 > = {
   validation: {
-    CrmscriptValidator: () => new CrmscriptValidator(),
+    CrmscriptValidator: (services) => new CrmscriptValidator(services.types.BuiltinClasses),
+  },
+  types: {
+    BuiltinClasses: (services) => new BuiltinClasses(services.shared.workspace.IndexManager),
   },
 };
 
