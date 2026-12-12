@@ -1,4 +1,4 @@
-import { isRecord, numberField, parseJson, stringField } from "../unknownValue";
+import { isRecord, numberField, oneOf, parseJson, stringField } from "../unknownValue";
 import { computeExpiresAt } from "./sessionExpiry";
 
 const CONTEXT_CLAIM = "http://schemes.superoffice.net/identity/ctx";
@@ -42,9 +42,20 @@ export interface SuperOfficeAuthenticationSession {
   readonly expiresAt?: number;
 }
 
+/** The SuperOffice environments a user can sign in to. */
+export const SUPEROFFICE_ENVIRONMENTS = ["sod", "online"] as const;
+
+/** A SuperOffice environment: `sod` for development, `online` for production. */
+export type SuperOfficeEnvironment = (typeof SUPEROFFICE_ENVIRONMENTS)[number];
+
+/** Checks that a value is one of the SuperOffice environments. */
+export const isSuperOfficeEnvironment = oneOf(SUPEROFFICE_ENVIRONMENTS);
+
 /** The workspace's `.superoffice/.suo` file: which tenant the workspace belongs to. */
 export interface SuoFile {
   readonly contextIdentifier: string;
+  /** The environment the tenant is in; missing in files written before it was saved. */
+  readonly environment?: SuperOfficeEnvironment;
 }
 
 /**
@@ -151,11 +162,20 @@ export function parseStoredSessions(text: string | undefined): StoredSessions {
 /**
  * Reads the workspace's `.suo` file.
  * @param text - The file content.
- * @returns The file, or `undefined` when it is not valid.
+ * @returns The file, or `undefined` when it has no tenant. An environment other than `sod` or
+ * `online` is left out.
  */
 export function parseSuoFile(text: string): SuoFile | undefined {
-  const contextIdentifier = stringField(parseJson(text), "contextIdentifier");
-  return contextIdentifier === undefined ? undefined : { contextIdentifier };
+  const value = parseJson(text);
+  const contextIdentifier = stringField(value, "contextIdentifier");
+  if (contextIdentifier === undefined) {
+    return undefined;
+  }
+  // An unknown environment counts as none, so sign-in asks for it again.
+  const environment = isRecord(value) ? value.environment : undefined;
+  return isSuperOfficeEnvironment(environment)
+    ? { contextIdentifier, environment }
+    : { contextIdentifier };
 }
 
 function toSession(value: unknown): SuperOfficeAuthenticationSession | undefined {
