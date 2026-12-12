@@ -1,0 +1,7 @@
+#!/bin/sh
+# Put this folder first on PATH when starting VS Code: every link VS Code opens in the browser
+# (such as the SuperOffice authorize URL) is appended to $XDG_OPEN_LOG, then opened as usual.
+if [ -n "$XDG_OPEN_LOG" ]; then
+  printf '%s %s\n' "$(date +%T)" "$*" >> "$XDG_OPEN_LOG"
+fi
+exec /usr/bin/xdg-open "$@"
