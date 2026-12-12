@@ -3,8 +3,8 @@ import {
   createBooleanType,
   createIntegerType,
   createStringType,
-} from "../../src/type-system/descriptions.js";
-import { isLegalOperation } from "../../src/type-system/operator.js";
+} from "../src/type-system/descriptions.js";
+import { isLegalOperation } from "../src/type-system/operator.js";
 
 describe("type-system/operator", () => {
   it("accepts integer and string addition combinations", () => {
@@ -18,9 +18,12 @@ describe("type-system/operator", () => {
     expect(isLegalOperation("/", createBooleanType(), createIntegerType())).toBe(false);
   });
 
-  it("enforces boolean operators and unary bang", () => {
+  it("requires boolean operands for boolean operators", () => {
     expect(isLegalOperation("and", createBooleanType(), createBooleanType())).toBe(true);
     expect(isLegalOperation("and", createIntegerType(), createBooleanType())).toBe(false);
+  });
+
+  it("requires a boolean operand for unary bang", () => {
     expect(isLegalOperation("!", createBooleanType())).toBe(true);
     expect(isLegalOperation("!", createStringType())).toBe(false);
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import type { BinaryExpression, Class } from "../../src/generated/ast.js";
+import type { BinaryExpression } from "../src/generated/ast.js";
 import {
   createClassArrayType,
   createClassType,
@@ -7,18 +7,9 @@ import {
   createIntegerType,
   createNilType,
   createStringType,
-} from "../../src/type-system/descriptions.js";
-import { isAssignable, setErrorMessage } from "../../src/type-system/assignment.js";
-
-function createFakeClass(name: string): Class {
-  return {
-    $type: "Class",
-    name,
-    constructors: [],
-    members: [],
-    $container: {} as Class["$container"],
-  } as Class;
-}
+} from "../src/type-system/descriptions.js";
+import { isAssignable, setErrorMessage } from "../src/type-system/assignment.js";
+import { createFakeClass } from "./helpers/fake-class.js";
 
 function createFakeBinaryExpression(): BinaryExpression {
   return {
@@ -30,7 +21,12 @@ function createFakeBinaryExpression(): BinaryExpression {
 }
 
 describe("type-system/assignment", () => {
-  it("matches primitive and function types by structure", () => {
+  it("matches primitive types by kind", () => {
+    expect(isAssignable(createIntegerType(), createIntegerType())).toBe(true);
+    expect(isAssignable(createIntegerType(), createStringType())).toBe(false);
+  });
+
+  it("matches function types by signature, ignoring parameter names", () => {
     const source = createFunctionType(createStringType(), [
       { name: "value", type: createIntegerType() },
     ]);
@@ -38,15 +34,16 @@ describe("type-system/assignment", () => {
       { name: "id", type: createIntegerType() },
     ]);
 
-    expect(isAssignable(createIntegerType(), createIntegerType())).toBe(true);
-    expect(isAssignable(createIntegerType(), createStringType())).toBe(false);
     expect(isAssignable(source, target)).toBe(true);
   });
 
-  it("treats nil as assignable to class types and preserves array mismatches", () => {
+  it("treats nil as assignable to class types", () => {
+    expect(isAssignable(createNilType(), createClassType(createFakeClass("Customer")))).toBe(true);
+  });
+
+  it("does not assign a class array to a single class", () => {
     const customer = createFakeClass("Customer");
 
-    expect(isAssignable(createNilType(), createClassType(customer))).toBe(true);
     expect(isAssignable(createClassArrayType(customer), createClassType(customer))).toBe(false);
   });
 
