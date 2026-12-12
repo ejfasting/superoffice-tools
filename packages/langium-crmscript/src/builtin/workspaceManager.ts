@@ -8,9 +8,6 @@ import {
 } from "langium";
 import { WorkspaceFolder } from "vscode-languageserver";
 import { builtins } from "./builtins.js";
-
-export const BUILTIN_LIBRARY_URI = URI.parse("builtins:///library.crmscript-definition");
-
 export class CrmscriptWorkspaceManager extends DefaultWorkspaceManager {
   private documentFactory: LangiumDocumentFactory;
 
@@ -25,6 +22,11 @@ export class CrmscriptWorkspaceManager extends DefaultWorkspaceManager {
   ): Promise<void> {
     await super.loadAdditionalDocuments(folders, collector);
     // Load our library using the `builtin` URI schema
-    collector(this.documentFactory.fromString(builtins, BUILTIN_LIBRARY_URI));
+    collector(
+      this.documentFactory.fromString(
+        builtins,
+        URI.parse("builtins:///library.crmscript-definition"),
+      ),
+    );
   }
 }
