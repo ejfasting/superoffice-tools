@@ -12,6 +12,7 @@ All notable changes to SuperOffice Tools are listed here. The format follows [Ke
 ### Fixed
 
 - Signing in works in VS Code Insiders and other VS Code editions.
+- Symbolic links in a workspace folder can no longer make Discard, Upload or Download read or write files outside the folder.
 
 ## [0.4.0] - 2026-12-12
 

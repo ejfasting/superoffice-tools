@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { ExtensionContext, LogOutputChannel, window } from "vscode";
+import { ExtensionContext, LogOutputChannel, window, workspace } from "vscode";
 import type { LanguageClient } from "vscode-languageclient/node";
 import { registerAuthenticationProvider } from "./contributes/authentication";
 import { registerCommands } from "./contributes/commands";
@@ -104,7 +104,7 @@ interface CoreServices {
 function createCoreServices(context: ExtensionContext, publisher: string): CoreServices {
   const log = window.createOutputChannel("SuperOffice", { log: true });
   context.subscriptions.push(log);
-  const textFiles = new TextFileService(log);
+  const textFiles = new TextFileService(log, workspace.workspaceFolders?.[0]?.uri);
   const fileSystemService = new FileSystemService(textFiles, log);
   const authenticationService = new AuthenticationService();
   context.subscriptions.push(authenticationService);

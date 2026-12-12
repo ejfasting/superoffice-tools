@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   findScriptByFilePath,
   isSafeIndexEntry,
+  pathsBelowFolder,
   scriptFilePath,
   scriptTypeOfFile,
   UnsafeScriptPathError,
@@ -89,5 +90,39 @@ describe("isSafeIndexEntry", () => {
     for (const hash of ["../../secret", sha1.toUpperCase(), sha1.slice(1), `${sha1}0`, ""]) {
       expect(isSafeIndexEntry("/x.crmscript", hash)).toBe(false);
     }
+  });
+});
+
+describe("pathsBelowFolder", () => {
+  it("lists each path from below the folder down to the file", () => {
+    expect(pathsBelowFolder("/home/me/scripts", "/home/me/scripts/Hooks/onSave.crmscript")).toEqual(
+      ["/home/me/scripts/Hooks", "/home/me/scripts/Hooks/onSave.crmscript"],
+    );
+  });
+
+  it("handles a folder path with a trailing slash, as at a filesystem or drive root", () => {
+    expect(pathsBelowFolder("/", "/Hooks/onSave.crmscript")).toEqual([
+      "/Hooks",
+      "/Hooks/onSave.crmscript",
+    ]);
+    expect(pathsBelowFolder("/c:/", "/c:/Hooks")).toEqual(["/c:/Hooks"]);
+  });
+
+  it("matches a Windows drive letter in either case, and only the drive letter", () => {
+    expect(pathsBelowFolder("/C:/repo", "/c:/repo/Linked/onSave.crmscript")).toEqual([
+      "/c:/repo/Linked",
+      "/c:/repo/Linked/onSave.crmscript",
+    ]);
+    expect(pathsBelowFolder("/c:/repo", "/C:/repo/Linked")).toEqual(["/c:/repo/Linked"]);
+    expect(pathsBelowFolder("/c:/repo", "/c:/Repo/Linked")).toBeUndefined();
+  });
+
+  it("lists nothing for the folder itself", () => {
+    expect(pathsBelowFolder("/home/me/scripts", "/home/me/scripts")).toEqual([]);
+  });
+
+  it("gives undefined for a file outside the folder, including a sibling with the same prefix", () => {
+    expect(pathsBelowFolder("/home/me/scripts", "/home/me/other/a.crmscript")).toBeUndefined();
+    expect(pathsBelowFolder("/home/me/scripts", "/home/me/scripts2/a.crmscript")).toBeUndefined();
   });
 });

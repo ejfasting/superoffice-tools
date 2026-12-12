@@ -140,7 +140,7 @@ Each folder under `packages/vscode-extension/src/` has one job:
 - Only one `@superoffice/webapi` `WebApi` client exists, inside `HttpService`: the library keeps the token in static options that every new client replaces.
 - `dispose()` is not part of the interface; the class implements `Disposable` separately, and whoever creates it disposes it.
 - Tests fake a service by implementing its interface.
-- Only `TextFileService` calls `workspace.fs` _(lint)_. It reads and writes text files at any path and knows nothing about SuperOffice. Services that know which files to use (`FileSystemService` for the `.suo` file and downloaded scripts, `ScriptOriginalStore` for `.superoffice/index.json` and `objects/`) go through `ITextFileService`.
+- Only `TextFileService` calls `workspace.fs` _(lint)_. It reads and writes text files at any path and knows nothing about SuperOffice. It refuses a path inside the workspace folder that goes through a symbolic link, since a cloned repository can bring links that point outside it. Services that know which files to use (`FileSystemService` for the `.suo` file and downloaded scripts, `ScriptOriginalStore` for `.superoffice/index.json` and `objects/`) go through `ITextFileService`.
 - An interface for something that is not a service, such as `SessionGuard` (what the HTTP layer needs from the authentication provider), is named for its role, without `I`.
 
 ## Talking to SuperOffice

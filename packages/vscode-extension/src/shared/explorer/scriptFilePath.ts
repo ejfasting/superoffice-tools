@@ -107,3 +107,32 @@ export function isSafeIndexEntry(path: string, sha1: string): boolean {
 function isPlainName(segment: string): boolean {
   return segment !== "" && segment !== "." && segment !== ".." && !segment.includes("\\");
 }
+
+/**
+ * Every path from the first segment below the folder down to the file itself, so each can be
+ * checked for a symbolic link. Gives `undefined` when the file is not inside the folder.
+ */
+export function pathsBelowFolder(
+  folderPath: string,
+  filePath: string,
+): readonly string[] | undefined {
+  const folder = withLowerCaseDrive(folderPath).replace(/\/+$/, "");
+  const file = withLowerCaseDrive(filePath);
+  if (!file.startsWith(`${folder}/`)) {
+    return file === folder ? [] : undefined;
+  }
+  const segments = file
+    .slice(folder.length + 1)
+    .split("/")
+    .filter((segment) => segment !== "");
+  return segments.map((_, index) => `${folder}/${segments.slice(0, index + 1).join("/")}`);
+}
+
+/**
+ * `Uri.toString()` lowercases a Windows drive letter and `Uri.file()` keeps it, so the same file
+ * can come as `/C:/repo` or `/c:/repo`. Only the drive letter is folded: other segments may be on
+ * a case-sensitive file system.
+ */
+function withLowerCaseDrive(path: string): string {
+  return /^\/[A-Z]:/.test(path) ? `/${path.charAt(1).toLowerCase()}${path.slice(2)}` : path;
+}
