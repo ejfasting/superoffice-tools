@@ -49,7 +49,6 @@ export async function startLanguageClient(context: ExtensionContext): Promise<La
   const clientOptions: LanguageClientOptions = {
     documentSelector: [
       { scheme: "file", language: "crmscript" },
-      { scheme: "file", language: "crmscript-definition" },
       { scheme: BUILTINS_SCHEME, language: "crmscript" },
       { scheme: BUILTINS_SCHEME, language: "crmscript-definition" },
     ],
