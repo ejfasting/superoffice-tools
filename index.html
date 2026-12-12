@@ -31,14 +31,51 @@
   <body>
     <h1>SuperOffice Tools</h1>
     <script>
+      // The extension sends the link back to the editor that started the sign-in in the OAuth
+      // `state`: a nonce, a dot and the link in base64url. Only links to this extension in a known editor, or on vscode.dev, receive the
+      // code, so this page cannot send someone's code to another site. Any other `state`, such
+      // as the plain random value older extension versions send, goes to stable VS Code.
+      const EXTENSION_AUTHORITY = "ejfasting.superoffice-tools";
+      const FALLBACK_CALLBACK = "vscode://" + EXTENSION_AUTHORITY + "/";
+      const EDITOR_SCHEMES = [
+        "vscode",
+        "vscode-insiders",
+        "vscode-exploration",
+        "vscodium",
+        "vscodium-insiders",
+        "code-oss",
+        "cursor",
+        "windsurf",
+        "positron",
+      ];
+      const WEB_HOSTS = ["vscode.dev", "insiders.vscode.dev"];
+
+      function isAllowedCallback(url) {
+        if (url.username || url.password) return false;
+        if (EDITOR_SCHEMES.includes(url.protocol.slice(0, -1))) {
+          return url.host === EXTENSION_AUTHORITY;
+        }
+        return url.protocol === "https:" && WEB_HOSTS.includes(url.host);
+      }
+
+      function callbackFor(state) {
+        try {
+          const encoded = (state || "").split(".")[1] || "";
+          const url = new URL(atob(encoded.replace(/-/g, "+").replace(/_/g, "/")));
+          if (isAllowedCallback(url)) return url;
+        } catch {
+          // No link: an older extension version's state.
+        }
+        return new URL(FALLBACK_CALLBACK);
+      }
+
       const params = new URLSearchParams(window.location.search);
       const state = params.get("state");
       const code = params.get("code");
-      const query = new URLSearchParams();
-      if (state) query.set("state", state);
-      if (code) query.set("code", code);
-      const qs = query.toString();
-      window.location.href = "vscode://ejfasting.superoffice-tools/" + (qs ? "?" + qs : "");
+      const callback = callbackFor(state);
+      if (state) callback.searchParams.set("state", state);
+      if (code) callback.searchParams.set("code", code);
+      window.location.href = callback.toString();
     </script>
   </body>
 </html>
