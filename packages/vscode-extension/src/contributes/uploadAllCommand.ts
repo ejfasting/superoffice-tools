@@ -9,7 +9,7 @@ import {
   WrongTenantError,
 } from "../services/scriptUploadService";
 import type { IScriptUploadService } from "../services/scriptUploadService";
-import { NotSignedInError } from "../shared/auth/sessionGuard";
+import { NotSignedInError, TenantChangedError } from "../shared/auth/sessionGuard";
 import { errorSentence } from "../shared/errors";
 import {
   CRMSCRIPT_FILE_EXTENSION,
@@ -143,23 +143,59 @@ async function uploadEach(
       return { uploadedCount, skipped, stopped: "cancelled", notTriedCount };
     }
     progress.report({ message: `${index + 1} of ${total}: ${script.name}` });
-    try {
-      await uploads.upload(script);
+    const outcome = await uploadOne(deps, uploads, script);
+    if (outcome.kind === "stopped") {
+      return { uploadedCount, skipped, stopped: outcome.reason, notTriedCount };
+    }
+    if (outcome.kind === "uploaded") {
       uploadedCount++;
-    } catch (error) {
-      if (error instanceof NotSignedInError) {
-        // Signed out, possibly mid-run: the remaining uploads would fail the same way.
-        return { uploadedCount, skipped, stopped: "signedOut", notTriedCount };
-      }
-      if (error instanceof ScriptConflictError) {
-        // Kept so that Upload on the row, and its Show Diff, find the conflict afterwards.
-        deps.conflictSnapshots.setSnapshot(script.fileUri, error.serverSource);
-      }
-      skipped.push({ name: script.name, reason: skipReasonOf(error) });
+    } else {
+      skipped.push({ name: script.name, reason: outcome.reason });
     }
     progress.report({ increment: 100 / total });
   }
   return { uploadedCount, skipped, stopped: undefined, notTriedCount: 0 };
+}
+
+/** What happened to one script of an Upload All run. */
+type UploadOutcome =
+  | { readonly kind: "uploaded" }
+  | { readonly kind: "skipped"; readonly reason: string }
+  /** The remaining uploads would fail the same way, so the run stops. */
+  | { readonly kind: "stopped"; readonly reason: "signedOut" | "tenantChanged" };
+
+/**
+ * Uploads one script of an Upload All run.
+ * @param deps - The services the commands use, to keep conflict snapshots.
+ * @param uploads - The upload service.
+ * @param script - The script.
+ * @returns Whether it was uploaded, skipped (and why), or the run must stop.
+ */
+async function uploadOne(
+  deps: CommandDependencies,
+  uploads: IScriptUploadService,
+  script: ChangedScript,
+): Promise<UploadOutcome> {
+  // Checked again: the user may have edited the file while earlier scripts were uploading.
+  if (hasUnsavedEdits(script.fileUri)) {
+    return { kind: "skipped", reason: "has unsaved edits" };
+  }
+  try {
+    await uploads.upload(script);
+    return { kind: "uploaded" };
+  } catch (error) {
+    if (error instanceof NotSignedInError) {
+      return { kind: "stopped", reason: "signedOut" };
+    }
+    if (error instanceof TenantChangedError) {
+      return { kind: "stopped", reason: "tenantChanged" };
+    }
+    if (error instanceof ScriptConflictError) {
+      // Kept so that Upload on the row, and its Show Diff, find the conflict afterwards.
+      deps.conflictSnapshots.setSnapshot(script.fileUri, error.serverSource);
+    }
+    return { kind: "skipped", reason: skipReasonOf(error) };
+  }
 }
 
 /**

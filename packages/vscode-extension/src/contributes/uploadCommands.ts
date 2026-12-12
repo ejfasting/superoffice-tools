@@ -10,7 +10,11 @@ import {
   UnsupportedScriptFileError,
   WrongTenantError,
 } from "../services/scriptUploadService";
-import { NotSignedInError, SessionExpiredError } from "../shared/auth/sessionGuard";
+import {
+  NotSignedInError,
+  SessionExpiredError,
+  TenantChangedError,
+} from "../shared/auth/sessionGuard";
 import { errorSentence } from "../shared/errors";
 import { conflictDiffTitle } from "../shared/explorer/conflictDiff";
 import { findScriptByFilePath } from "../shared/explorer/scriptFilePath";
@@ -127,6 +131,7 @@ export function showUploadError(
   }
   if (
     error instanceof WrongTenantError ||
+    error instanceof TenantChangedError ||
     error instanceof UnsupportedScriptFileError ||
     error instanceof ScriptDeletedError
   ) {

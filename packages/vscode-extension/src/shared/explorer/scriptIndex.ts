@@ -118,6 +118,20 @@ export function scriptLinkOf(
 }
 
 /**
+ * Gives the tenant a download came from, when the user stayed signed in to the same tenant from
+ * before the fetch until after the file was written.
+ * @param before - The signed-in tenant before the fetch, or `undefined` when signed out.
+ * @param after - The signed-in tenant after the write, or `undefined` when signed out.
+ * @returns The tenant, or `undefined` when it changed or either is missing.
+ */
+export function tenantIfUnchanged(
+  before: string | undefined,
+  after: string | undefined,
+): string | undefined {
+  return before === after ? before : undefined;
+}
+
+/**
  * Builds a link from its fields, if they are all valid.
  * @param scriptId - The script's ID; a positive whole number.
  * @param tenant - The tenant; not empty.

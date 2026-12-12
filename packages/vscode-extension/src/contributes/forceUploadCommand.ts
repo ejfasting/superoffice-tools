@@ -18,9 +18,8 @@ export async function forceUpload(deps: CommandDependencies): Promise<void> {
   }
   const file = input.modified;
   const name = posix.basename(file.path);
-  const script = deps.changeTracker
-    ?.getChangedScripts()
-    .find((changed) => changed.fileUri.toString() === file.toString());
+  // Not only the changed list: merging may have made the file equal to the stored version again.
+  const script = deps.changeTracker?.findTrackedScript(file);
   const snapshot = deps.conflictSnapshots.getSnapshot(file);
   if (!script || snapshot === undefined) {
     window.showErrorMessage(

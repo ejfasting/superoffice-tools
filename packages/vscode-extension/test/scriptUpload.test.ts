@@ -96,5 +96,10 @@ describe("uploadAllSummary", () => {
     expect(uploadAllSummary({ ...done, uploadedCount: 0, stopped: "cancelled" })).toBe(
       "Upload cancelled. No scripts uploaded.",
     );
+    expect(
+      uploadAllSummary({ ...done, uploadedCount: 2, stopped: "tenantChanged", notTriedCount: 1 }),
+    ).toBe(
+      "Upload stopped because you switched to another tenant. 2 scripts uploaded. 1 script not tried.",
+    );
   });
 });

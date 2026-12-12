@@ -5,6 +5,7 @@ import {
   parseScriptIndex,
   scriptLinkOf,
   serializeScriptIndex,
+  tenantIfUnchanged,
 } from "../src/shared/explorer/scriptIndex";
 import type { ScriptLink } from "../src/shared/explorer/scriptIndex";
 
@@ -94,6 +95,18 @@ describe("scriptLinkOf", () => {
   it("gives no link without an ID or a tenant", () => {
     expect(scriptLinkOf({}, "Cust12345")).toBeUndefined();
     expect(scriptLinkOf({ ejscriptId: 7 }, undefined)).toBeUndefined();
+  });
+});
+
+describe("tenantIfUnchanged", () => {
+  it("gives the tenant when it stayed the same during the download", () => {
+    expect(tenantIfUnchanged("Cust1", "Cust1")).toBe("Cust1");
+  });
+
+  it("gives none when the tenant changed or the user was signed out", () => {
+    expect(tenantIfUnchanged("Cust1", "Cust2")).toBeUndefined();
+    expect(tenantIfUnchanged(undefined, "Cust2")).toBeUndefined();
+    expect(tenantIfUnchanged("Cust1", undefined)).toBeUndefined();
   });
 });
 

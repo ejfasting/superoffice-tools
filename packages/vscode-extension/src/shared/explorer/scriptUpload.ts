@@ -44,7 +44,7 @@ export interface UploadAllResult {
   readonly uploadedCount: number;
   readonly skipped: readonly SkippedUpload[];
   /** Why the run ended before every script was tried, or `undefined` when it did not. */
-  readonly stopped: "signedOut" | "cancelled" | undefined;
+  readonly stopped: "signedOut" | "tenantChanged" | "cancelled" | undefined;
   /** How many scripts were not tried because the run stopped. */
   readonly notTriedCount: number;
 }
@@ -60,6 +60,8 @@ export function uploadAllSummary(result: UploadAllResult): string {
   const parts: string[] = [];
   if (stopped === "signedOut") {
     parts.push("Upload stopped because you are signed out.");
+  } else if (stopped === "tenantChanged") {
+    parts.push("Upload stopped because you switched to another tenant.");
   } else if (stopped === "cancelled") {
     parts.push("Upload cancelled.");
   }

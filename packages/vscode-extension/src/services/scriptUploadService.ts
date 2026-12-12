@@ -146,8 +146,8 @@ export interface IScriptUploadService {
    * @param script - The changed script.
    * @returns Resolves once the code is uploaded and stored.
    * @throws The errors of {@link IScriptUploadService.checkTarget}, ScriptConflictError,
-   * ScriptDeletedError, ScriptValidationError (the stored version is kept), or the HTTP and file
-   * errors.
+   * ScriptDeletedError, ScriptValidationError (the stored version is kept), TenantChangedError
+   * (the tenant changed after the check; nothing was sent), or the HTTP and file errors.
    */
   upload(script: ChangedScript): Promise<void>;
 
@@ -254,7 +254,7 @@ export class ScriptUploadService implements IScriptUploadService {
   private async fetchSource(script: ChangedScript, link: ScriptLink): Promise<string> {
     let entity: CRMScriptEntity | null;
     try {
-      entity = await this.httpService.getScriptEntity(link.scriptId);
+      entity = await this.httpService.getScriptEntity(link.scriptId, link.tenant);
     } catch (error) {
       if (httpStatusOf(error) === 404) {
         throw new ScriptDeletedError(script.name);
@@ -283,7 +283,8 @@ export class ScriptUploadService implements IScriptUploadService {
     source: string,
   ): Promise<void> {
     const { link, scriptType } = destination;
-    const saved = await this.httpService.patchScriptSource(link.scriptId, scriptType, source);
+    const { scriptId, tenant } = link;
+    const saved = await this.httpService.patchScriptSource(scriptId, scriptType, source, tenant);
     // Only TypeScript is checked: SuperOffice reports invalid TypeScript in the result, whatever
     // the status. Assumed, not yet confirmed: it keeps the old code then, so nothing is stored.
     const problem = scriptType === "JavaScript" ? validationProblemOf(saved) : undefined;

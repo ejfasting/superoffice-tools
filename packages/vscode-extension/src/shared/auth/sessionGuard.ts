@@ -23,6 +23,19 @@ export class SessionExpiredError extends NotSignedInError {
   }
 }
 
+/**
+ * Thrown by `HttpService` instead of sending a request meant for one tenant when the signed-in
+ * session belongs to another, for example after a tenant switch during an upload. Declared here,
+ * with the other session errors, rather than in `httpService.ts`: that file loads
+ * `@superoffice/webapi`, which unit tests cannot, and the upload tests need this class.
+ */
+export class TenantChangedError extends Error {
+  constructor() {
+    super("You switched to another tenant during the upload, so nothing was sent. Upload again.");
+    this.name = "TenantChangedError";
+  }
+}
+
 /** What the HTTP layer needs from the authentication provider. */
 export interface SessionGuard {
   /**

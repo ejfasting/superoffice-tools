@@ -59,6 +59,15 @@ export interface IChangeTracker {
   findChangedScript(path: string): ChangedScript | undefined;
 
   /**
+   * Finds a downloaded file and where it came from, whether or not it is changed now, for example
+   * after the user made it equal to the stored version again while merging a conflict.
+   * @param file - The downloaded file.
+   * @returns The script in the same shape as a changed one, or `undefined` when the file is not
+   * tracked.
+   */
+  findTrackedScript(file: Uri): ChangedScript | undefined;
+
+  /**
    * Gives the SuperOffice version stored for a downloaded file.
    * @param file - The downloaded file.
    * @returns The stored source code, or `undefined` when the file is not tracked.
@@ -141,6 +150,12 @@ export class ChangeTracker implements IChangeTracker, OriginalContentSource, Dis
     return this.changedScripts.find((script) => script.path === path);
   }
 
+  public findTrackedScript(file: Uri): ChangedScript | undefined {
+    const key = fileKey(file);
+    const tracked = this.originals.get(key);
+    return tracked && this.toScript(Uri.parse(key), tracked.link);
+  }
+
   public getOriginalContent(file: Uri): string | undefined {
     return this.originals.get(fileKey(file))?.content;
   }
@@ -189,6 +204,17 @@ export class ChangeTracker implements IChangeTracker, OriginalContentSource, Dis
     this.refreshTimer = setTimeout(() => void this.refresh(), REFRESH_DELAY_MS);
   }
 
+  /**
+   * Describes a tracked file as the Changes tab and the upload commands see it.
+   * @param fileUri - The file, as a local file.
+   * @param link - Where the script came from, or `undefined` when its index entry does not say.
+   * @returns The script.
+   */
+  private toScript(fileUri: Uri, link: ScriptLink | undefined): ChangedScript {
+    const relativePath = indexKeyOf(this.workspaceRoot.path, fileUri.path);
+    return { ...toChangedScriptItem(relativePath, link !== undefined), fileUri, link };
+  }
+
   /** Compares every tracked file with its stored version and publishes the changed ones. */
   private async refresh(): Promise<void> {
     const generation = ++this.refreshGeneration;
@@ -200,9 +226,7 @@ export class ChangeTracker implements IChangeTracker, OriginalContentSource, Dis
       if (local === undefined || local === content) {
         continue;
       }
-      const relativePath = indexKeyOf(this.workspaceRoot.path, fileUri.path);
-      const item = toChangedScriptItem(relativePath, link !== undefined);
-      changed.push({ ...item, fileUri, link });
+      changed.push(this.toScript(fileUri, link));
     }
     if (generation !== this.refreshGeneration) {
       return;

@@ -14,7 +14,7 @@ import {
   WrongTenantError,
 } from "../src/services/scriptUploadService";
 import type { ITextFileService } from "../src/services/textFileService";
-import { NotSignedInError } from "../src/shared/auth/sessionGuard";
+import { NotSignedInError, TenantChangedError } from "../src/shared/auth/sessionGuard";
 import type { ExtraTable, ScriptFolder, ScriptInfo } from "../src/shared/explorer/explorerData";
 import type { ScriptFileType } from "../src/shared/explorer/scriptFilePath";
 import type { ScriptLink } from "../src/shared/explorer/scriptIndex";
@@ -41,10 +41,14 @@ function changed(link: ScriptLink | undefined, name = "a.tsfso"): ChangedScript 
 class FakeHttpService implements IHttpService {
   serverSource = "stored";
   fetchError: unknown;
+  patchError: unknown;
   saved: CRMScriptEntity | undefined;
   readonly patches: { scriptType: ScriptFileType; source: string }[] = [];
+  /** The tenant each request was meant for, in order. */
+  readonly expectedTenants: (string | undefined)[] = [];
 
-  async getScriptEntity(): Promise<CRMScriptEntity> {
+  async getScriptEntity(_scriptId: number, expectedTenant?: string): Promise<CRMScriptEntity> {
+    this.expectedTenants.push(expectedTenant);
     if (this.fetchError !== undefined) {
       throw this.fetchError;
     }
@@ -55,7 +59,12 @@ class FakeHttpService implements IHttpService {
     _scriptId: number,
     scriptType: ScriptFileType,
     source: string,
+    expectedTenant: string,
   ): Promise<CRMScriptEntity> {
+    this.expectedTenants.push(expectedTenant);
+    if (this.patchError !== undefined) {
+      throw this.patchError;
+    }
     this.patches.push({ scriptType, source });
     return this.saved ?? { scriptType: JAVASCRIPT, sourceCode: `${source} (saved)` };
   }
@@ -89,6 +98,9 @@ class FakeChangeTracker implements IChangeTracker {
     return [];
   }
   findChangedScript(): ChangedScript | undefined {
+    return undefined;
+  }
+  findTrackedScript(): ChangedScript | undefined {
     return undefined;
   }
   getOriginalContent(): string | undefined {
@@ -149,6 +161,27 @@ describe("ScriptUploadService.upload", () => {
     await service.upload(changed(LINK));
     expect(http.patches).toEqual([{ scriptType: "JavaScript", source: "local" }]);
     expect(tracker.tracked).toEqual([{ content: "local (saved)", link: LINK }]);
+  });
+
+  it("sends the fetch and the patch only to the checked tenant", async () => {
+    const { http, service } = setup("Cust1");
+    await service.upload(changed(LINK));
+    expect(http.expectedTenants).toEqual(["Cust1", "Cust1"]);
+  });
+
+  it("stops without patching when the tenant changes before the fetch", async () => {
+    const { http, tracker, service } = setup("Cust1");
+    http.fetchError = new TenantChangedError();
+    await expect(service.upload(changed(LINK))).rejects.toBeInstanceOf(TenantChangedError);
+    expect(http.patches).toEqual([]);
+    expect(tracker.tracked).toEqual([]);
+  });
+
+  it("stores nothing when the tenant changes before the patch", async () => {
+    const { http, tracker, service } = setup("Cust1");
+    http.patchError = new TenantChangedError();
+    await expect(service.upload(changed(LINK))).rejects.toBeInstanceOf(TenantChangedError);
+    expect(tracker.tracked).toEqual([]);
   });
 
   it("stops on a conflict, with the server's code, and uploads nothing", async () => {
@@ -219,6 +252,15 @@ describe("ScriptUploadService.forceUpload", () => {
       .forceUpload(changed(LINK), "changed once")
       .catch((caught: unknown) => caught);
     expect(error instanceof ScriptChangedAgainError && error.serverSource).toBe("changed twice");
+    expect(http.patches).toEqual([]);
+  });
+
+  it("stops without patching when the tenant changes before the fetch", async () => {
+    const { http, service } = setup("Cust1");
+    http.fetchError = new TenantChangedError();
+    await expect(service.forceUpload(changed(LINK), "stored")).rejects.toBeInstanceOf(
+      TenantChangedError,
+    );
     expect(http.patches).toEqual([]);
   });
 

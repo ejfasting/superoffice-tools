@@ -6,7 +6,7 @@ import type { IChangeTracker } from "./changeTracker";
 import { NotSignedInError } from "../shared/auth/sessionGuard";
 import { errorSentence } from "../shared/errors";
 import type { ScriptInfo } from "../shared/explorer/explorerData";
-import { scriptLinkOf } from "../shared/explorer/scriptIndex";
+import { scriptLinkOf, tenantIfUnchanged } from "../shared/explorer/scriptIndex";
 import { scriptSourceOf } from "../shared/superoffice/scriptSource";
 
 /** Outcome of downloading several scripts. */
@@ -90,8 +90,9 @@ export class ScriptService implements IScriptService {
   }
 
   public async openNewScript(scriptEntity: CRMScriptEntity, folderPath: string): Promise<void> {
+    const tenantBefore = this.currentTenant();
     const filePath = await this.fileSystemService.writeNewScriptToFile(scriptEntity, folderPath);
-    await this.track(filePath, scriptEntity);
+    await this.track(filePath, scriptEntity, tenantBefore);
     await openInEditor(filePath);
   }
 
@@ -147,9 +148,10 @@ export class ScriptService implements IScriptService {
   }
 
   private async saveScript(script: ScriptInfo): Promise<Uri> {
+    const tenantBefore = this.currentTenant();
     const scriptEntity = await this.httpService.getScriptEntity(script.primaryKey);
     const filePath = await this.fileSystemService.writeScriptToFile(scriptEntity, script.path);
-    await this.track(filePath, scriptEntity);
+    await this.track(filePath, scriptEntity, tenantBefore);
     return filePath;
   }
 
@@ -158,10 +160,17 @@ export class ScriptService implements IScriptService {
    * changes made after this, with the script's ID and tenant.
    * @param filePath - The written file.
    * @param scriptEntity - The script, with its source code.
+   * @param tenantBefore - The tenant signed in before the script was fetched. When it is not the
+   * one signed in now, the script may come from either, so it is tracked as not linked.
    * @returns Resolves once the version is stored.
    */
-  private async track(filePath: Uri, scriptEntity: CRMScriptEntity): Promise<void> {
-    const link = scriptLinkOf(scriptEntity, this.currentTenant());
+  private async track(
+    filePath: Uri,
+    scriptEntity: CRMScriptEntity,
+    tenantBefore: string | undefined,
+  ): Promise<void> {
+    const tenant = tenantIfUnchanged(tenantBefore, this.currentTenant());
+    const link = scriptLinkOf(scriptEntity, tenant);
     await this.changeTracker?.trackScript(filePath, scriptSourceOf(scriptEntity), link);
   }
 }
