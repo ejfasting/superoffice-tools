@@ -68,13 +68,26 @@ function namespaceOf(uid: string): string {
   return uid.split(".")[1] ?? "";
 }
 
+const IDENTIFIER = /^[A-Za-z_]\w*$/;
+
+/**
+ * Class, enum and namespace names become file and import names under `data/`, so a name that is
+ * not a plain identifier is skipped rather than written.
+ */
 function toTypeFile(source: SourceFile): TypeFile | undefined {
   const [top, ...members] = source.file.items;
   if (!top || (top.type !== "Class" && top.type !== "Enum")) {
     return undefined;
   }
   const namespace = namespaceOf(top.uid);
-  return SKIPPED_NAMESPACES.has(namespace) ? undefined : { namespace, top, members };
+  if (
+    SKIPPED_NAMESPACES.has(namespace) ||
+    !IDENTIFIER.test(namespace) ||
+    !IDENTIFIER.test(top.name)
+  ) {
+    return undefined;
+  }
+  return { namespace, top, members };
 }
 
 function convertClass(typeFile: TypeFile, context: MemberContext): ClassDefinition {

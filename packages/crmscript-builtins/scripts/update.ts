@@ -6,7 +6,7 @@
  *   vpx scripts/update.ts --yaml-dir <dir> # use .yml files already downloaded to <dir>
  */
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { parse } from "yaml";
 import {
@@ -86,10 +86,17 @@ function toSources(texts: ReadonlyMap<string, string>): SourceFile[] {
 }
 
 async function writeData(modules: ReadonlyMap<string, string>, meta: unknown): Promise<void> {
+  const targets = [...modules].map(([path, content]) => ({
+    target: resolve(DATA_DIR, path),
+    content,
+  }));
+  const outside = targets.find(({ target }) => relative(DATA_DIR, target).startsWith(".."));
+  if (outside) {
+    throw new Error(`Refusing to write ${outside.target}: it is outside ${DATA_DIR}.`);
+  }
   // Start from an empty folder so classes removed from the documentation disappear.
   await rm(DATA_DIR, { recursive: true, force: true });
-  for (const [path, content] of modules) {
-    const target = join(DATA_DIR, path);
+  for (const { target, content } of targets) {
     await mkdir(dirname(target), { recursive: true });
     await writeFile(target, content);
   }

@@ -68,6 +68,16 @@ describe("convertLibrary", () => {
     ]);
   });
 
+  it("skips a class whose name is not an identifier", () => {
+    const library = convertLibrary([
+      source("CRMScript.Native.Evil.yml", [
+        { uid: "CRMScript.Native.Evil", name: "../../src/index", type: "Class" },
+      ]),
+    ]);
+    expect(library.namespaces).toEqual([]);
+    expect(library.skippedFiles).toEqual(["CRMScript.Native.Evil.yml"]);
+  });
+
   it("lists types that no class defines", () => {
     const library = convertLibrary([
       globals,
