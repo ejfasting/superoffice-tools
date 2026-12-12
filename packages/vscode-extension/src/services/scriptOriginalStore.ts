@@ -1,20 +1,27 @@
 import { createHash } from "node:crypto";
 import { Uri } from "vscode";
 import type { Logger } from "../shared/logger";
-import { filePathOf, indexKeyOf, parseScriptIndex } from "../shared/explorer/scriptIndex";
-import type { ScriptIndex } from "../shared/explorer/scriptIndex";
+import {
+  filePathOf,
+  indexKeyOf,
+  parseScriptIndex,
+  serializeScriptIndex,
+} from "../shared/explorer/scriptIndex";
+import type { ScriptIndex, ScriptLink } from "../shared/explorer/scriptIndex";
 import type { ITextFileService } from "./textFileService";
 
 /** A downloaded file and the SuperOffice version stored for it. */
 export interface StoredOriginal {
   readonly file: Uri;
   readonly content: string;
+  /** Where the script came from, or `undefined` when its index entry does not say. */
+  readonly link: ScriptLink | undefined;
 }
 
 /**
  * Keeps the SuperOffice version of each downloaded script on disk, mirroring Git's object store:
  * `.superoffice/objects/<sha1>` holds the content, `.superoffice/index.json` maps each file's
- * workspace-relative path to its SHA1.
+ * workspace-relative path to its SHA1 and to where the script came from in SuperOffice.
  */
 export interface IScriptOriginalStore {
   /**
@@ -25,13 +32,15 @@ export interface IScriptOriginalStore {
 
   /**
    * Stores a file's SuperOffice version: writes the object (unless one with the same content is
-   * already there) and points the file's index entry at it.
+   * already there) and points the file's index entry at it, with where the script came from.
    * @param file - The downloaded file, inside the workspace folder.
    * @param content - The script's source code in SuperOffice.
+   * @param link - Where the script came from, or `undefined` when that is not known; the entry is
+   * then written as not linked.
    * @returns Resolves once the object and the index are written.
    * @throws FileSystemError when a file cannot be written.
    */
-  save(file: Uri, content: string): Promise<void>;
+  save(file: Uri, content: string, link: ScriptLink | undefined): Promise<void>;
 }
 
 /** Stores the SuperOffice versions of downloaded scripts in the workspace's `.superoffice` folder. */
@@ -49,7 +58,7 @@ export class ScriptOriginalStore implements IScriptOriginalStore {
 
   public async readAll(): Promise<StoredOriginal[]> {
     const originals: StoredOriginal[] = [];
-    for (const [key, sha1] of Object.entries(await this.readIndex())) {
+    for (const [key, { sha1, link }] of Object.entries(await this.readIndex())) {
       const content = await this.textFiles.readFile(this.objectUri(sha1));
       if (content === undefined) {
         this.log.warn(
@@ -58,12 +67,12 @@ export class ScriptOriginalStore implements IScriptOriginalStore {
         continue;
       }
       const file = this.workspaceRoot.with({ path: filePathOf(this.workspaceRoot.path, key) });
-      originals.push({ file, content });
+      originals.push({ file, content, link });
     }
     return originals;
   }
 
-  public async save(file: Uri, content: string): Promise<void> {
+  public async save(file: Uri, content: string, link: ScriptLink | undefined): Promise<void> {
     const sha1 = createHash("sha1").update(content, "utf8").digest("hex");
     const objectUri = this.objectUri(sha1);
     // Content-addressed: an object with this hash already holds the same content.
@@ -71,8 +80,8 @@ export class ScriptOriginalStore implements IScriptOriginalStore {
       await this.textFiles.writeFile(objectUri, content);
     }
     const index = { ...(await this.readIndex()) };
-    index[indexKeyOf(this.workspaceRoot.path, file.path)] = sha1;
-    await this.textFiles.writeFile(this.indexUri(), JSON.stringify(index, null, 2));
+    index[indexKeyOf(this.workspaceRoot.path, file.path)] = { sha1, link };
+    await this.textFiles.writeFile(this.indexUri(), serializeScriptIndex(index));
   }
 
   /**

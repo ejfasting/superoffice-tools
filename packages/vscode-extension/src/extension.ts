@@ -41,7 +41,12 @@ export async function activate(context: ExtensionContext): Promise<void> {
     authProvider.getCurrentSession();
   const httpService = new HttpService(authProvider, currentSession);
   const changeTracker = await registerChangeTracking(context, textFiles, log);
-  const scriptService = new ScriptService(httpService, fileSystemService, changeTracker);
+  const scriptService = new ScriptService(
+    httpService,
+    fileSystemService,
+    changeTracker,
+    () => currentSession()?.contextIdentifier,
+  );
 
   const apiSpecService = new ApiSpecService(context.asAbsolutePath(join("dist", "webapi-spec")));
   const explorerStore = new ExplorerStore(httpService, async () =>

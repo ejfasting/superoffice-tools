@@ -48,7 +48,7 @@ const SHA1_PATTERN = /^[0-9a-f]{40}$/;
  * @param path - The entry's key: a workspace-relative path, for example
  * `/Customer/Hooks/onSave.crmscript`. It has no leading `/` when the workspace is a filesystem or
  * drive root, whose own path ends in `/`.
- * @param sha1 - The entry's value: the SHA1 of the downloaded content, as 40 lowercase hex digits.
+ * @param sha1 - The entry's SHA1 of the downloaded content, as 40 lowercase hex digits.
  * @returns `true` when the path stays inside the workspace and the hash is a SHA1.
  */
 export function isSafeIndexEntry(path: string, sha1: string): boolean {

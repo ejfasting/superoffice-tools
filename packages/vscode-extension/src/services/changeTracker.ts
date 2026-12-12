@@ -3,6 +3,7 @@ import { toChangedScriptItem } from "../shared/explorer/changedScripts";
 import type { ChangedScriptItem } from "../shared/explorer/changedScripts";
 import { SCRIPT_FILE_GLOB } from "../shared/explorer/scriptFilePath";
 import { indexKeyOf } from "../shared/explorer/scriptIndex";
+import type { ScriptLink } from "../shared/explorer/scriptIndex";
 import type { IScriptOriginalStore } from "./scriptOriginalStore";
 import type { ITextFileService } from "./textFileService";
 
@@ -13,6 +14,14 @@ const REFRESH_DELAY_MS = 300;
 export interface ChangedScript extends ChangedScriptItem {
   /** The local file. */
   readonly fileUri: Uri;
+  /** Where the script came from in SuperOffice, or `undefined` when its index entry does not say. */
+  readonly link: ScriptLink | undefined;
+}
+
+/** A tracked file's stored SuperOffice version and where the script came from. */
+interface TrackedVersion {
+  readonly content: string;
+  readonly link: ScriptLink | undefined;
 }
 
 /**
@@ -61,10 +70,11 @@ export interface IChangeTracker {
    * changes. Called right after a script is downloaded and written.
    * @param file - The downloaded file.
    * @param originalContent - The script's source code in SuperOffice.
+   * @param link - Where the script came from, or `undefined` when that is not known.
    * @returns Resolves once the version is stored.
    * @throws FileSystemError when the version cannot be written.
    */
-  trackScript(file: Uri, originalContent: string): Promise<void>;
+  trackScript(file: Uri, originalContent: string, link: ScriptLink | undefined): Promise<void>;
 
   /**
    * Overwrites the local file with its stored SuperOffice version, like `git checkout -- <file>`.
@@ -81,7 +91,7 @@ export interface IChangeTracker {
  */
 export class ChangeTracker implements IChangeTracker, OriginalContentSource, Disposable {
   /** The stored versions, keyed by {@link fileKey}. */
-  private readonly originals = new Map<string, string>();
+  private readonly originals = new Map<string, TrackedVersion>();
   private changedScripts: readonly ChangedScript[] = [];
   private readonly watcher: FileSystemWatcher;
   private readonly disposables: Disposable[] = [];
@@ -125,22 +135,26 @@ export class ChangeTracker implements IChangeTracker, OriginalContentSource, Dis
   }
 
   public getOriginalContent(file: Uri): string | undefined {
-    return this.originals.get(fileKey(file));
+    return this.originals.get(fileKey(file))?.content;
   }
 
   public async initialize(): Promise<void> {
-    for (const { file, content } of await this.store.readAll()) {
-      this.originals.set(fileKey(file), content);
+    for (const { file, content, link } of await this.store.readAll()) {
+      this.originals.set(fileKey(file), { content, link });
       // A diff restored with the window may already be open, showing nothing until told.
       this._onDidChangeOriginal.fire(file);
     }
     await this.refresh();
   }
 
-  public async trackScript(file: Uri, originalContent: string): Promise<void> {
-    this.originals.set(fileKey(file), originalContent);
+  public async trackScript(
+    file: Uri,
+    originalContent: string,
+    link: ScriptLink | undefined,
+  ): Promise<void> {
+    this.originals.set(fileKey(file), { content: originalContent, link });
     this._onDidChangeOriginal.fire(file);
-    await this.store.save(file, originalContent);
+    await this.store.save(file, originalContent, link);
     // The download also wrote the file, so the watcher's event joins this one refresh.
     this.scheduleRefresh();
   }
@@ -172,15 +186,15 @@ export class ChangeTracker implements IChangeTracker, OriginalContentSource, Dis
   private async refresh(): Promise<void> {
     const generation = ++this.refreshGeneration;
     const changed: ChangedScript[] = [];
-    for (const [key, original] of this.originals) {
+    for (const [key, { content, link }] of this.originals) {
       const fileUri = Uri.parse(key);
       const local = await this.textFiles.readFile(fileUri);
       // A file deleted locally is not listed: there is nothing to diff or discard into.
-      if (local === undefined || local === original) {
+      if (local === undefined || local === content) {
         continue;
       }
       const item = toChangedScriptItem(indexKeyOf(this.workspaceRoot.path, fileUri.path));
-      changed.push({ ...item, fileUri });
+      changed.push({ ...item, fileUri, link });
     }
     if (generation !== this.refreshGeneration) {
       return;
