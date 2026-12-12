@@ -48,16 +48,23 @@ const STATE_EXPRESSION = `(() => {
 function findExpression(name) {
   return `(() => {
     const name = ${JSON.stringify(name)};
-    const matches = [...document.querySelectorAll("*")].filter((e) => {
+    const centre = (e) => {
       const r = e.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0) return false;
-      return e.getAttribute("aria-label") === name || e.textContent.trim() === name;
-    });
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    };
+    // A box can have a size and still be hidden, off-screen or covered, so only an element that
+    // receives a click at its own centre counts.
+    const receivesClick = (e) => {
+      const { x, y } = centre(e);
+      const hit = document.elementFromPoint(x, y);
+      return hit !== null && (e === hit || e.contains(hit));
+    };
+    const matches = [...document.querySelectorAll("*")].filter(
+      (e) => e.getAttribute("aria-label") === name || e.textContent.trim() === name,
+    );
     // Ancestors with the same text come first in document order; the last match is the deepest.
-    const element = matches.at(-1);
-    if (!element) return null;
-    const r = element.getBoundingClientRect();
-    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    const element = matches.filter(receivesClick).at(-1);
+    return element ? centre(element) : null;
   })()`;
 }
 
@@ -76,21 +83,36 @@ async function connect() {
   const socket = new WebSocket(target.webSocketDebuggerUrl);
   const pending = new Map();
   let nextId = 0;
+  let closedError = null;
   socket.onmessage = (event) => {
     const message = JSON.parse(event.data);
-    pending.get(message.id)?.(message);
+    pending.get(message.id)?.resolve(message);
     pending.delete(message.id);
+  };
+  const failAll = (error) => {
+    closedError ??= error;
+    for (const request of pending.values()) request.reject(closedError);
+    pending.clear();
   };
   await new Promise((resolve, reject) => {
     socket.onopen = resolve;
-    socket.onerror = reject;
+    socket.onerror = () =>
+      reject(new Error(`Could not connect to "${targetMatch}" on port ${port}.`));
   });
+  socket.onerror = () => failAll(new Error("The debugging connection failed."));
+  socket.onclose = () => failAll(new Error("The debugging connection closed."));
   const send = (method, params = {}) =>
     new Promise((resolve, reject) => {
+      if (closedError) {
+        reject(closedError);
+        return;
+      }
       const id = ++nextId;
-      pending.set(id, (message) =>
-        message.error ? reject(new Error(message.error.message)) : resolve(message.result),
-      );
+      pending.set(id, {
+        resolve: (message) =>
+          message.error ? reject(new Error(message.error.message)) : resolve(message.result),
+        reject,
+      });
       socket.send(JSON.stringify({ id, method, params }));
     });
   return { send, close: () => socket.close() };
