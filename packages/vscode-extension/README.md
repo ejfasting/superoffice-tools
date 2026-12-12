@@ -7,6 +7,7 @@ SuperOffice Tools adds a dedicated SuperOffice view container to VS Code and pro
 ## Getting started
 
 1. Open the SuperOffice container in the Activity bar and click login.
+   Sign-in opens SuperOffice in your browser and returns to the editor you started it from: VS Code, VS Code Insiders, VSCodium, Cursor, Windsurf, Positron, a desktop remote (SSH, WSL, containers) or vscode.dev. Other browser-based editors, such as GitHub Codespaces in the browser or a self-hosted code-server, are not supported yet.
 2. After authenticating, the Explorer shows your scripts and extra tables. Select an item to open its details in an editor tab.
 
 ## VS Code contributions

@@ -17,7 +17,8 @@ import {
 } from "../shared/auth/authorizationCode";
 import { parseToken } from "../shared/auth/session";
 import type { Token } from "../shared/auth/session";
-import { SignInCancelledError } from "../shared/auth/signInCancelled";
+import { abortReason, SignInCancelledError, untilAborted } from "../shared/auth/signInCancelled";
+import { signInCallbackUri, signInState } from "../shared/auth/signInCallback";
 
 const CLIENT_ID = `1a5764a8090f136cc9d30f381626d5fa`;
 const REDIRECT_URI = "https://ejfasting.github.io/superoffice-tools/";
@@ -45,8 +46,10 @@ export interface IAuthenticationService {
 /**
  * Signs in to SuperOffice with OAuth 2.0 authorization code flow and PKCE. The browser redirects
  * to a GitHub Pages callback page, which hands the code back to VS Code through a URI handler.
- * Each sign-in has its own `state` and only accepts the redirect that carries it, so sign-ins
- * running at the same time, and unrelated links, do not interfere.
+ * The `state` carries the link back to the editor that started the sign-in, so the page returns
+ * there (Insiders, VSCodium, a remote host) rather than to stable VS Code. Each sign-in has its own
+ * `state` and only accepts the redirect that carries it, so sign-ins running at the same time,
+ * and unrelated links, do not interfere.
  */
 export class AuthenticationService implements IAuthenticationService, Disposable {
   private readonly _uriHandler = new UriEventHandler();
@@ -103,7 +106,9 @@ export class AuthenticationService implements IAuthenticationService, Disposable
     }
 
     try {
-      const state = uuid();
+      // Everything from here to opening the browser runs without a pause, so a sign-in that is
+      // cancelled or times out while VS Code builds the callback never opens the browser.
+      const state = await untilAborted(callbackState(), abort.signal);
       const codeVerifier = toBase64UrlEncoding(randomBytes(32));
       const authorizePage = authorizeUrl({
         environment,
@@ -191,12 +196,13 @@ async function requestToken(
 }
 
 /**
- * Gives the error a sign-in was aborted with, so a timeout or Cancel keeps its own message.
- * @param signal - The aborted signal.
- * @returns The abort reason, or a cancellation when the reason is not an error.
+ * Builds a new sign-in's `state`: a random nonce and the link back to this editor. The link is
+ * asked for on every sign-in and used as VS Code returns it, since it may change over time.
+ * @returns The `state` to send to the authorize endpoint.
  */
-function abortReason(signal: AbortSignal): Error {
-  return signal.reason instanceof Error ? signal.reason : new SignInCancelledError();
+async function callbackState(): Promise<string> {
+  const callback = await env.asExternalUri(Uri.parse(signInCallbackUri(env.uriScheme)));
+  return signInState(uuid(), callback.toString());
 }
 
 function toBase64UrlEncoding(buffer: Buffer): string {
