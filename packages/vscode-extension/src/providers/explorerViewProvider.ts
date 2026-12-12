@@ -108,6 +108,9 @@ export class ExplorerViewProvider implements WebviewViewProvider, Disposable {
       case "discardChange":
         await commands.executeCommand(Commands.DiscardChanges, { path: message.path });
         return;
+      case "uploadChange":
+        await commands.executeCommand(Commands.UploadChange, { path: message.path });
+        return;
     }
   }
 
@@ -121,7 +124,7 @@ export class ExplorerViewProvider implements WebviewViewProvider, Disposable {
     const message: ChangedScriptsMessage = {
       type: "changedScripts",
       // Only the item's fields: the file's URI stays on the host.
-      items: scripts.map(({ path, name, folder }) => ({ path, name, folder })),
+      items: scripts.map(({ path, name, folder, linked }) => ({ path, name, folder, linked })),
     };
     if (this.view) {
       this.view.badge =

@@ -8,6 +8,10 @@ import { groupExtraTables, toScriptInfos } from "../shared/superoffice/archiveMa
 import { fetchAllPages } from "../shared/superoffice/paging";
 import { toScriptFolders } from "../shared/superoffice/scriptFolders";
 import type { ScriptFieldChanges } from "../shared/scriptDetails/scriptForm";
+import type { ScriptFileType } from "../shared/explorer/scriptFilePath";
+import { sourceFieldOf } from "../shared/superoffice/scriptSource";
+import type { ScriptSourceField } from "../shared/superoffice/scriptSource";
+import { validationBodyOf } from "../shared/superoffice/scriptValidation";
 import type { ApiSession } from "../shared/auth/session";
 import { NotSignedInError, runWithSession } from "../shared/auth/sessionGuard";
 import type { SessionGuard } from "../shared/auth/sessionGuard";
@@ -58,6 +62,21 @@ export interface IHttpService {
    * @returns The script entity after the change.
    */
   patchScriptEntity(scriptId: number, changes: ScriptFieldChanges): Promise<CRMScriptEntity>;
+
+  /**
+   * Replaces a script's code, in `source` for CRMScript or `sourceCode` for TypeScript, and leaves
+   * the other fields. Invalid TypeScript is not an error here: SuperOffice may answer it with an
+   * error status, so the returned entity's `validationResult` must be checked instead.
+   * @param scriptId - The script's primary key.
+   * @param scriptType - The script type, which decides the field.
+   * @param source - The new code.
+   * @returns The script entity after the save, with its validation result.
+   */
+  patchScriptSource(
+    scriptId: number,
+    scriptType: ScriptFileType,
+    source: string,
+  ): Promise<CRMScriptEntity>;
 
   /**
    * Fetches every extra table field from the `dynamic` archive, page by page, grouped by table.
@@ -139,6 +158,16 @@ export class HttpService implements IHttpService {
     return this.request(({ scripts }) => scripts.patchByIdAsync(scriptId, changes));
   }
 
+  public async patchScriptSource(
+    scriptId: number,
+    scriptType: ScriptFileType,
+    source: string,
+  ): Promise<CRMScriptEntity> {
+    return this.request(({ scripts }) =>
+      scripts.patchSourceAsync(scriptId, sourceFieldOf(scriptType), source),
+    );
+  }
+
   public async getExtraTables(): Promise<ExtraTable[]> {
     const rows = await fetchAllPages(
       (page, pageSize) =>
@@ -203,7 +232,7 @@ class CRMScriptRestApi extends WebApiBase {
    */
   public async patchByIdAsync(
     scriptId: number,
-    changes: ScriptFieldChanges,
+    changes: ScriptFieldChanges | Partial<Record<ScriptSourceField, string>>,
   ): Promise<CRMScriptEntity> {
     const operations: WebApiPatchOperation[] = Object.entries(changes)
       .filter(([, value]) => value !== undefined)
@@ -211,5 +240,29 @@ class CRMScriptRestApi extends WebApiBase {
     const config = WebApiBase.GetAxiosRequestConfig(undefined, this._options);
     const response = await this._axios.patch<unknown>(String(scriptId), operations, config);
     return Create_CRMScriptEntity_From(response.data);
+  }
+
+  /**
+   * Replaces a script's code. An error response that carries the script with its validation result
+   * (invalid TypeScript) is read as the answer, whatever its status.
+   * @param scriptId - The script's primary key.
+   * @param field - The field that holds the code for the script's type.
+   * @param source - The new code.
+   * @returns The script entity after the save, with its validation result.
+   */
+  public async patchSourceAsync(
+    scriptId: number,
+    field: ScriptSourceField,
+    source: string,
+  ): Promise<CRMScriptEntity> {
+    try {
+      return await this.patchByIdAsync(scriptId, { [field]: source });
+    } catch (error) {
+      const body = validationBodyOf(error);
+      if (body === undefined) {
+        throw error;
+      }
+      return Create_CRMScriptEntity_From(body);
+    }
   }
 }

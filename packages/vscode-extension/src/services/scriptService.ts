@@ -155,7 +155,7 @@ export class ScriptService implements IScriptService {
 
   /**
    * Keeps a written script's source code as the server version, so the Changes tab shows the
-   * changes made after this, with the script's ID, type and tenant.
+   * changes made after this, with the script's ID and tenant.
    * @param filePath - The written file.
    * @param scriptEntity - The script, with its source code.
    * @returns Resolves once the version is stored.

@@ -59,6 +59,13 @@ export interface IChangeTracker {
   findChangedScript(path: string): ChangedScript | undefined;
 
   /**
+   * Gives the SuperOffice version stored for a downloaded file.
+   * @param file - The downloaded file.
+   * @returns The stored source code, or `undefined` when the file is not tracked.
+   */
+  getOriginalContent(file: Uri): string | undefined;
+
+  /**
    * Loads the stored versions from disk and compares them with the local files. Called once on
    * activation.
    * @returns Resolves once the first list of changed scripts is ready.
@@ -193,7 +200,8 @@ export class ChangeTracker implements IChangeTracker, OriginalContentSource, Dis
       if (local === undefined || local === content) {
         continue;
       }
-      const item = toChangedScriptItem(indexKeyOf(this.workspaceRoot.path, fileUri.path));
+      const relativePath = indexKeyOf(this.workspaceRoot.path, fileUri.path);
+      const item = toChangedScriptItem(relativePath, link !== undefined);
       changed.push({ ...item, fileUri, link });
     }
     if (generation !== this.refreshGeneration) {

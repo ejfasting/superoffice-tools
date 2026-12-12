@@ -11,7 +11,7 @@ import type {
  * The script root. The archive's `path` starts with it (`#Scripts/javascripts`), and downloads are
  * saved under it. Other kinds, such as triggers, can get their own root next to it later.
  */
-const SCRIPTS_ROOT_NAME = "#Scripts";
+export const SCRIPTS_ROOT_NAME = "#Scripts";
 /**
  * The root's folder ID: the one SuperOffice gives a script it creates at the root, so a new script
  * in `#Scripts` is listed there in SuperOffice. The archive reports root scripts with ID 0, and

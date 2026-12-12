@@ -1,9 +1,41 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  findScriptByFilePath,
   isSafeIndexEntry,
   scriptFilePath,
+  scriptTypeOfFile,
   UnsafeScriptPathError,
 } from "../src/shared/explorer/scriptFilePath";
+import { script } from "./helpers/scripts";
+
+describe("scriptTypeOfFile", () => {
+  it("reads CRMScript from .crmscript and TypeScript from .tsfso", () => {
+    expect(scriptTypeOfFile("#Scripts/Customer/onSave.crmscript")).toBe("CRMScript");
+    expect(scriptTypeOfFile("#Scripts/Customer/onLoad.tsfso")).toBe("JavaScript");
+  });
+
+  it("gives no type for any other extension", () => {
+    expect(scriptTypeOfFile("#Scripts/notes.txt")).toBeUndefined();
+    expect(scriptTypeOfFile("#Scripts/onSave.crmscript.bak")).toBeUndefined();
+  });
+});
+
+describe("findScriptByFilePath", () => {
+  const scripts = [
+    script(1, "onSave", "#Scripts/Customer"),
+    script(2, "onLoad", "#Scripts/Customer"),
+  ];
+
+  it("finds the script whose folder and include ID give the file's path", () => {
+    expect(findScriptByFilePath(scripts, "#Scripts/Customer/onLoad.tsfso")?.primaryKey).toBe(2);
+    expect(findScriptByFilePath(scripts, "#Scripts/Customer/onSave.crmscript")?.primaryKey).toBe(1);
+  });
+
+  it("finds nothing for another folder or a file that is not a script", () => {
+    expect(findScriptByFilePath(scripts, "#Scripts/onSave.crmscript")).toBeUndefined();
+    expect(findScriptByFilePath(scripts, "#Scripts/Customer/onSave.txt")).toBeUndefined();
+  });
+});
 
 describe("scriptFilePath", () => {
   it("joins the folder and file name, dropping empty segments", () => {

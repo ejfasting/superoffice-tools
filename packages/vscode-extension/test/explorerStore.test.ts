@@ -65,6 +65,10 @@ class FakeHttpService implements IHttpService {
   patchScriptEntity(): Promise<CRMScriptEntity> {
     return Promise.reject(new Error("not used"));
   }
+
+  patchScriptSource(): Promise<CRMScriptEntity> {
+    return Promise.reject(new Error("not used"));
+  }
 }
 
 const TABLE: ExtraTable = { name: "y_car", fields: [] };

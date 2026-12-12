@@ -1,6 +1,6 @@
 import type { ScriptType } from "@superoffice/webapi";
 import { describe, expect, it } from "vite-plus/test";
-import { scriptSourceOf } from "../src/shared/superoffice/scriptSource";
+import { scriptSourceOf, sourceFieldOf } from "../src/shared/superoffice/scriptSource";
 
 // The library's ESM build does not load in tests, so its enum values are written out. `as` is safe:
 // these are the enum's string values.
@@ -22,5 +22,12 @@ describe("scriptSourceOf", () => {
 
   it("returns an empty string when the script has no code", () => {
     expect(scriptSourceOf({ scriptType: CRMSCRIPT })).toBe("");
+  });
+});
+
+describe("sourceFieldOf", () => {
+  it("uploads CRMScript code to source and TypeScript code to sourceCode", () => {
+    expect(sourceFieldOf("CRMScript")).toBe("source");
+    expect(sourceFieldOf("JavaScript")).toBe("sourceCode");
   });
 });

@@ -1,3 +1,4 @@
+import type { ScriptInfo } from "./explorerData";
 import { splitScriptPath } from "./scriptTree";
 
 /** The file extension of a downloaded CRMScript script. */
@@ -36,6 +37,45 @@ export function scriptFilePath(folderPath: string, includeId: string, extension:
     throw new UnsafeScriptPathError(includeId);
   }
   return [...folders, includeId + extension].join("/");
+}
+
+/** The script type a downloaded file holds, named like the library's `ScriptType` values. */
+export type ScriptFileType = "CRMScript" | "JavaScript";
+
+/**
+ * Tells which script type a downloaded file holds, from its extension, as downloads choose it:
+ * `.crmscript` for CRMScript, `.tsfso` for TypeScript (`JavaScript` in SuperOffice).
+ * @param path - The file's path or name.
+ * @returns The script type, or `undefined` for any other extension.
+ */
+export function scriptTypeOfFile(path: string): ScriptFileType | undefined {
+  if (path.endsWith(CRMSCRIPT_FILE_EXTENSION)) {
+    return "CRMScript";
+  }
+  return path.endsWith(TYPESCRIPT_FILE_EXTENSION) ? "JavaScript" : undefined;
+}
+
+/**
+ * Finds the script a downloaded file was written from, by the path {@link scriptFilePath} gives.
+ * Used when the file's index entry does not record the script's ID.
+ * @param scripts - The scripts the explorer lists.
+ * @param relativePath - The file's workspace-relative path, without a leading `/`.
+ * @returns The script, or `undefined` when none writes to that path.
+ */
+export function findScriptByFilePath(
+  scripts: readonly ScriptInfo[],
+  relativePath: string,
+): ScriptInfo | undefined {
+  const extension = [CRMSCRIPT_FILE_EXTENSION, TYPESCRIPT_FILE_EXTENSION].find((ext) =>
+    relativePath.endsWith(ext),
+  );
+  if (extension === undefined) {
+    return undefined;
+  }
+  const withoutExtension = relativePath.slice(0, -extension.length);
+  return scripts.find(
+    (script) => [...splitScriptPath(script.path), script.includeId].join("/") === withoutExtension,
+  );
 }
 
 /** A SHA1 as `ScriptOriginalStore` writes it: 40 lowercase hex digits. */

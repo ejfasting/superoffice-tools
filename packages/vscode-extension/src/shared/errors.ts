@@ -17,3 +17,20 @@ export function errorSentence(error: unknown): string {
   const message = errorMessage(error).trim();
   return /[.!?]$/.test(message) ? message : `${message}.`;
 }
+
+/**
+ * Gives the HTTP status of a failed request, as thrown by the axios-based `@superoffice/webapi`
+ * client (`error.response.status`).
+ * @param error - The caught value.
+ * @returns The status, or `undefined` when the error carries no HTTP response.
+ */
+export function httpStatusOf(error: unknown): number | undefined {
+  if (typeof error !== "object" || error === null || !("response" in error)) {
+    return undefined;
+  }
+  const response = error.response;
+  if (typeof response !== "object" || response === null || !("status" in response)) {
+    return undefined;
+  }
+  return typeof response.status === "number" ? response.status : undefined;
+}

@@ -1,22 +1,14 @@
 import type { CRMScriptEntity } from "@superoffice/webapi";
-import { isRecord, numberField, oneOf, parseJson, stringField } from "../unknownValue";
+import { isRecord, numberField, parseJson, stringField } from "../unknownValue";
 import { isSafeIndexEntry } from "./scriptFilePath";
 
-/** The script types whose source an upload knows where to send. */
-export type LinkedScriptType = "CRMScript" | "JavaScript";
-
 /**
- * Tells whether a value is a script type an upload can handle. Compared by name, as
- * `scriptSource.ts` does, since `shared/` only imports the library's types.
+ * Where a downloaded file came from in SuperOffice, so an upload knows where to send it. The
+ * script type is not recorded: the file's extension gives it (see `scriptTypeOfFile`).
  */
-const isLinkedScriptType = oneOf<LinkedScriptType>(["CRMScript", "JavaScript"]);
-
-/** Where a downloaded file came from in SuperOffice, so an upload knows where to send it. */
 export interface ScriptLink {
   /** The script's `ejscriptId` (its primary key). */
   readonly scriptId: number;
-  /** The script type, which decides the field that holds the source code. */
-  readonly scriptType: LinkedScriptType;
   /** The tenant the script was downloaded from, the session's `contextIdentifier`. */
   readonly tenant: string;
 }
@@ -36,8 +28,9 @@ export interface ScriptIndexEntry {
  * `.superoffice/index.json`: which downloaded file has which stored SuperOffice version. Keys are
  * paths relative to the workspace folder, as `ScriptOriginalStore` writes them
  * (`/Customer/Hooks/onSave.crmscript`, without the leading `/` when the workspace is a filesystem or
- * drive root). On disk a value is `{ sha1, scriptId, scriptType, tenant }`, or a plain SHA1 in
- * entries written before downloads recorded where a script came from.
+ * drive root). On disk a value is `{ sha1, scriptId, tenant }`, or a plain SHA1 in entries written
+ * before downloads recorded where a script came from. A `scriptType` field, written by earlier
+ * development builds, is ignored.
  */
 export type ScriptIndex = Readonly<Record<string, ScriptIndexEntry>>;
 
@@ -73,7 +66,7 @@ export function parseScriptIndex(text: string): ParsedScriptIndex | undefined {
 
 /**
  * Reads one value of `index.json`.
- * @param value - The value: a plain SHA1, or `{ sha1, scriptId, scriptType, tenant }`.
+ * @param value - The value: a plain SHA1, or `{ sha1, scriptId, tenant }`.
  * @returns The entry, or `undefined` when the value has no SHA1 text. The hash itself is checked
  * by the caller.
  */
@@ -91,10 +84,7 @@ function parseIndexEntry(value: unknown): ScriptIndexEntry | undefined {
  * @returns The link, or `undefined` when a field is missing or not valid.
  */
 function parseScriptLink(value: unknown): ScriptLink | undefined {
-  const scriptId = numberField(value, "scriptId");
-  const scriptType = stringField(value, "scriptType");
-  const tenant = stringField(value, "tenant");
-  return toScriptLink(scriptId, scriptType, tenant);
+  return toScriptLink(numberField(value, "scriptId"), stringField(value, "tenant"));
 }
 
 /**
@@ -105,7 +95,11 @@ function parseScriptLink(value: unknown): ScriptLink | undefined {
  */
 export function serializeScriptIndex(index: ScriptIndex): string {
   const json = Object.fromEntries(
-    Object.entries(index).map(([key, { sha1, link }]) => [key, link ? { sha1, ...link } : sha1]),
+    Object.entries(index).map(([key, { sha1, link }]) => [
+      key,
+      // Only the known fields, so nothing else a link might carry reaches the file.
+      link ? { sha1, scriptId: link.scriptId, tenant: link.tenant } : sha1,
+    ]),
   );
   return JSON.stringify(json, null, 2);
 }
@@ -114,35 +108,29 @@ export function serializeScriptIndex(index: ScriptIndex): string {
  * Works out where a downloaded script came from.
  * @param scriptEntity - The script, as SuperOffice returned it.
  * @param tenant - The signed-in session's `contextIdentifier`, or `undefined` when signed out.
- * @returns The link, or `undefined` when the entity has no ID or a script type an upload cannot
- * handle, or there is no tenant.
+ * @returns The link, or `undefined` when the entity has no ID or there is no tenant.
  */
 export function scriptLinkOf(
   scriptEntity: CRMScriptEntity,
   tenant: string | undefined,
 ): ScriptLink | undefined {
-  return toScriptLink(scriptEntity.ejscriptId, scriptEntity.scriptType, tenant);
+  return toScriptLink(scriptEntity.ejscriptId, tenant);
 }
 
 /**
  * Builds a link from its fields, if they are all valid.
  * @param scriptId - The script's ID; a positive whole number.
- * @param scriptType - The script type; `CRMScript` or `JavaScript`.
  * @param tenant - The tenant; not empty.
  * @returns The link, or `undefined` when a field is not valid.
  */
 function toScriptLink(
   scriptId: number | undefined,
-  scriptType: string | undefined,
   tenant: string | undefined,
 ): ScriptLink | undefined {
-  if (scriptId === undefined || !Number.isInteger(scriptId) || scriptId <= 0) {
+  if (scriptId === undefined || !Number.isInteger(scriptId) || scriptId <= 0 || !tenant) {
     return undefined;
   }
-  if (!isLinkedScriptType(scriptType) || !tenant) {
-    return undefined;
-  }
-  return { scriptId, scriptType, tenant };
+  return { scriptId, tenant };
 }
 
 /**

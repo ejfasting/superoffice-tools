@@ -128,6 +128,11 @@
         "command": "ejfasting.changes.discard",
         "title": "Discard Changes",
         "icon": "$(discard)"
+      },
+      {
+        "command": "ejfasting.changes.upload",
+        "title": "Upload to SuperOffice",
+        "icon": "$(cloud-upload)"
       }
     ],
     "viewsContainers": {
@@ -204,6 +209,10 @@
         {
           "command": "ejfasting.changes.discard",
           "when": "false"
+        },
+        {
+          "command": "ejfasting.changes.upload",
+          "when": "false"
         }
       ],
       "view/title": [
@@ -222,6 +231,11 @@
         {
           "command": "ejfasting.changes.discard",
           "group": "0_change@1",
+          "when": "webviewId == 'ejfasting.view.explorer' && webviewSection == 'change'"
+        },
+        {
+          "command": "ejfasting.changes.upload",
+          "group": "0_change@2",
           "when": "webviewId == 'ejfasting.view.explorer' && webviewSection == 'change'"
         },
         {

@@ -1,4 +1,3 @@
-import type { ScriptType } from "@superoffice/webapi";
 import { describe, expect, it } from "vite-plus/test";
 import {
   filePathOf,
@@ -10,12 +9,7 @@ import {
 import type { ScriptLink } from "../src/shared/explorer/scriptIndex";
 
 const SHA1 = "a".repeat(40);
-const LINK: ScriptLink = { scriptId: 12, scriptType: "JavaScript", tenant: "Cust12345" };
-
-// The library's ESM build does not load in tests, so its enum values are written out. `as` is safe:
-// these are the enum's string values.
-const CRMSCRIPT = "CRMScript" as ScriptType;
-const UNKNOWN = "Unknown" as ScriptType;
+const LINK: ScriptLink = { scriptId: 12, tenant: "Cust12345" };
 
 describe("parseScriptIndex", () => {
   it("keeps safe entries and counts the ones left out", () => {
@@ -39,12 +33,17 @@ describe("parseScriptIndex", () => {
     });
   });
 
+  it("ignores a scriptType field written by earlier builds, and still links the entry", () => {
+    const text = JSON.stringify({ "/a.tsfso": { sha1: SHA1, ...LINK, scriptType: "Unknown" } });
+    expect(parseScriptIndex(text)?.index["/a.tsfso"]).toEqual({ sha1: SHA1, link: LINK });
+  });
+
   it("keeps an entry with invalid link fields, as not linked", () => {
     const text = JSON.stringify({
-      "/a.tsfso": { sha1: SHA1, scriptId: "12", scriptType: "JavaScript", tenant: "Cust12345" },
-      "/b.tsfso": { sha1: SHA1, scriptId: 12, scriptType: "Unknown", tenant: "Cust12345" },
-      "/c.tsfso": { sha1: SHA1, scriptId: 12, scriptType: "JavaScript", tenant: "" },
-      "/d.tsfso": { sha1: SHA1, scriptId: 0, scriptType: "JavaScript", tenant: "Cust12345" },
+      "/a.tsfso": { sha1: SHA1, scriptId: "12", tenant: "Cust12345" },
+      "/b.tsfso": { sha1: SHA1, scriptId: 12, tenant: "" },
+      "/c.tsfso": { sha1: SHA1, scriptId: 0, tenant: "Cust12345" },
+      "/d.tsfso": { sha1: SHA1, scriptId: 1.5, tenant: "Cust12345" },
     });
     const parsed = parseScriptIndex(text);
     expect(parsed?.dropped).toBe(0);
@@ -85,18 +84,16 @@ describe("serializeScriptIndex", () => {
 });
 
 describe("scriptLinkOf", () => {
-  it("links a downloaded script to its ID, type and tenant", () => {
-    expect(scriptLinkOf({ ejscriptId: 7, scriptType: CRMSCRIPT }, "Cust12345")).toEqual({
+  it("links a downloaded script to its ID and tenant", () => {
+    expect(scriptLinkOf({ ejscriptId: 7 }, "Cust12345")).toEqual({
       scriptId: 7,
-      scriptType: "CRMScript",
       tenant: "Cust12345",
     });
   });
 
-  it("gives no link without an ID, a known script type or a tenant", () => {
-    expect(scriptLinkOf({ scriptType: CRMSCRIPT }, "Cust12345")).toBeUndefined();
-    expect(scriptLinkOf({ ejscriptId: 7, scriptType: UNKNOWN }, "Cust12345")).toBeUndefined();
-    expect(scriptLinkOf({ ejscriptId: 7, scriptType: CRMSCRIPT }, undefined)).toBeUndefined();
+  it("gives no link without an ID or a tenant", () => {
+    expect(scriptLinkOf({}, "Cust12345")).toBeUndefined();
+    expect(scriptLinkOf({ ejscriptId: 7 }, undefined)).toBeUndefined();
   });
 });
 

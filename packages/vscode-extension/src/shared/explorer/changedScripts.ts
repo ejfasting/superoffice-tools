@@ -6,21 +6,28 @@ export interface ChangedScriptItem {
   readonly name: string;
   /** The folder, for example `Customer/Hooks`, or empty text for a file at the workspace root. */
   readonly folder: string;
+  /**
+   * Whether the index records where the script came from in SuperOffice, so it can be uploaded.
+   * `false` for scripts downloaded before upload existed.
+   */
+  readonly linked: boolean;
 }
 
 /**
  * Splits a changed script's workspace-relative path into what the Changes tab shows.
  * @param relativePath - The workspace-relative path with `/` separators, or the script's index key
  * (the same path with a leading `/`).
- * @returns The path without a leading `/`, the file name and the folder.
+ * @param linked - Whether the index records where the script came from.
+ * @returns The path without a leading `/`, the file name, the folder and whether it is linked.
  */
-export function toChangedScriptItem(relativePath: string): ChangedScriptItem {
+export function toChangedScriptItem(relativePath: string, linked: boolean): ChangedScriptItem {
   const path = relativePath.replace(/^\/+/, "");
   const slash = path.lastIndexOf("/");
   return {
     path,
     name: path.slice(slash + 1),
     folder: slash < 0 ? "" : path.slice(0, slash),
+    linked,
   };
 }
 
