@@ -107,3 +107,22 @@ export function isSafeIndexEntry(path: string, sha1: string): boolean {
 function isPlainName(segment: string): boolean {
   return segment !== "" && segment !== "." && segment !== ".." && !segment.includes("\\");
 }
+
+/**
+ * Every path from the first segment below the folder down to the file itself, so each can be
+ * checked for a symbolic link. Gives `undefined` when the file is not inside the folder.
+ */
+export function pathsBelowFolder(
+  folderPath: string,
+  filePath: string,
+): readonly string[] | undefined {
+  const folder = folderPath.replace(/\/+$/, "");
+  if (!filePath.startsWith(`${folder}/`)) {
+    return filePath === folder ? [] : undefined;
+  }
+  const segments = filePath
+    .slice(folder.length + 1)
+    .split("/")
+    .filter((segment) => segment !== "");
+  return segments.map((_, index) => `${folder}/${segments.slice(0, index + 1).join("/")}`);
+}
