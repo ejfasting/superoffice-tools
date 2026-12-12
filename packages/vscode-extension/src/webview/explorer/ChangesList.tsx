@@ -1,4 +1,5 @@
-import type { ReactElement } from "react";
+import { useEffect, useRef } from "react";
+import type { FocusEvent, ReactElement, RefObject } from "react";
 import type { ChangedScriptItem } from "../../shared/explorer/changedScripts";
 import type { NavigableRow } from "../../shared/keyboard/treeNavigation";
 import type { ExplorerItemContext } from "../../shared/webviewProtocol/messages";
@@ -16,6 +17,8 @@ export interface ChangesListProps {
   readonly onOpenChange: (path: string) => void;
   readonly onOpenFile: (path: string) => void;
   readonly onDiscard: (path: string) => void;
+  /** The element to focus when the focused script was the last one, such as the Changes tab. */
+  readonly emptyFocusId: string;
 }
 
 /**
@@ -34,6 +37,10 @@ export function ChangesList(props: ChangesListProps): ReactElement {
     (row) => props.onOpenChange(row.key),
     false,
   );
+  const focus = useFocusAfterRemoval(
+    props.items.map((item) => item.path),
+    props.emptyFocusId,
+  );
 
   if (props.items.length === 0) {
     return (
@@ -45,7 +52,14 @@ export function ChangesList(props: ChangesListProps): ReactElement {
     );
   }
   return (
-    <ul className="tree" role="tree" aria-label="Changed scripts" onKeyDown={keyboard.onKeyDown}>
+    <ul
+      ref={focus.listRef}
+      className="tree"
+      role="tree"
+      aria-label="Changed scripts"
+      onKeyDown={keyboard.onKeyDown}
+      onFocus={focus.onFocus}
+    >
       {entries.map(({ item, row }) => (
         <ChangeItem
           key={item.path}
@@ -56,6 +70,52 @@ export function ChangesList(props: ChangesListProps): ReactElement {
       ))}
     </ul>
   );
+}
+
+/** What {@link useFocusAfterRemoval} gives the list. */
+interface FocusAfterRemoval {
+  readonly listRef: RefObject<HTMLUListElement | null>;
+  readonly onFocus: (event: FocusEvent<HTMLUListElement>) => void;
+}
+
+/**
+ * Keeps keyboard focus in the list when the focused script leaves it, for example after Discard:
+ * its row is unmounted, and the browser would drop focus to the page, so arrow keys and Enter stop
+ * working. Focus moves to the row now at the same place, or the one before it, or to the
+ * `emptyFocusId` element when the list is empty.
+ * @param paths - The listed scripts' paths, in order.
+ * @param emptyFocusId - The element to focus when no row is left.
+ * @returns The list's ref and focus handler.
+ */
+function useFocusAfterRemoval(paths: readonly string[], emptyFocusId: string): FocusAfterRemoval {
+  const listRef = useRef<HTMLUListElement>(null);
+  const focused = useRef<{ readonly path: string; readonly index: number } | undefined>(undefined);
+  // One string, so the effect runs when the list changes, not on every render's new array.
+  const pathList = paths.join("\n");
+
+  useEffect(() => {
+    const last = focused.current;
+    if (!last || pathList.split("\n").includes(last.path)) {
+      return;
+    }
+    focused.current = undefined;
+    // Only when focus went with the removed row; leave it alone if the user has moved on.
+    if (document.activeElement !== null && document.activeElement !== document.body) {
+      return;
+    }
+    const rows = listRef.current?.querySelectorAll<HTMLElement>('[role="treeitem"]') ?? [];
+    const next = rows[Math.min(last.index, rows.length - 1)];
+    (next ?? document.getElementById(emptyFocusId))?.focus();
+  }, [pathList, emptyFocusId]);
+
+  const onFocus = (event: FocusEvent<HTMLUListElement>): void => {
+    const item =
+      event.target instanceof HTMLElement ? event.target.closest("[data-tree-key]") : null;
+    const path = item instanceof HTMLElement ? item.dataset.treeKey : undefined;
+    focused.current = path === undefined ? undefined : { path, index: paths.indexOf(path) };
+  };
+
+  return { listRef, onFocus };
 }
 
 /** Props for {@link ChangeItem}. */

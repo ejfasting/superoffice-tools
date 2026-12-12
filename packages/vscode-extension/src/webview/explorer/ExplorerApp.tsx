@@ -126,6 +126,7 @@ function TabPanel({ tab, data, changes, filter, send }: TabPanelProps): ReactEle
           onOpenChange={(path) => send({ type: "openChange", path })}
           onOpenFile={(path) => send({ type: "openChangedFile", path })}
           onDiscard={(path) => send({ type: "discardChange", path })}
+          emptyFocusId="explorer-tab-changes"
         />
       );
     case "extraTables":

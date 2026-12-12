@@ -131,6 +131,8 @@ export class ChangeTracker implements IChangeTracker, OriginalContentSource, Dis
   public async initialize(): Promise<void> {
     for (const { file, content } of await this.store.readAll()) {
       this.originals.set(fileKey(file), content);
+      // A diff restored with the window may already be open, showing nothing until told.
+      this._onDidChangeOriginal.fire(file);
     }
     await this.refresh();
   }
