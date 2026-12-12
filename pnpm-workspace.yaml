@@ -23,6 +23,7 @@ catalogs:
     "@vscode/codicons": 0.0.46-24
     "@vscode/vsce": 4.1.1
     fflate: 0.8.3
+    yaml: 2.9.1
 overrides:
   vite@*: "catalog:"
 allowBuilds:

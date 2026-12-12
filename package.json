@@ -9,7 +9,8 @@
     "prepare": "vp config",
     "langium:generate": "vp run -F ./packages/langium-crmscript langium:generate",
     "langium:bundle": "vp run -F ./packages/langium-crmscript bundle",
-    "webapi-spec:update": "vp run -F ./packages/webapi-spec update"
+    "webapi-spec:update": "vp run -F ./packages/webapi-spec update",
+    "crmscript-builtins:update": "vp run -F ./packages/crmscript-builtins update"
   },
   "devDependencies": {
     "@typescript/native-preview": "catalog:",

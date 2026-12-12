@@ -27,10 +27,12 @@
     "bundle": "vp run langium:generate && vp pack --sourcemap"
   },
   "dependencies": {
+    "@ejfasting/crmscript-builtins": "workspace:*",
     "@ejfasting/script-core": "workspace:*",
     "langium": "catalog:"
   },
   "devDependencies": {
+    "@types/node": "catalog:",
     "langium-cli": "catalog:",
     "typescript": "catalog:",
     "vscode-languageserver": "catalog:"

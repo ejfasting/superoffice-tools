@@ -10,6 +10,7 @@ export default defineConfig({
       "packages/vscode-extension/syntaxes/*.tmLanguage.json",
       "packages/langium-crmscript/src/generated/",
       "packages/webapi-spec/data/",
+      "packages/crmscript-builtins/data/",
     ],
   },
   lint: {
@@ -140,8 +141,8 @@ export default defineConfig({
         rules: { "import/no-default-export": "off" },
       },
       {
-        // The language server may write to stderr; the update script is a command-line tool.
-        files: ["packages/vscode-extension/src/language/**", "packages/webapi-spec/scripts/**"],
+        // The language server may write to stderr; the scripts are command-line tools.
+        files: ["packages/vscode-extension/src/language/**", "packages/*/scripts/**"],
         rules: { "no-console": "off" },
       },
       {
@@ -152,7 +153,11 @@ export default defineConfig({
       },
       {
         // Size limits do not fit test suites or the CRMScript built-in definitions, which are data.
-        files: ["packages/*/test/**", "packages/langium-crmscript/src/builtin/**"],
+        files: [
+          "packages/*/test/**",
+          "packages/langium-crmscript/src/builtin/**",
+          "packages/crmscript-builtins/data/**",
+        ],
         rules: { "max-lines": "off", "max-lines-per-function": "off" },
       },
       {

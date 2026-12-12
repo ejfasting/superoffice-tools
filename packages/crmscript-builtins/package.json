@@ -1,0 +1,20 @@
+{
+  "name": "@ejfasting/crmscript-builtins",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The CRMScript built-in classes, enums and global functions as definition text, generated from SuperOffice's API documentation.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "update": "vpx scripts/update.ts"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "yaml": "catalog:"
+  }
+}
