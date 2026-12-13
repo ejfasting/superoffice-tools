@@ -66,6 +66,7 @@ The maintainer's machine can run the extension in VS Code Insiders, beside the m
 - The line is written for users, not developers: what they can now do, or what no longer goes wrong. No file or function names.
 - Refactors, tests, CI, dependencies without visible effect, and agent or docs-only changes add no entry. The PR says "No changelog entry: internal change."
 - A security fix gets an entry under `Fixed`.
+- The CRMScript language support (`packages/langium-crmscript`, `packages/crmscript-builtins` and the language server) is not in use yet. Its changes add no entry, even when they change what the editor shows, until the maintainer declares it ready for testing. The PR says "No changelog entry: CRMScript language support is not in use yet."
 - The release PR, not the feature PR, renames `## [Unreleased]` to the version and date (see "Releasing" in [README.md](README.md)).
 
 Commit messages are one imperative sentence that says what changed ("Fix sign-in when two run at once"), without a prefix. GitHub adds the PR number when the PR is squash-merged.
