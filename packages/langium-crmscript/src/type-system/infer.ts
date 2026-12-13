@@ -178,7 +178,7 @@ function inferBinaryExpression(expr: BinaryExpression, context: InferenceContext
   if (expr.operator === "+" && isEither("String")) {
     return builtinType("String", context);
   }
-  return builtinType(isEither("Float") ? "Float" : "Integer", context);
+  return builtinType(widestNumberClassName([left, right], context), context);
 }
 
 function inferUnaryExpression(expr: UnaryExpression, context: InferenceContext): TypeDescription {
@@ -190,5 +190,16 @@ function inferUnaryExpression(expr: UnaryExpression, context: InferenceContext):
 
 function inferNumericType(operand: Expression, context: InferenceContext): TypeDescription {
   const type = inferType(operand, context);
-  return builtinType(isBuiltinType(type, "Float", context) ? "Float" : "Integer", context);
+  return builtinType(widestNumberClassName([type], context), context);
+}
+
+function widestNumberClassName(
+  types: readonly TypeDescription[],
+  context: InferenceContext,
+): BuiltinClassName {
+  const isAny = (name: BuiltinClassName): boolean =>
+    types.some((type) => isBuiltinType(type, name, context));
+  if (isAny("Float")) return "Float";
+  if (isAny("Long")) return "Long";
+  return "Integer";
 }

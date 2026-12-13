@@ -34,6 +34,10 @@ describe("CrmscriptValidator", () => {
     expect(await errors("Float f; f = 2.0;")).toEqual([]);
   });
 
+  it("accepts assigning a negated Long literal to a Long", async () => {
+    expect(await errors("Long n; n = -5L;")).toEqual([]);
+  });
+
   it("accepts assigning a value of the same type", async () => {
     expect(await errors('String s; s = "a"; Float f; f = 2.5;')).toEqual([]);
   });
