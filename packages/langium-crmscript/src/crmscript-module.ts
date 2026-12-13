@@ -13,6 +13,7 @@ import {
   CrmscriptImplementationGeneratedModule,
 } from "./generated/module.js";
 import { CrmscriptValidator, registerValidationChecks } from "./crmscript-validator.js";
+import { CrmscriptScopeProvider } from "./crmscript-scope-provider.js";
 import { CrmscriptWorkspaceManager } from "./builtin/workspace-manager.js";
 import { BuiltinClasses } from "./builtin/builtin-classes.js";
 import { CrmscriptDocumentFactory } from "./includes/crmscript-document-factory.js";
@@ -60,6 +61,9 @@ export const CrmscriptModule: Module<
 > = {
   validation: {
     CrmscriptValidator: (services) => new CrmscriptValidator(services.types.BuiltinClasses),
+  },
+  references: {
+    ScopeProvider: (services) => new CrmscriptScopeProvider(services),
   },
   types: {
     BuiltinClasses: (services) => new BuiltinClasses(services.shared.workspace.IndexManager),
