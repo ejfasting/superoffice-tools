@@ -64,6 +64,66 @@ describe("CrmscriptValidator", () => {
     ]);
   });
 
+  it("accepts assigning any value to a Generic", async () => {
+    expect(await errors('Generic g; g = 5; g = "6";')).toEqual([]);
+  });
+
+  it("reports an initial value of a different basic type", async () => {
+    expect(await errors('Integer i = "x";')).toEqual([
+      "BinaryExpression: Type 'String' is not assignable to type 'Integer'.",
+    ]);
+  });
+
+  it("reports an Integer as the initial value of a Long", async () => {
+    expect(await errors("Long l = 5;")).toEqual([
+      "BinaryExpression: Type 'Integer' is not assignable to type 'Long'.",
+    ]);
+  });
+
+  it("reports a single value as the initial value of an array", async () => {
+    expect(await errors('String[] a = "x";')).toEqual([
+      "BinaryExpression: Type 'String' is not assignable to type 'String[]'.",
+    ]);
+  });
+
+  it("reports a constructed value of another class as an initial value", async () => {
+    expect(await errors('String s = Integer("5");')).toEqual([
+      "BinaryExpression: Type 'Integer' is not assignable to type 'String'.",
+    ]);
+  });
+
+  it("reports a wrong initial value of a for loop counter", async () => {
+    expect(await errors('for (Integer k = "x"; k < 3; k++) {}')).toEqual([
+      "BinaryExpression: Type 'String' is not assignable to type 'Integer'.",
+    ]);
+  });
+
+  it("accepts an initial value of the declared type", async () => {
+    expect(await errors("Integer i = 5;")).toEqual([]);
+  });
+
+  it("accepts nil as the initial value of a class", async () => {
+    expect(await errors("Company c = nil;")).toEqual([]);
+  });
+
+  it("accepts any initial value for a Generic", async () => {
+    expect(await errors('Generic g = 5; Generic h = "6";')).toEqual([]);
+  });
+
+  it("accepts an array method result as the initial value of an array", async () => {
+    expect(await errors('String s; String[] parts = s.split(",");')).toEqual([]);
+  });
+
+  it("accepts a call without arguments as an initial value", async () => {
+    expect(await errors("DateTime d = getCurrentDateTime();")).toEqual([]);
+  });
+
+  it("reports a wrong operation in an initial value once", async () => {
+    expect(await errors('Integer i = "a" - 1;')).toEqual([
+      "Cannot perform operation '-' on values of type 'String' and 'Integer'.",
+    ]);
+  });
+
   it("reports a binary operator applied to operands of different types", async () => {
     expect(await errors("String s; s + 1;")).toEqual([
       "Cannot perform operation '+' on values of type 'String' and 'Integer'.",

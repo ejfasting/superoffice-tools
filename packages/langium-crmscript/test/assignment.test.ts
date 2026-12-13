@@ -56,6 +56,22 @@ describe("type-system/assignment", () => {
     expect(isAssignable(createClassType(customer, 1), createClassType(customer, 2))).toBe(false);
   });
 
+  it("assigns any class value and nil to a Generic", () => {
+    const generic = createClassType(createFakeClass("Generic"));
+
+    expect(isAssignable(integer, generic)).toBe(true);
+    expect(isAssignable(createClassType(createFakeClass("Customer"), 1), generic)).toBe(true);
+    expect(isAssignable(createNilType(), generic)).toBe(true);
+  });
+
+  it("does not assign a single value to an array of Generic", () => {
+    expect(isAssignable(integer, createClassType(createFakeClass("Generic"), 1))).toBe(false);
+  });
+
+  it("does not assign a Generic to another class without a cast", () => {
+    expect(isAssignable(createClassType(createFakeClass("Generic")), integer)).toBe(false);
+  });
+
   it("reports class assignment errors through the validation acceptor", () => {
     const accept = vi.fn();
     const expr = createFakeBinaryExpression();
@@ -63,8 +79,8 @@ describe("type-system/assignment", () => {
     setErrorMessage(
       createClassType(createFakeClass("User")),
       createClassType(createFakeClass("Ticket")),
-      expr,
       accept,
+      { node: expr, property: "right" },
     );
 
     expect(accept).toHaveBeenCalledTimes(1);

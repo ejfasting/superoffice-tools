@@ -1,4 +1,4 @@
-import { ValidationAcceptor } from "langium";
+import type { AstNode, DiagnosticInfo, ValidationAcceptor } from "langium";
 import {
   isClassType,
   isFunctionType,
@@ -6,9 +6,12 @@ import {
   TypeDescription,
   typeToString,
 } from "./descriptions.js";
-import { BinaryExpression } from "../generated/ast.js";
 
 export function isAssignable(from: TypeDescription, to: TypeDescription): boolean {
+  if (isGeneric(to)) {
+    // Any value goes into a Generic without a cast; getting it out again needs one.
+    return isClassType(from) || isNilType(from);
+  }
   if (isClassType(from)) {
     if (!isClassType(to)) {
       return false;
@@ -41,11 +44,11 @@ export function isAssignable(from: TypeDescription, to: TypeDescription): boolea
   return from.$type === to.$type;
 }
 
-export function setErrorMessage(
+export function setErrorMessage<N extends AstNode>(
   from: TypeDescription,
   to: TypeDescription,
-  expr: BinaryExpression,
   accept: ValidationAcceptor,
+  info: DiagnosticInfo<N>,
 ): void {
   if (isClassType(from)) {
     if (!isClassType(to)) {
@@ -54,10 +57,11 @@ export function setErrorMessage(
     accept(
       "error",
       `BinaryExpression: Type '${typeToString(from)}' is not assignable to type '${typeToString(to)}'.`,
-      {
-        node: expr,
-        property: "right",
-      },
+      info,
     );
   }
+}
+
+function isGeneric(type: TypeDescription): boolean {
+  return isClassType(type) && type.dimensions === 0 && type.literal.name === "Generic";
 }

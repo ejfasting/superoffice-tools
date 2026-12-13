@@ -186,6 +186,12 @@ describe("type-system/infer", () => {
     expect(typeToString(infer(await parseVariable("String[][] grid;")))).toBe("String[][]");
   });
 
+  it("infers a constructor call without arguments as its class", async () => {
+    const declaration = await parseVariable("Integer i = Integer();");
+
+    expect(typeToString(infer(declaration.value))).toBe("Integer");
+  });
+
   it("keeps the array markers of a built-in method's return type", async () => {
     expect(await inferStatement('String s; s.split(",");')).toBe("String[]");
   });

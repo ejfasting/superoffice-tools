@@ -5,6 +5,7 @@ import type {
   IndexExpression,
   PostfixExpression,
   UnaryExpression,
+  VariableDeclaration,
 } from "./generated/ast.js";
 import type { CrmscriptServices } from "./crmscript-module.js";
 import type { BuiltinClasses } from "./builtin/builtin-classes.js";
@@ -21,6 +22,8 @@ export function registerValidationChecks(services: CrmscriptServices): void {
     UnaryExpression: (expr, accept) => validator.checkSingleOperand(expr, accept),
     PostfixExpression: (expr, accept) => validator.checkSingleOperand(expr, accept),
     IndexExpression: (expr, accept) => validator.checkIndexExpression(expr, accept),
+    VariableDeclaration: (declaration, accept) =>
+      validator.checkVariableDeclaration(declaration, accept),
   };
   registry.register(checks, validator);
 }
@@ -41,7 +44,19 @@ export class CrmscriptValidator {
       return;
     }
     if (expr.operator === "=" && !isAssignable(right, left)) {
-      setErrorMessage(right, left, expr, accept);
+      setErrorMessage(right, left, accept, { node: expr, property: "right" });
+    }
+  }
+
+  checkVariableDeclaration(declaration: VariableDeclaration, accept: ValidationAcceptor): void {
+    if (!declaration.value) {
+      return;
+    }
+    const context = this.inferenceContext();
+    const declared = inferType(declaration, context);
+    const value = inferType(declaration.value, context);
+    if (!isAssignable(value, declared)) {
+      setErrorMessage(value, declared, accept, { node: declaration, property: "value" });
     }
   }
 
