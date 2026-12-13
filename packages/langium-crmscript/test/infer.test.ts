@@ -62,6 +62,17 @@ describe("type-system/infer", () => {
     expect(await inferStatement("true;")).toBe("Bool");
   });
 
+  it("infers a number literal with an L suffix as Long", async () => {
+    expect(await inferStatement("5L;")).toBe("Long");
+  });
+
+  it("keeps Long through unary, postfix and arithmetic unless a Float takes part", async () => {
+    expect(await inferStatement("-5L;")).toBe("Long");
+    expect(await inferStatement("Long n; n++;")).toBe("Long");
+    expect(await inferStatement("5L + 1;")).toBe("Long");
+    expect(await inferStatement("5L * 1.5;")).toBe("Float");
+  });
+
   it("infers a whole-valued decimal literal as Float", async () => {
     expect(await inferStatement("2.0;")).toBe("Float");
   });
