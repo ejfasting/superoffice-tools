@@ -101,7 +101,7 @@ Commit messages are one imperative sentence that says what changed ("Fix sign-in
 - Services are registered through Langium's dependency injection in `crmscript-module.ts`: declare them in `CrmscriptAddedServices` (or override a Langium default in the module) and create them there. Other code receives them through the services object, never with `new`.
 - Validation checks are methods on `CrmscriptValidator`, registered in `registerValidationChecks`. Their messages follow the rules for user-facing text: a full sentence that ends with a period.
 - `src/type-system/` holds pure functions over the syntax tree: no services, no I/O. Test them directly.
-- File names in this package are kebab-case (`crmscript-validator.ts`). The CRMScript built-in definitions in `src/builtin/` keep their own names.
+- File names in this package are kebab-case (`crmscript-validator.ts`).
 
 ## Where code goes (extension)
 
@@ -206,7 +206,7 @@ Each folder under `packages/vscode-extension/src/` has one job:
 
 ## Code shape
 
-- Keep modules small with one responsibility: at most 300 lines per file and 50 lines per function _(lint, warning)_. Test files and the CRMScript built-in definitions in `langium-crmscript/src/builtin/` are exempt.
+- Keep modules small with one responsibility: at most 300 lines per file and 50 lines per function _(lint, warning)_. Test files and the generated CRMScript built-in definitions in `crmscript-builtins/data/` are exempt.
 - Existing code over the limits shows as warnings in `vp check`. Do not add new warnings: split a function you are changing when it goes over the limit, and leave other oversized code for its own task.
 - Return early instead of nesting conditionals. Keep side effects out of `shared/`.
 
