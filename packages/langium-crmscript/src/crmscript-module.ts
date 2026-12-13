@@ -13,7 +13,7 @@ import {
   CrmscriptImplementationGeneratedModule,
 } from "./generated/module.js";
 import { CrmscriptValidator, registerValidationChecks } from "./crmscript-validator.js";
-import { CrmscriptWorkspaceManager } from "./builtin/workspaceManager.js";
+import { CrmscriptWorkspaceManager } from "./builtin/workspace-manager.js";
 import { BuiltinClasses } from "./builtin/builtin-classes.js";
 import { CrmscriptDocumentFactory } from "./includes/crmscript-document-factory.js";
 import { WorkspaceIncludeHost } from "./includes/workspace-include-host.js";

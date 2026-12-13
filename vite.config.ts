@@ -153,11 +153,7 @@ export default defineConfig({
       },
       {
         // Size limits do not fit test suites or the CRMScript built-in definitions, which are data.
-        files: [
-          "packages/*/test/**",
-          "packages/langium-crmscript/src/builtin/**",
-          "packages/crmscript-builtins/data/**",
-        ],
+        files: ["packages/*/test/**", "packages/crmscript-builtins/data/**"],
         rules: { "max-lines": "off", "max-lines-per-function": "off" },
       },
       {

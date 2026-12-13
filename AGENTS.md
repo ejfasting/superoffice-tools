@@ -66,6 +66,7 @@ The maintainer's machine can run the extension in VS Code Insiders, beside the m
 - The line is written for users, not developers: what they can now do, or what no longer goes wrong. No file or function names.
 - Refactors, tests, CI, dependencies without visible effect, and agent or docs-only changes add no entry. The PR says "No changelog entry: internal change."
 - A security fix gets an entry under `Fixed`.
+- The CRMScript language support (`packages/langium-crmscript`, `packages/crmscript-builtins` and the language server) is not in use yet. Its changes add no entry, even when they change what the editor shows, until the maintainer declares it ready for testing. The PR says "No changelog entry: CRMScript language support is not in use yet."
 - The release PR, not the feature PR, renames `## [Unreleased]` to the version and date (see "Releasing" in [README.md](README.md)).
 
 Commit messages are one imperative sentence that says what changed ("Fix sign-in when two run at once"), without a prefix. GitHub adds the PR number when the PR is squash-merged.
@@ -101,7 +102,7 @@ Commit messages are one imperative sentence that says what changed ("Fix sign-in
 - Services are registered through Langium's dependency injection in `crmscript-module.ts`: declare them in `CrmscriptAddedServices` (or override a Langium default in the module) and create them there. Other code receives them through the services object, never with `new`.
 - Validation checks are methods on `CrmscriptValidator`, registered in `registerValidationChecks`. Their messages follow the rules for user-facing text: a full sentence that ends with a period.
 - `src/type-system/` holds pure functions over the syntax tree: no services, no I/O. Test them directly.
-- File names in this package are kebab-case (`crmscript-validator.ts`). The CRMScript built-in definitions in `src/builtin/` keep their own names.
+- File names in this package are kebab-case (`crmscript-validator.ts`).
 
 ## Where code goes (extension)
 
@@ -206,7 +207,7 @@ Each folder under `packages/vscode-extension/src/` has one job:
 
 ## Code shape
 
-- Keep modules small with one responsibility: at most 300 lines per file and 50 lines per function _(lint, warning)_. Test files and the CRMScript built-in definitions in `langium-crmscript/src/builtin/` are exempt.
+- Keep modules small with one responsibility: at most 300 lines per file and 50 lines per function _(lint, warning)_. Test files and the generated CRMScript built-in definitions in `crmscript-builtins/data/` are exempt.
 - Existing code over the limits shows as warnings in `vp check`. Do not add new warnings: split a function you are changing when it goes over the limit, and leave other oversized code for its own task.
 - Return early instead of nesting conditionals. Keep side effects out of `shared/`.
 
