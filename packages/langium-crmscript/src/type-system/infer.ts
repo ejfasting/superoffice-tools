@@ -5,6 +5,7 @@ import {
   Expression,
   FunctionDeclaration,
   Globals,
+  IndexExpression,
   isBinaryExpression,
   isBooleanExpression,
   isClass,
@@ -14,6 +15,7 @@ import {
   isFieldMember,
   isFunctionDeclaration,
   isGlobals,
+  isIndexExpression,
   isMemberCall,
   isMethodMember,
   isNilExpression,
@@ -80,6 +82,7 @@ function inferNodeType(node: AstNode, context: InferenceContext): TypeDescriptio
     return inferFunctionType(node, context);
   }
   if (isMemberCall(node)) return inferMemberCallResult(node, context);
+  if (isIndexExpression(node)) return inferIndexExpression(node, context);
   if (isVariableDeclaration(node) || isParameter(node)) return inferDeclaredType(node, context);
   if (isFieldMember(node)) return inferType(node.type.ref, context);
   if (isClass(node)) return createClassType(node);
@@ -156,6 +159,14 @@ function arrayDimensions(markers: ArrayMarkers): ArrayDimensions {
   if (markers.arrayOfArray) return 2;
   if (markers.array) return 1;
   return 0;
+}
+
+function inferIndexExpression(node: IndexExpression, context: InferenceContext): TypeDescription {
+  const receiver = inferType(node.receiver, context);
+  if (!isClassType(receiver) || receiver.dimensions === 0) {
+    return createErrorType("Only an array can be indexed", node);
+  }
+  return createClassType(receiver.literal, receiver.dimensions === 2 ? 1 : 0);
 }
 
 function inferMemberCallResult(node: MemberCall, context: InferenceContext): TypeDescription {

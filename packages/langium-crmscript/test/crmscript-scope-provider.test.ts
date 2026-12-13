@@ -52,6 +52,10 @@ describe("CrmscriptScopeProvider", () => {
     ]);
   });
 
+  it("resolves a method called on an array element", async () => {
+    expect(await errors("String[] p; String x; x = p[0].toUpper();")).toEqual([]);
+  });
+
   it("reports a method called on an array", async () => {
     expect(await errors("String[] a; a.toUpper();")).toEqual([
       "Could not resolve reference to NamedElement named 'toUpper'.",
