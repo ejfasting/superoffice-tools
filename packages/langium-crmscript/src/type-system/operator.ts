@@ -1,3 +1,4 @@
+import type { Class } from "../generated/ast.js";
 import { isClassType, isNilType, TypeDescription } from "./descriptions.js";
 
 const NUMBER_CLASSES = ["Integer", "Float", "Long", "Byte"];
@@ -21,7 +22,7 @@ export function isLegalOperation(
     return true;
   }
   if (LOGICAL_OPERATORS.includes(operator)) {
-    return operands.every((operand) => plainClassName(operand) === "Bool");
+    return operands.every((operand) => plainClass(operand)?.name === "Bool");
   }
   if (COMPARISON_OPERATORS.includes(operator)) {
     return right !== undefined && isComparison(operator, left, right);
@@ -37,7 +38,7 @@ export function canBeIndexed(receiver: TypeDescription): boolean {
 }
 
 export function isLegalIndex(index: TypeDescription): boolean {
-  return isUnchecked(index) || plainClassName(index) === "Integer";
+  return isUnchecked(index) || plainClass(index)?.name === "Integer";
 }
 
 function isUnchecked(type: TypeDescription): boolean {
@@ -47,17 +48,20 @@ function isUnchecked(type: TypeDescription): boolean {
   return !isNilType(type);
 }
 
-function plainClassName(type: TypeDescription): string | undefined {
-  return isClassType(type) && type.dimensions === 0 ? type.literal.name : undefined;
+function plainClass(type: TypeDescription): Class | undefined {
+  return isClassType(type) && type.dimensions === 0 ? type.literal : undefined;
 }
 
 function isArithmetic(operator: string, operands: readonly TypeDescription[]): boolean {
-  const name = plainClassName(operands[0]);
-  if (!name || operands.some((operand) => plainClassName(operand) !== name)) {
+  const classItem = plainClass(operands[0]);
+  if (!classItem || operands.some((operand) => plainClass(operand) !== classItem)) {
     return false;
   }
+  if (NUMBER_CLASSES.includes(classItem.name)) {
+    return true;
+  }
   return (
-    NUMBER_CLASSES.includes(name) || (name === "String" && STRING_OPERATORS.includes(operator))
+    classItem.name === "String" && operands.length === 2 && STRING_OPERATORS.includes(operator)
   );
 }
 

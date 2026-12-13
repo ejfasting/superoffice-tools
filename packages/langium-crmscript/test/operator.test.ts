@@ -52,6 +52,7 @@ describe("type-system/operator", () => {
     expect(isLegalOperation("-", float)).toBe(true);
     expect(isLegalOperation("++", integer)).toBe(true);
     expect(isLegalOperation("++", string)).toBe(false);
+    expect(isLegalOperation("+", string)).toBe(false);
   });
 
   it("allows logical operators only on Bools", () => {
