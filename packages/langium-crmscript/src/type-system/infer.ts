@@ -42,7 +42,7 @@ import {
   TypeDescription,
 } from "./descriptions.js";
 
-export type BuiltinClassName = "String" | "Integer" | "Float" | "Bool" | "Void";
+export type BuiltinClassName = "String" | "Integer" | "Long" | "Float" | "Bool" | "Void";
 
 export interface InferenceContext {
   readonly cache: Map<AstNode, TypeDescription>;
@@ -94,7 +94,8 @@ function inferNodeType(node: AstNode, context: InferenceContext): TypeDescriptio
 
 // The spelling decides, so `2.0` is a Float even though its value is whole.
 function numberClassName(spelling: string): BuiltinClassName {
-  return spelling.includes(".") || !Number.isInteger(Number(spelling)) ? "Float" : "Integer";
+  if (spelling.endsWith("L")) return "Long";
+  return spelling.includes(".") ? "Float" : "Integer";
 }
 
 function builtinType(name: BuiltinClassName, context: InferenceContext): TypeDescription {

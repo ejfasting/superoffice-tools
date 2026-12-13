@@ -7,6 +7,7 @@ import {
   isMemberCall,
   isNumberExpression,
   isPostfixExpression,
+  isStringExpression,
   isUnaryExpression,
   type ImplementationModel,
 } from "../src/generated/ast.js";
@@ -32,6 +33,7 @@ describe("crmscript-implementation grammar", () => {
     if (isUnaryExpression(node)) return `(${node.operator}${grouped(node.value)})`;
     if (isPostfixExpression(node)) return `(${grouped(node.value)}${node.operator})`;
     if (isNumberExpression(node)) return node.value;
+    if (isStringExpression(node)) return JSON.stringify(node.value);
     if (isBooleanExpression(node)) return String(node.value);
     if (isMemberCall(node)) {
       const prefix = node.previous ? `${grouped(node.previous)}.` : "";
@@ -87,5 +89,20 @@ describe("crmscript-implementation grammar", () => {
     const orDocument = await parseInWorkspace(shared, "true or false;");
     expect(syntaxErrors(andDocument)).not.toEqual([]);
     expect(syntaxErrors(orDocument)).not.toEqual([]);
+  });
+
+  it("accepts a Long literal with an L suffix", async () => {
+    expect(await parseGrouped("576460752303423488L;")).toBe("576460752303423488L");
+  });
+
+  it("does not accept an exponent in a number literal", async () => {
+    const document = await parseInWorkspace(shared, "1e3;");
+    expect(syntaxErrors(document)).not.toEqual([]);
+  });
+
+  it("ends a string at its closing quote, not at an escaped one", async () => {
+    expect(await parseGrouped('"a\\"b" + "c";')).toBe('("a\\"b" + "c")');
+    expect(await parseGrouped("'it\\'s' + 'c';")).toBe(`("it's" + "c")`);
+    expect(await parseGrouped('"a\\\\" + "c";')).toBe('("a\\\\" + "c")');
   });
 });
