@@ -37,11 +37,8 @@ WhileStatement:
 ;
 
 ForStatement:
-    'for' '(' counter=VariableDeclaration? ';' condition=Expression? ';' execution=ForExecution? ')' block=ExpressionBlock
+    'for' '(' counter=VariableDeclaration? ';' condition=Expression? ';' execution=Expression? ')' block=ExpressionBlock
 ;
-
-ForExecution:
-    Expression | type=[VariableDeclaration:ID] '++';
 
 PrintStatement:
     'print' '(' value=StringExpression ')'
@@ -69,7 +66,19 @@ Expression:
 ;
 
 Assignment infers Expression:
-    Addition ({infer BinaryExpression.left=current} operator=('=') right=Addition)*
+    Or ({infer BinaryExpression.left=current} operator=('=' | '+=' | '-=') right=Assignment)?
+;
+
+Or infers Expression:
+    And ({infer BinaryExpression.left=current} operator='||' right=And)*
+;
+
+And infers Expression:
+    Comparison ({infer BinaryExpression.left=current} operator='&&' right=Comparison)*
+;
+
+Comparison infers Expression:
+    Addition ({infer BinaryExpression.left=current} operator=('<' | '<=' | '>' | '>=' | '==' | '!=') right=Addition)*
 ;
 
 Addition infers Expression:
@@ -77,15 +86,16 @@ Addition infers Expression:
 ;
 
 Multiplication infers Expression:
-    Logical ({infer BinaryExpression.left=current} operator=('*' | '/') right=Logical)*
+    Unary ({infer BinaryExpression.left=current} operator=('*' | '/' | '%') right=Unary)*
 ;
 
-Logical infers Expression:
-    Comparison ({infer BinaryExpression.left=current} operator=('and' | 'or') right=Comparison)*
+Unary infers Expression:
+    {infer UnaryExpression} operator=('!' | '-' | '+') value=Unary
+    | Postfix
 ;
 
-Comparison infers Expression:
-    MemberCall ({infer BinaryExpression.left=current} operator=('<' | '<=' | '>' | '>=' | '==' | '!=') right=MemberCall)*
+Postfix infers Expression:
+    MemberCall ({infer PostfixExpression.value=current} operator=('++' | '--'))?
 ;
 
 MemberCall infers Expression:
@@ -109,7 +119,6 @@ MemberCall infers Expression:
 
 Primary infers Expression:
     '(' Expression ')' |
-    UnaryExpression |
     StringExpression |
     BooleanExpression |
     NumberExpression |
@@ -126,10 +135,6 @@ FeatureCall infers Expression:
 	    arguments+=Expression (',' arguments+=Expression)*
 	)?
 	')')?
-;
-
-UnaryExpression:
-    operator=('!' | '-' | '+') value=Expression
 ;
 
 NumberExpression:

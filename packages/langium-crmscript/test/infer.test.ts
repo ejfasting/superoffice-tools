@@ -82,7 +82,8 @@ describe("type-system/infer", () => {
 
   it("infers comparisons and logical operators as Bool", async () => {
     expect(await inferStatement("1 < 2;")).toBe("Bool");
-    expect(await inferStatement("true and false;")).toBe("Bool");
+    expect(await inferStatement("true && false;")).toBe("Bool");
+    expect(await inferStatement("true || false;")).toBe("Bool");
   });
 
   it("infers addition with a String on either side as String", async () => {
@@ -97,6 +98,26 @@ describe("type-system/infer", () => {
 
   it("infers arithmetic on Integers as Integer", async () => {
     expect(await inferStatement("1 + 2;")).toBe("Integer");
+  });
+
+  it("infers a comparison of arithmetic results as Bool", async () => {
+    expect(await inferStatement("1 + 2 < 3;")).toBe("Bool");
+    expect(await inferStatement("Integer a; Integer b; a + b == 3;")).toBe("Bool");
+  });
+
+  it("infers the remainder like other arithmetic", async () => {
+    expect(await inferStatement("7 % 2;")).toBe("Integer");
+    expect(await inferStatement("7.5 % 2;")).toBe("Float");
+  });
+
+  it("keeps the operand's numeric class for postfix increment and decrement", async () => {
+    expect(await inferStatement("Integer i; i++;")).toBe("Integer");
+    expect(await inferStatement("Float f; f--;")).toBe("Float");
+  });
+
+  it("infers a compound assignment as the type of its left side", async () => {
+    expect(await inferStatement("Float f; f += 1;")).toBe("Float");
+    expect(await inferStatement('String s; s -= "a";')).toBe("String");
   });
 
   it("infers unary bang as Bool", async () => {
