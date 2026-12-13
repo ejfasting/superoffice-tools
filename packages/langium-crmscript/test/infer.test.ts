@@ -73,6 +73,10 @@ describe("type-system/infer", () => {
     expect(await inferStatement("5L * 1.5;")).toBe("Float");
   });
 
+  it("infers a method call on a built-in class variable as the method's return type", async () => {
+    expect(await inferStatement("Time t; t.toString();")).toBe("String");
+  });
+
   it("infers a whole-valued decimal literal as Float", async () => {
     expect(await inferStatement("2.0;")).toBe("Float");
   });
