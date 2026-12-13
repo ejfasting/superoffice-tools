@@ -41,6 +41,7 @@ import {
   createFunctionType,
   createNilType,
   isClassType,
+  isErrorType,
   isFunctionType,
   TypeDescription,
 } from "./descriptions.js";
@@ -203,12 +204,17 @@ function inferUnaryExpression(expr: UnaryExpression, context: InferenceContext):
 }
 
 // Every operator that is not Boolean gives the type of its operands, which must already match.
+// An operand that is already an error stays the result, so the mistake is reported only once.
 function operationResult(
   operator: string,
   node: AstNode,
   left: TypeDescription,
   right?: TypeDescription,
 ): TypeDescription {
+  const failedOperand = [left, right].find((operand) => operand && isErrorType(operand));
+  if (failedOperand) {
+    return failedOperand;
+  }
   if (!isLegalOperation(operator, left, right)) {
     return createErrorType(`Operator '${operator}' does not apply to these operands`, node);
   }

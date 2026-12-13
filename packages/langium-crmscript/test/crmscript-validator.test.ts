@@ -82,6 +82,12 @@ describe("CrmscriptValidator", () => {
     ]);
   });
 
+  it("reports a wrong operand once, not again in the enclosing operation", async () => {
+    expect(await errors('String s; s = 1 + ("a" - 1);')).toEqual([
+      "Cannot perform operation '-' on values of type 'String' and 'Integer'.",
+    ]);
+  });
+
   it("reports a unary operator applied to a value of the wrong type", async () => {
     expect(await errors("Integer i; Bool b; b = !i;")).toEqual([
       "Cannot perform operation '!' on value of type 'Integer'.",

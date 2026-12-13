@@ -1,5 +1,5 @@
 import type { Class } from "../generated/ast.js";
-import { isClassType, isNilType, TypeDescription } from "./descriptions.js";
+import { isClassType, isFunctionType, isNilType, TypeDescription } from "./descriptions.js";
 
 const NUMBER_CLASSES = ["Integer", "Float", "Long", "Byte"];
 // CRMScript has no operators for these, not even comparisons.
@@ -10,8 +10,8 @@ const LOGICAL_OPERATORS = ["&&", "||", "!"];
 const COMPARISON_OPERATORS = ["<", "<=", ">", ">=", "==", "!="];
 const EQUALITY_OPERATORS = ["==", "!="];
 
-// `right` is left out for unary and postfix operators. An operand whose type is unknown, or a
-// Generic, is not judged here, so that one mistake is reported once.
+// `right` is left out for unary and postfix operators. An operand whose type is unknown, an enum
+// (how scripts refer to enum members is still open) or a Generic is not judged here.
 export function isLegalOperation(
   operator: string,
   left: TypeDescription,
@@ -45,7 +45,11 @@ function isUnchecked(type: TypeDescription): boolean {
   if (isClassType(type)) {
     return type.dimensions === 0 && type.literal.name === "Generic";
   }
-  return !isNilType(type);
+  return !isNilType(type) && !isFunctionType(type);
+}
+
+function isTimeValue(type: TypeDescription): boolean {
+  return TIME_CLASSES.includes(plainClass(type)?.name ?? "");
 }
 
 function plainClass(type: TypeDescription): Class | undefined {
@@ -66,6 +70,9 @@ function isArithmetic(operator: string, operands: readonly TypeDescription[]): b
 }
 
 function isComparison(operator: string, left: TypeDescription, right: TypeDescription): boolean {
+  if (isTimeValue(left) || isTimeValue(right)) {
+    return false;
+  }
   if (isNilType(left) || isNilType(right)) {
     return EQUALITY_OPERATORS.includes(operator);
   }
@@ -75,8 +82,5 @@ function isComparison(operator: string, left: TypeDescription, right: TypeDescri
   if (left.literal !== right.literal || left.dimensions !== right.dimensions) {
     return false;
   }
-  if (left.dimensions > 0) {
-    return EQUALITY_OPERATORS.includes(operator);
-  }
-  return !TIME_CLASSES.includes(left.literal.name);
+  return left.dimensions === 0 || EQUALITY_OPERATORS.includes(operator);
 }

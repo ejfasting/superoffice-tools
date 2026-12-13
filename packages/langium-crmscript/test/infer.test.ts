@@ -109,6 +109,10 @@ describe("type-system/infer", () => {
     expect(await inferStatement("true || false;")).toBe("Bool");
   });
 
+  it("keeps an operand's error as the result of the operation", async () => {
+    expect(await inferStatement('1 + ("a" - 1);')).toBe("error");
+  });
+
   it("infers adding two Strings as String", async () => {
     expect(await inferStatement('"a" + "b";')).toBe("String");
     expect(await inferStatement('String s; s + "b";')).toBe("String");

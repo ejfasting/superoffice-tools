@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   createClassType,
   createErrorType,
+  createFunctionType,
   createNilType,
 } from "../src/type-system/descriptions.js";
 import { canBeIndexed, isLegalIndex, isLegalOperation } from "../src/type-system/operator.js";
@@ -86,6 +87,16 @@ describe("type-system/operator", () => {
     expect(isLegalOperation("==", company, nil)).toBe(true);
     expect(isLegalOperation("!=", nil, company)).toBe(true);
     expect(isLegalOperation("<", company, nil)).toBe(false);
+  });
+
+  it("refuses comparing a Date, DateTime or Time with nil", () => {
+    expect(isLegalOperation("==", dateTime, nil)).toBe(false);
+  });
+
+  it("refuses operators and indexing on a function that is not called", () => {
+    const count = createFunctionType(integer, []);
+    expect(isLegalOperation("+", count, integer)).toBe(false);
+    expect(canBeIndexed(count)).toBe(false);
   });
 
   it("refuses arithmetic on nil", () => {
