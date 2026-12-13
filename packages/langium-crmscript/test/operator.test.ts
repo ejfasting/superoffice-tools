@@ -71,6 +71,12 @@ describe("type-system/operator", () => {
     expect(isLegalOperation("!=", integer, integerArray)).toBe(false);
   });
 
+  it("allows comparing arrays only for equality", () => {
+    const otherIntegerArray = createClassType(integer.literal, 1);
+    expect(isLegalOperation("==", integerArray, otherIntegerArray)).toBe(true);
+    expect(isLegalOperation("<", integerArray, otherIntegerArray)).toBe(false);
+  });
+
   it("refuses every operator on Date, DateTime and Time", () => {
     expect(isLegalOperation("-", dateTime, dateTime)).toBe(false);
     expect(isLegalOperation("<", dateTime, createClassType(dateTimeClass))).toBe(false);

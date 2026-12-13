@@ -75,5 +75,8 @@ function isComparison(operator: string, left: TypeDescription, right: TypeDescri
   if (left.literal !== right.literal || left.dimensions !== right.dimensions) {
     return false;
   }
-  return left.dimensions > 0 || !TIME_CLASSES.includes(left.literal.name);
+  if (left.dimensions > 0) {
+    return EQUALITY_OPERATORS.includes(operator);
+  }
+  return !TIME_CLASSES.includes(left.literal.name);
 }
