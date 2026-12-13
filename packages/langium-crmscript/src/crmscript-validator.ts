@@ -1,11 +1,16 @@
 import type { ValidationAcceptor, ValidationChecks } from "langium";
-import type {
-  BinaryExpression,
-  CrmscriptAstType,
-  IndexExpression,
-  PostfixExpression,
-  UnaryExpression,
-  VariableDeclaration,
+import {
+  isFunctionDeclaration,
+  isVariableDeclaration,
+  type BinaryExpression,
+  type CrmscriptAstType,
+  type ExpressionBlock,
+  type ImplementationModel,
+  type IndexExpression,
+  type Parameter,
+  type PostfixExpression,
+  type UnaryExpression,
+  type VariableDeclaration,
 } from "./generated/ast.js";
 import type { CrmscriptServices } from "./crmscript-module.js";
 import type { BuiltinClasses } from "./builtin/builtin-classes.js";
@@ -24,6 +29,8 @@ export function registerValidationChecks(services: CrmscriptServices): void {
     IndexExpression: (expr, accept) => validator.checkIndexExpression(expr, accept),
     VariableDeclaration: (declaration, accept) =>
       validator.checkVariableDeclaration(declaration, accept),
+    ImplementationModel: (model, accept) => validator.checkDuplicateDeclarations(model, accept),
+    ExpressionBlock: (block, accept) => validator.checkDuplicateDeclarations(block, accept),
   };
   registry.register(checks, validator);
 }
@@ -57,6 +64,29 @@ export class CrmscriptValidator {
     const value = inferType(declaration.value, context);
     if (!isAssignable(value, declared)) {
       setErrorMessage(value, declared, accept, { node: declaration, property: "value" });
+    }
+  }
+
+  // A function's parameters share its body's scope. A name declared again in a nested block or a
+  // for loop's counter is not reported, since it is a scope of its own.
+  checkDuplicateDeclarations(
+    scope: ImplementationModel | ExpressionBlock,
+    accept: ValidationAcceptor,
+  ): void {
+    const parameters = isFunctionDeclaration(scope.$container) ? scope.$container.parameters : [];
+    const declarations: ReadonlyArray<VariableDeclaration | Parameter> = [
+      ...parameters,
+      ...scope.types.filter(isVariableDeclaration),
+    ];
+    const seen = new Set<string>();
+    for (const declaration of declarations) {
+      if (seen.has(declaration.name)) {
+        accept("error", `The name '${declaration.name}' is already declared in this scope.`, {
+          node: declaration,
+          property: "name",
+        });
+      }
+      seen.add(declaration.name);
     }
   }
 

@@ -1,6 +1,15 @@
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import type { LangiumSharedServices } from "langium/lsp";
-import { isClass, isGlobals, isMemberCall, isMethodMember } from "../src/generated/ast.js";
+import {
+  isClass,
+  isFunctionDeclaration,
+  isGlobals,
+  isMemberCall,
+  isMethodMember,
+  isParameter,
+  isReturnStatement,
+  type NamedElement,
+} from "../src/generated/ast.js";
 import { createMemoryWorkspace, parseInWorkspace } from "./helpers/memory-workspace.js";
 
 describe("CrmscriptScopeProvider", () => {
@@ -9,6 +18,16 @@ describe("CrmscriptScopeProvider", () => {
   beforeAll(async () => {
     ({ shared } = await createMemoryWorkspace());
   });
+
+  async function returnedElement(source: string): Promise<NamedElement | undefined> {
+    const document = await parseInWorkspace(shared, source);
+    const declaration = document.parseResult.value.types.find(isFunctionDeclaration);
+    const statement = declaration?.body.statements[0];
+    if (!isReturnStatement(statement) || !isMemberCall(statement.value)) {
+      throw new Error("Expected a function that returns a name.");
+    }
+    return statement.value.element?.ref;
+  }
 
   async function errors(source: string): Promise<string[]> {
     const document = await parseInWorkspace(shared, source, { validation: true });
@@ -60,5 +79,25 @@ describe("CrmscriptScopeProvider", () => {
     expect(await errors("String[] a; a.toUpper();")).toEqual([
       "Could not resolve reference to NamedElement named 'toUpper'.",
     ]);
+  });
+
+  it("resolves a parameter used in its function's body", async () => {
+    const element = await returnedElement("Integer f(Integer a) { return a; }");
+    expect(isParameter(element) && element.name).toBe("a");
+  });
+
+  it("does not resolve a parameter after its function", async () => {
+    expect(await errors("Integer f(Integer count) { return count; } count = 1;")).toEqual([
+      "Could not resolve reference to NamedElement named 'count'.",
+    ]);
+  });
+
+  it("resolves a parameter before a global variable of the same name", async () => {
+    const element = await returnedElement("Integer a; String f(String a) { return a; }");
+    expect(isParameter(element)).toBe(true);
+  });
+
+  it("resolves a method called on a parameter", async () => {
+    expect(await errors("Integer f(String a) { return a.toInteger(); }")).toEqual([]);
   });
 });

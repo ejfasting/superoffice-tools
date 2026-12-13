@@ -30,6 +30,12 @@ describe("CrmscriptValidator", () => {
     ]);
   });
 
+  it("reports assigning a parameter to a variable of a different type", async () => {
+    expect(await errors("Integer f(String a) { Integer b; b = a; return b; }")).toEqual([
+      "BinaryExpression: Type 'String' is not assignable to type 'Integer'.",
+    ]);
+  });
+
   it("accepts assigning a whole-valued decimal literal to a Float", async () => {
     expect(await errors("Float f; f = 2.0;")).toEqual([]);
   });
@@ -180,5 +186,39 @@ describe("CrmscriptValidator", () => {
     expect(await errors('String[] p; String x; x = p["a"];')).toEqual([
       "An array index must be of type 'Integer', not 'String'.",
     ]);
+  });
+
+  it("reports a variable declared twice at the top level", async () => {
+    expect(await errors("Integer a; String a;")).toEqual([
+      "The name 'a' is already declared in this scope.",
+    ]);
+  });
+
+  it("reports a variable declared twice in one block", async () => {
+    expect(await errors("if (true) { Integer a; Integer a; }")).toEqual([
+      "The name 'a' is already declared in this scope.",
+    ]);
+  });
+
+  it("reports a variable with the name of a parameter of its function", async () => {
+    expect(await errors("Integer f(Integer a) { Integer a; return a; }")).toEqual([
+      "The name 'a' is already declared in this scope.",
+    ]);
+  });
+
+  it("reports two parameters with the same name", async () => {
+    expect(await errors("Integer f(Integer a, String a) { return 1; }")).toEqual([
+      "The name 'a' is already declared in this scope.",
+    ]);
+  });
+
+  it("accepts a name declared again in a nested block", async () => {
+    expect(await errors("Integer a; if (true) { Integer a; }")).toEqual([]);
+  });
+
+  it("accepts the same counter name in two for loops", async () => {
+    expect(
+      await errors("for (Integer i = 0; i < 2; i++) { } for (Integer i = 0; i < 2; i++) { }"),
+    ).toEqual([]);
   });
 });
