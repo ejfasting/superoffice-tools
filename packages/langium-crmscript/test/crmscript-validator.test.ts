@@ -221,4 +221,98 @@ describe("CrmscriptValidator", () => {
       await errors("for (Integer i = 0; i < 2; i++) { } for (Integer i = 0; i < 2; i++) { }"),
     ).toEqual([]);
   });
+
+  it("reports an if condition that is not a Bool", async () => {
+    expect(await errors("if (1) { }")).toEqual([
+      "A condition must be of type 'Bool', not 'Integer'.",
+    ]);
+  });
+
+  it("reports a while condition that is not a Bool", async () => {
+    expect(await errors('while ("x") { }')).toEqual([
+      "A condition must be of type 'Bool', not 'String'.",
+    ]);
+  });
+
+  it("reports a for condition that is not a Bool", async () => {
+    expect(await errors("for (Integer i = 0; i; i++) { }")).toEqual([
+      "A condition must be of type 'Bool', not 'Integer'.",
+    ]);
+  });
+
+  it("accepts a for loop without a condition", async () => {
+    expect(await errors("for (;;) { }")).toEqual([]);
+  });
+
+  it("reports an assignment used as a condition", async () => {
+    expect(await errors("Integer n; if (n = 1) { }")).toEqual([
+      "A condition must be of type 'Bool', not 'Integer'.",
+    ]);
+  });
+
+  it("accepts Bool conditions", async () => {
+    expect(await errors("Bool b; if (b) { } while (b && true) { }")).toEqual([]);
+  });
+
+  it("reports only the operator error for an illegal comparison in a condition", async () => {
+    expect(await errors('if (1 < "a") { }')).toEqual([
+      "Cannot perform operation '<' on values of type 'Integer' and 'String'.",
+    ]);
+  });
+
+  it("reports only the operator error for illegal arithmetic in a condition", async () => {
+    expect(await errors('if (1 + "a") { }')).toEqual([
+      "Cannot perform operation '+' on values of type 'Integer' and 'String'.",
+    ]);
+  });
+
+  it("reports a returned value of a different type than the function's", async () => {
+    expect(await errors('Integer f() { return "x"; }')).toEqual([
+      "BinaryExpression: Type 'String' is not assignable to type 'Integer'.",
+    ]);
+  });
+
+  it("accepts returning a value of the function's type", async () => {
+    expect(await errors("Integer f(Integer a) { return a; }")).toEqual([]);
+  });
+
+  it("reports a wrong returned value inside a nested block", async () => {
+    expect(await errors('Integer f(Bool b) { if (b) { return "x"; } return 1; }')).toEqual([
+      "BinaryExpression: Type 'String' is not assignable to type 'Integer'.",
+    ]);
+  });
+
+  it("reports a value returned from a Void function", async () => {
+    expect(await errors("Void f() { return 1; }")).toEqual([
+      "A Void function cannot return a value.",
+    ]);
+  });
+
+  it("reports a return without a value in a function that is not Void", async () => {
+    expect(await errors("Integer f() { return; }")).toEqual([
+      "A function of type 'Integer' must return a value.",
+    ]);
+  });
+
+  it("accepts a return without a value in a Void function", async () => {
+    expect(await errors("Void f() { return; }")).toEqual([]);
+  });
+
+  it("accepts returning any value from a Generic function", async () => {
+    expect(await errors("Generic f() { return 1; }")).toEqual([]);
+  });
+
+  it("accepts returning an array from a function of the same array type", async () => {
+    expect(await errors("String[] f() { String[] s; return s; }")).toEqual([]);
+  });
+
+  it("reports returning a single value from an array function", async () => {
+    expect(await errors("String[] f() { String s; return s; }")).toEqual([
+      "BinaryExpression: Type 'String' is not assignable to type 'String[]'.",
+    ]);
+  });
+
+  it("accepts a return without a value outside any function", async () => {
+    expect(await errors("return;")).toEqual([]);
+  });
 });

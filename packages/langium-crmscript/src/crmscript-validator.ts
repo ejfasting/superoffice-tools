@@ -1,23 +1,32 @@
-import type { ValidationAcceptor, ValidationChecks } from "langium";
+import { AstUtils, type ValidationAcceptor, type ValidationChecks } from "langium";
 import {
   isFunctionDeclaration,
   isVariableDeclaration,
   type BinaryExpression,
   type CrmscriptAstType,
   type ExpressionBlock,
+  type ForStatement,
+  type IfStatement,
   type ImplementationModel,
   type IndexExpression,
   type Parameter,
   type PostfixExpression,
+  type ReturnStatement,
   type UnaryExpression,
   type VariableDeclaration,
+  type WhileStatement,
 } from "./generated/ast.js";
 import type { CrmscriptServices } from "./crmscript-module.js";
 import type { BuiltinClasses } from "./builtin/builtin-classes.js";
 import { inferType, type InferenceContext } from "./type-system/infer.js";
 import { isAssignable, setErrorMessage } from "./type-system/assignment.js";
-import { typeToString } from "./type-system/descriptions.js";
-import { canBeIndexed, isLegalIndex, isLegalOperation } from "./type-system/operator.js";
+import { isClassType, isFunctionType, typeToString } from "./type-system/descriptions.js";
+import {
+  canBeIndexed,
+  isLegalCondition,
+  isLegalIndex,
+  isLegalOperation,
+} from "./type-system/operator.js";
 
 export function registerValidationChecks(services: CrmscriptServices): void {
   const registry = services.validation.ValidationRegistry;
@@ -31,6 +40,10 @@ export function registerValidationChecks(services: CrmscriptServices): void {
       validator.checkVariableDeclaration(declaration, accept),
     ImplementationModel: (model, accept) => validator.checkDuplicateDeclarations(model, accept),
     ExpressionBlock: (block, accept) => validator.checkDuplicateDeclarations(block, accept),
+    IfStatement: (statement, accept) => validator.checkCondition(statement, accept),
+    WhileStatement: (statement, accept) => validator.checkCondition(statement, accept),
+    ForStatement: (statement, accept) => validator.checkCondition(statement, accept),
+    ReturnStatement: (statement, accept) => validator.checkReturnStatement(statement, accept),
   };
   registry.register(checks, validator);
 }
@@ -116,6 +129,57 @@ export class CrmscriptValidator {
         node: expr,
         property: "index",
       });
+    }
+  }
+
+  checkCondition(
+    statement: IfStatement | WhileStatement | ForStatement,
+    accept: ValidationAcceptor,
+  ): void {
+    if (!statement.condition) {
+      return;
+    }
+    const condition = inferType(statement.condition, this.inferenceContext());
+    if (!isLegalCondition(condition)) {
+      accept("error", `A condition must be of type 'Bool', not '${typeToString(condition)}'.`, {
+        node: statement,
+        property: "condition",
+      });
+    }
+  }
+
+  // A return outside any function ends the script and is not checked.
+  checkReturnStatement(statement: ReturnStatement, accept: ValidationAcceptor): void {
+    const declaration = AstUtils.getContainerOfType(statement, isFunctionDeclaration);
+    if (!declaration) {
+      return;
+    }
+    const context = this.inferenceContext();
+    const functionType = inferType(declaration, context);
+    // An unknown return type has been reported where it was declared.
+    if (!isFunctionType(functionType) || !isClassType(functionType.returnType)) {
+      return;
+    }
+    const declared = functionType.returnType;
+    const isVoid = declared.dimensions === 0 && declared.literal.name === "Void";
+    if (!statement.value) {
+      if (!isVoid) {
+        accept("error", `A function of type '${typeToString(declared)}' must return a value.`, {
+          node: statement,
+        });
+      }
+      return;
+    }
+    if (isVoid) {
+      accept("error", "A Void function cannot return a value.", {
+        node: statement,
+        property: "value",
+      });
+      return;
+    }
+    const value = inferType(statement.value, context);
+    if (!isAssignable(value, declared)) {
+      setErrorMessage(value, declared, accept, { node: statement, property: "value" });
     }
   }
 

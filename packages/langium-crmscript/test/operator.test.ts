@@ -5,7 +5,12 @@ import {
   createFunctionType,
   createNilType,
 } from "../src/type-system/descriptions.js";
-import { canBeIndexed, isLegalIndex, isLegalOperation } from "../src/type-system/operator.js";
+import {
+  canBeIndexed,
+  isLegalCondition,
+  isLegalIndex,
+  isLegalOperation,
+} from "../src/type-system/operator.js";
 import { createFakeClass } from "./helpers/fake-class.js";
 
 describe("type-system/operator", () => {
@@ -122,5 +127,29 @@ describe("type-system/operator", () => {
     expect(isLegalIndex(integer)).toBe(true);
     expect(isLegalIndex(string)).toBe(false);
     expect(isLegalIndex(long)).toBe(false);
+  });
+
+  it("takes a Bool as a condition", () => {
+    expect(isLegalCondition(bool)).toBe(true);
+  });
+
+  it("refuses an Integer as a condition", () => {
+    expect(isLegalCondition(integer)).toBe(false);
+  });
+
+  it("refuses an array of Bools as a condition", () => {
+    expect(isLegalCondition(createClassType(bool.literal, 1))).toBe(false);
+  });
+
+  it("refuses nil as a condition", () => {
+    expect(isLegalCondition(nil)).toBe(false);
+  });
+
+  it("does not judge a Generic condition", () => {
+    expect(isLegalCondition(generic)).toBe(true);
+  });
+
+  it("does not judge a condition of unknown type", () => {
+    expect(isLegalCondition(unknown)).toBe(true);
   });
 });
