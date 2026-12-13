@@ -207,6 +207,23 @@ describe("CrmscriptDocumentFactory", () => {
     }
   });
 
+  it("resolves a variable declared in a real included file", async () => {
+    const { shared } = await createMemoryWorkspace({
+      [UriUtils.joinPath(ROOT, INCLUDE_MAPPING_PATH).toString()]: JSON.stringify({ lib: LIB_PATH }),
+      [LIB_URI]: "Integer counter;",
+    });
+    const uri = UriUtils.joinPath(ROOT, `document-${documentCounter++}.crmscript`);
+    const document = await shared.workspace.LangiumDocumentFactory.fromString<ImplementationModel>(
+      [DIRECTIVE, "counter = 1;"].join("\n"),
+      uri,
+      Cancellation.CancellationToken.None,
+    );
+    shared.workspace.LangiumDocuments.addDocument(document);
+    await shared.workspace.DocumentBuilder.build([document], { validation: true });
+
+    expect(document.diagnostics?.filter((d) => d.severity === 1)).toEqual([]);
+  });
+
   it("expands includes on update() as well, via the async parse path", async () => {
     const { shared, store } = await createMemoryWorkspace({
       [UriUtils.joinPath(ROOT, INCLUDE_MAPPING_PATH).toString()]: JSON.stringify({ lib: LIB_PATH }),
