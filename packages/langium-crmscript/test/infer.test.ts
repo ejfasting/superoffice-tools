@@ -66,11 +66,19 @@ describe("type-system/infer", () => {
     expect(await inferStatement("5L;")).toBe("Long");
   });
 
-  it("keeps Long through unary, postfix and arithmetic unless a Float takes part", async () => {
+  it("keeps Long through unary, postfix and arithmetic", async () => {
     expect(await inferStatement("-5L;")).toBe("Long");
     expect(await inferStatement("Long n; n++;")).toBe("Long");
-    expect(await inferStatement("5L + 1;")).toBe("Long");
-    expect(await inferStatement("5L * 1.5;")).toBe("Float");
+    expect(await inferStatement("5L + 2L;")).toBe("Long");
+  });
+
+  it("infers arithmetic on Bytes as Byte", async () => {
+    expect(await inferStatement("Byte a; Byte b; a + b;")).toBe("Byte");
+  });
+
+  it("infers arithmetic on operands of different types as an error", async () => {
+    expect(await inferStatement("1.5 * 2;")).toBe("error");
+    expect(await inferStatement('"a" - 1;')).toBe("error");
   });
 
   it("infers a method call on a built-in class variable as the method's return type", async () => {
@@ -101,14 +109,18 @@ describe("type-system/infer", () => {
     expect(await inferStatement("true || false;")).toBe("Bool");
   });
 
-  it("infers addition with a String on either side as String", async () => {
-    expect(await inferStatement('1 + "a";')).toBe("String");
-    expect(await inferStatement("String s; s + 1;")).toBe("String");
+  it("keeps an operand's error as the result of the operation", async () => {
+    expect(await inferStatement('1 + ("a" - 1);')).toBe("error");
   });
 
-  it("infers arithmetic with a Float on either side as Float", async () => {
-    expect(await inferStatement("1.5 * 2;")).toBe("Float");
-    expect(await inferStatement("Float f; f - 1;")).toBe("Float");
+  it("infers adding two Strings as String", async () => {
+    expect(await inferStatement('"a" + "b";')).toBe("String");
+    expect(await inferStatement('String s; s + "b";')).toBe("String");
+  });
+
+  it("infers arithmetic on Floats as Float", async () => {
+    expect(await inferStatement("1.5 * 2.0;")).toBe("Float");
+    expect(await inferStatement("Float f; f - 1.5;")).toBe("Float");
   });
 
   it("infers arithmetic on Integers as Integer", async () => {
@@ -122,7 +134,7 @@ describe("type-system/infer", () => {
 
   it("infers the remainder like other arithmetic", async () => {
     expect(await inferStatement("7 % 2;")).toBe("Integer");
-    expect(await inferStatement("7.5 % 2;")).toBe("Float");
+    expect(await inferStatement("7.5 % 2.0;")).toBe("Float");
   });
 
   it("keeps the operand's numeric class for postfix increment and decrement", async () => {
@@ -131,8 +143,8 @@ describe("type-system/infer", () => {
   });
 
   it("infers a compound assignment as the type of its left side", async () => {
-    expect(await inferStatement("Float f; f += 1;")).toBe("Float");
-    expect(await inferStatement('String s; s -= "a";')).toBe("String");
+    expect(await inferStatement("Float f; f += 1.5;")).toBe("Float");
+    expect(await inferStatement('String s; s += "a";')).toBe("String");
   });
 
   it("infers unary bang as Bool", async () => {
