@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import type { LangiumSharedServices } from "langium/lsp";
-import { isClass, isMemberCall, isMethodMember } from "../src/generated/ast.js";
+import { isClass, isGlobals, isMemberCall, isMethodMember } from "../src/generated/ast.js";
 import { createMemoryWorkspace, parseInWorkspace } from "./helpers/memory-workspace.js";
 
 describe("CrmscriptScopeProvider", () => {
@@ -35,6 +35,20 @@ describe("CrmscriptScopeProvider", () => {
   it("reports a method the class does not have", async () => {
     expect(await errors("Time t; t.noSuchMethod();")).toEqual([
       "Could not resolve reference to NamedElement named 'noSuchMethod'.",
+    ]);
+  });
+
+  it("resolves a call to a global function to the built-in library's declaration", async () => {
+    const document = await parseInWorkspace(shared, "getCurrentDateTime();");
+    const [call] = document.parseResult.value.statements;
+    if (!isMemberCall(call)) throw new Error("Expected a member call.");
+    const global = call.element?.ref;
+    expect(isGlobals(global) && global.name).toBe("getCurrentDateTime");
+  });
+
+  it("reports a global function the library does not have", async () => {
+    expect(await errors("noSuchGlobal();")).toEqual([
+      "Could not resolve reference to NamedElement named 'noSuchGlobal'.",
     ]);
   });
 

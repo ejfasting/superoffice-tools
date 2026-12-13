@@ -178,6 +178,11 @@ describe("type-system/infer", () => {
     expect(await inferStatement('String s; s.split(",");')).toBe("String[]");
   });
 
+  it("infers a global function call as the function's return type", async () => {
+    expect(await inferStatement("getCurrentDateTime();")).toBe("DateTime");
+    expect(await inferStatement("getCurrentDateTime().toString();")).toBe("String");
+  });
+
   it("keeps the array markers of a function's return type", async () => {
     const declaration = await parseFunction("Integer[] numbers() { }");
     expect(typeToString(infer(declaration))).toBe("() => Integer[]");
