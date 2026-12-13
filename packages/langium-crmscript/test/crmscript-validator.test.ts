@@ -98,6 +98,12 @@ describe("CrmscriptValidator", () => {
     ]);
   });
 
+  it("reports a function named without a call as an initial value", async () => {
+    expect(await errors("Integer f() { return 1; } Integer i = f;")).toEqual([
+      "BinaryExpression: Type '() => Integer' is not assignable to type 'Integer'.",
+    ]);
+  });
+
   it("accepts an initial value of the declared type", async () => {
     expect(await errors("Integer i = 5;")).toEqual([]);
   });

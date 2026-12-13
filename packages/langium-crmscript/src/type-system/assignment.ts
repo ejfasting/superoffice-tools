@@ -50,16 +50,15 @@ export function setErrorMessage<N extends AstNode>(
   accept: ValidationAcceptor,
   info: DiagnosticInfo<N>,
 ): void {
-  if (isClassType(from)) {
-    if (!isClassType(to)) {
-      return;
-    }
-    accept(
-      "error",
-      `BinaryExpression: Type '${typeToString(from)}' is not assignable to type '${typeToString(to)}'.`,
-      info,
-    );
+  // An unknown or erroneous value has been reported where it came from.
+  if (!(isClassType(from) || isFunctionType(from)) || !isClassType(to)) {
+    return;
   }
+  accept(
+    "error",
+    `BinaryExpression: Type '${typeToString(from)}' is not assignable to type '${typeToString(to)}'.`,
+    info,
+  );
 }
 
 function isGeneric(type: TypeDescription): boolean {
