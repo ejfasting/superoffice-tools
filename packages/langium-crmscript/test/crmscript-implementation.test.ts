@@ -4,6 +4,7 @@ import type { LangiumSharedServices } from "langium/lsp";
 import {
   isBinaryExpression,
   isBooleanExpression,
+  isIndexExpression,
   isMemberCall,
   isNumberExpression,
   isPostfixExpression,
@@ -32,6 +33,7 @@ describe("crmscript-implementation grammar", () => {
     }
     if (isUnaryExpression(node)) return `(${node.operator}${grouped(node.value)})`;
     if (isPostfixExpression(node)) return `(${grouped(node.value)}${node.operator})`;
+    if (isIndexExpression(node)) return `${grouped(node.receiver)}[${grouped(node.index)}]`;
     if (isNumberExpression(node)) return node.value;
     if (isStringExpression(node)) return JSON.stringify(node.value);
     if (isBooleanExpression(node)) return String(node.value);
@@ -77,6 +79,20 @@ describe("crmscript-implementation grammar", () => {
   it("binds postfix increment and decrement tighter than a unary operator", async () => {
     expect(await parseGrouped("-i++;")).toBe("(-(i++))");
     expect(await parseGrouped("!i--;")).toBe("(!(i--))");
+  });
+
+  it("indexes an array, an array element and a call result", async () => {
+    expect(await parseGrouped("p[0];")).toBe("p[0]");
+    expect(await parseGrouped("m[i][j + 1];")).toBe("m[i][(j + 1)]");
+    expect(await parseGrouped('s.split(",")[0];')).toBe("s.split()[0]");
+  });
+
+  it("calls a member on an array element", async () => {
+    expect(await parseGrouped("p[0].toUpper();")).toBe("p[0].toUpper()");
+  });
+
+  it("assigns to an array element", async () => {
+    expect(await parseGrouped('p[0] = "a";')).toBe('(p[0] = "a")');
   });
 
   it("accepts an increment as the step of a for loop", async () => {

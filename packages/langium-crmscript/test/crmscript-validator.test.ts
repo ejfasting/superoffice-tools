@@ -54,6 +54,10 @@ describe("CrmscriptValidator", () => {
     expect(await errors("DateTime d; d = getCurrentDateTime();")).toEqual([]);
   });
 
+  it("accepts assigning an array element to a variable of the element's class", async () => {
+    expect(await errors("String[] p; String x; x = p[0];")).toEqual([]);
+  });
+
   it("reports assigning a two-dimensional array to a one-dimensional one", async () => {
     expect(await errors("String[][] grid; String[] row; row = grid;")).toEqual([
       "BinaryExpression: Type 'String[][]' is not assignable to type 'String[]'.",

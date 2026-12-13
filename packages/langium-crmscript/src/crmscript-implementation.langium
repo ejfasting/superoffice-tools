@@ -100,21 +100,23 @@ Postfix infers Expression:
 
 MemberCall infers Expression:
     Primary
-	({infer MemberCall.previous=current}
+	(
     // Member call with function call
-        ("." element=[NamedElement:ID] (
+        ({infer MemberCall.previous=current} "." element=[NamedElement:ID] (
 		explicitOperationCall?='('
 		(
 		    arguments+=Expression (',' arguments+=Expression)*
 		)?
-		')')?
+		')')?)
     // Chained function call
-        | (
+        | ({infer MemberCall.previous=current}
 		explicitOperationCall?='('
 		(
 		    arguments+=Expression (',' arguments+=Expression)*
 		)?
-		')'))
+		')')
+    // Array element
+        | ({infer IndexExpression.receiver=current} '[' index=Expression ']')
     )*;
 
 Primary infers Expression:

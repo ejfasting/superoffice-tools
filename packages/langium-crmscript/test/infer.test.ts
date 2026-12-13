@@ -183,6 +183,16 @@ describe("type-system/infer", () => {
     expect(await inferStatement("getCurrentDateTime().toString();")).toBe("String");
   });
 
+  it("infers an array element as the array's class with one dimension fewer", async () => {
+    expect(await inferStatement("String[] p; p[0];")).toBe("String");
+    expect(await inferStatement("String[][] m; m[0];")).toBe("String[]");
+    expect(await inferStatement("String[][] m; m[0][1];")).toBe("String");
+  });
+
+  it("does not infer a class for an index into something that is not an array", async () => {
+    expect(await inferStatement("String s; s[0];")).toBe("error");
+  });
+
   it("keeps the array markers of a function's return type", async () => {
     const declaration = await parseFunction("Integer[] numbers() { }");
     expect(typeToString(infer(declaration))).toBe("() => Integer[]");
