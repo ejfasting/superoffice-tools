@@ -4,6 +4,7 @@ import {
   Class,
   Expression,
   FunctionDeclaration,
+  Globals,
   isBinaryExpression,
   isBooleanExpression,
   isClass,
@@ -12,6 +13,7 @@ import {
   isEnumMember,
   isFieldMember,
   isFunctionDeclaration,
+  isGlobals,
   isMemberCall,
   isMethodMember,
   isNilExpression,
@@ -74,7 +76,9 @@ function inferNodeType(node: AstNode, context: InferenceContext): TypeDescriptio
   if (isNumberExpression(node)) return builtinType(numberClassName(node.value), context);
   if (isBooleanExpression(node)) return builtinType("Bool", context);
   if (isNilExpression(node)) return createNilType();
-  if (isFunctionDeclaration(node) || isMethodMember(node)) return inferFunctionType(node, context);
+  if (isFunctionDeclaration(node) || isMethodMember(node) || isGlobals(node)) {
+    return inferFunctionType(node, context);
+  }
   if (isMemberCall(node)) return inferMemberCallResult(node, context);
   if (isVariableDeclaration(node) || isParameter(node)) return inferDeclaredType(node, context);
   if (isFieldMember(node)) return inferType(node.type.ref, context);
@@ -114,7 +118,7 @@ function isBuiltinType(
 }
 
 function inferFunctionType(
-  node: FunctionDeclaration | MethodMember,
+  node: FunctionDeclaration | MethodMember | Globals,
   context: InferenceContext,
 ): TypeDescription {
   const returnType = inferMarkedClassType(node.returnType.ref, node, context);
