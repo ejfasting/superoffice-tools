@@ -2,6 +2,7 @@ import { AstNode } from "langium";
 import {
   BinaryExpression,
   Class,
+  Expression,
   FunctionDeclaration,
   isBinaryExpression,
   isBooleanExpression,
@@ -16,6 +17,7 @@ import {
   isNilExpression,
   isNumberExpression,
   isParameter,
+  isPostfixExpression,
   isPrintStatement,
   isReturnStatement,
   isStringExpression,
@@ -47,8 +49,9 @@ export interface InferenceContext {
   readonly classNamed: (name: BuiltinClassName) => Class | undefined;
 }
 
-const BOOLEAN_OPERATORS = ["and", "or", "<", "<=", ">", ">=", "==", "!="];
-const ARITHMETIC_OPERATORS = ["+", "-", "*", "/"];
+const BOOLEAN_OPERATORS = ["&&", "||", "<", "<=", ">", ">=", "==", "!="];
+const ARITHMETIC_OPERATORS = ["+", "-", "*", "/", "%"];
+const COMPOUND_ASSIGNMENT_OPERATORS = ["+=", "-="];
 
 export function inferType(node: AstNode | undefined, context: InferenceContext): TypeDescription {
   if (!node) {
@@ -78,6 +81,7 @@ function inferNodeType(node: AstNode, context: InferenceContext): TypeDescriptio
   if (isClass(node)) return createClassType(node);
   if (isBinaryExpression(node)) return inferBinaryExpression(node, context);
   if (isUnaryExpression(node)) return inferUnaryExpression(node, context);
+  if (isPostfixExpression(node)) return inferNumericType(node.value, context);
   if (isPrintStatement(node)) return builtinType("Void", context);
   if (isReturnStatement(node)) {
     return node.value ? inferType(node.value, context) : builtinType("Void", context);
@@ -162,6 +166,9 @@ function inferBinaryExpression(expr: BinaryExpression, context: InferenceContext
   if (expr.operator === "=") {
     return right;
   }
+  if (COMPOUND_ASSIGNMENT_OPERATORS.includes(expr.operator)) {
+    return left;
+  }
   if (!ARITHMETIC_OPERATORS.includes(expr.operator)) {
     return createErrorType("Could not infer type from binary expression", expr);
   }
@@ -177,6 +184,10 @@ function inferUnaryExpression(expr: UnaryExpression, context: InferenceContext):
   if (expr.operator === "!") {
     return builtinType("Bool", context);
   }
-  const operand = inferType(expr.value, context);
-  return builtinType(isBuiltinType(operand, "Float", context) ? "Float" : "Integer", context);
+  return inferNumericType(expr.value, context);
+}
+
+function inferNumericType(operand: Expression, context: InferenceContext): TypeDescription {
+  const type = inferType(operand, context);
+  return builtinType(isBuiltinType(type, "Float", context) ? "Float" : "Integer", context);
 }

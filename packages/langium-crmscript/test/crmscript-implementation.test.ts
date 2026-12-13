@@ -1,0 +1,91 @@
+import { beforeAll, describe, expect, it } from "vite-plus/test";
+import type { AstNode, LangiumDocument } from "langium";
+import type { LangiumSharedServices } from "langium/lsp";
+import {
+  isBinaryExpression,
+  isBooleanExpression,
+  isMemberCall,
+  isNumberExpression,
+  isPostfixExpression,
+  isUnaryExpression,
+  type ImplementationModel,
+} from "../src/generated/ast.js";
+import { createMemoryWorkspace, parseInWorkspace } from "./helpers/memory-workspace.js";
+
+describe("crmscript-implementation grammar", () => {
+  let shared: LangiumSharedServices;
+
+  beforeAll(async () => {
+    ({ shared } = await createMemoryWorkspace());
+  });
+
+  function syntaxErrors(document: LangiumDocument<ImplementationModel>): string[] {
+    const { lexerErrors, parserErrors } = document.parseResult;
+    return [...lexerErrors, ...parserErrors].map((error) => error.message);
+  }
+
+  // Writes an expression with every operator and its operands in parentheses, to show grouping.
+  function grouped(node: AstNode | undefined): string {
+    if (isBinaryExpression(node)) {
+      return `(${grouped(node.left)} ${node.operator} ${grouped(node.right)})`;
+    }
+    if (isUnaryExpression(node)) return `(${node.operator}${grouped(node.value)})`;
+    if (isPostfixExpression(node)) return `(${grouped(node.value)}${node.operator})`;
+    if (isNumberExpression(node)) return node.value;
+    if (isBooleanExpression(node)) return String(node.value);
+    if (isMemberCall(node)) {
+      const prefix = node.previous ? `${grouped(node.previous)}.` : "";
+      return `${prefix}${node.element?.$refText ?? ""}${node.explicitOperationCall ? "()" : ""}`;
+    }
+    throw new Error(`Unexpected node ${node?.$type}.`);
+  }
+
+  async function parseGrouped(source: string): Promise<string> {
+    const document = await parseInWorkspace(shared, source);
+    expect(syntaxErrors(document)).toEqual([]);
+    return grouped(document.parseResult.value.statements[0]);
+  }
+
+  it("binds multiplication tighter than addition, and addition tighter than comparison", async () => {
+    expect(await parseGrouped("1 + 2 * 3 < 4;")).toBe("((1 + (2 * 3)) < 4)");
+  });
+
+  it("binds comparison tighter than &&, and && tighter than ||", async () => {
+    expect(await parseGrouped("a < 1 || b && c;")).toBe("((a < 1) || (b && c))");
+  });
+
+  it("groups operators of the same level from left to right", async () => {
+    expect(await parseGrouped("1 - 2 - 3;")).toBe("((1 - 2) - 3)");
+    expect(await parseGrouped("8 / 4 % 3;")).toBe("((8 / 4) % 3)");
+  });
+
+  it("groups assignments from right to left", async () => {
+    expect(await parseGrouped("a = b += 1;")).toBe("(a = (b += 1))");
+    expect(await parseGrouped("a -= b = 1;")).toBe("(a -= (b = 1))");
+  });
+
+  it("applies a unary operator to its operand only", async () => {
+    expect(await parseGrouped("-1 + 2.5;")).toBe("((-1) + 2.5)");
+  });
+
+  it("applies a unary operator to a whole member call", async () => {
+    expect(await parseGrouped("!s.isEmpty();")).toBe("(!s.isEmpty())");
+  });
+
+  it("binds postfix increment and decrement tighter than a unary operator", async () => {
+    expect(await parseGrouped("-i++;")).toBe("(-(i++))");
+    expect(await parseGrouped("!i--;")).toBe("(!(i--))");
+  });
+
+  it("accepts an increment as the step of a for loop", async () => {
+    const document = await parseInWorkspace(shared, "for (Integer i = 0; i < 3; i++) { }");
+    expect(syntaxErrors(document)).toEqual([]);
+  });
+
+  it("does not accept and or or as operators", async () => {
+    const andDocument = await parseInWorkspace(shared, "true and false;");
+    const orDocument = await parseInWorkspace(shared, "true or false;");
+    expect(syntaxErrors(andDocument)).not.toEqual([]);
+    expect(syntaxErrors(orDocument)).not.toEqual([]);
+  });
+});
