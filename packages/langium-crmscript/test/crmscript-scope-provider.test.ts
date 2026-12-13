@@ -87,8 +87,8 @@ describe("CrmscriptScopeProvider", () => {
   });
 
   it("does not resolve a parameter after its function", async () => {
-    expect(await errors("Integer f(Integer count) { return count; } count = 1;")).toEqual([
-      "Could not resolve reference to NamedElement named 'count'.",
+    expect(await errors("Integer f(Integer a) { return a; } a = 1;")).toEqual([
+      "Could not resolve reference to NamedElement named 'a'.",
     ]);
   });
 
@@ -99,5 +99,25 @@ describe("CrmscriptScopeProvider", () => {
 
   it("resolves a method called on a parameter", async () => {
     expect(await errors("Integer f(String a) { return a.toInteger(); }")).toEqual([]);
+  });
+
+  it("does not resolve a variable declared in another script", async () => {
+    await parseInWorkspace(shared, "Integer declaredElsewhere;");
+    expect(await errors("declaredElsewhere = 1;")).toEqual([
+      "Could not resolve reference to NamedElement named 'declaredElsewhere'.",
+    ]);
+  });
+
+  it("does not resolve a function declared in another script", async () => {
+    await parseInWorkspace(shared, "Integer definedElsewhere() { return 1; }");
+    expect(await errors("Integer i = definedElsewhere();")).toEqual([
+      "Could not resolve reference to NamedElement named 'definedElsewhere'.",
+    ]);
+  });
+
+  it("resolves a script's own top-level variable and function inside a function body", async () => {
+    expect(
+      await errors("Integer total; Integer g() { return total; } Integer f() { return g(); }"),
+    ).toEqual([]);
   });
 });

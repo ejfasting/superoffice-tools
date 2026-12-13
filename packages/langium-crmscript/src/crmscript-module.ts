@@ -14,6 +14,7 @@ import {
 } from "./generated/module.js";
 import { CrmscriptValidator, registerValidationChecks } from "./crmscript-validator.js";
 import { CrmscriptScopeProvider } from "./crmscript-scope-provider.js";
+import { CrmscriptScopeComputation } from "./crmscript-scope-computation.js";
 import { CrmscriptWorkspaceManager } from "./builtin/workspace-manager.js";
 import { BuiltinClasses } from "./builtin/builtin-classes.js";
 import { CrmscriptDocumentFactory } from "./includes/crmscript-document-factory.js";
@@ -71,6 +72,16 @@ export const CrmscriptModule: Module<
 };
 
 /**
+ * Services for `.crmscript` documents only. Definition documents keep the default scope
+ * computation, so the built-in classes, enums and global functions stay visible everywhere.
+ */
+const CrmscriptImplementationModule: Module<CrmscriptServices, PartialLangiumServices> = {
+  references: {
+    ScopeComputation: (services) => new CrmscriptScopeComputation(services),
+  },
+};
+
+/**
  * Create the full set of services required by Langium.
  *
  * First inject the shared services by merging two modules:
@@ -104,6 +115,7 @@ export async function createCrmscriptServices(context: DefaultSharedModuleContex
     createDefaultModule({ shared }),
     CrmscriptImplementationGeneratedModule,
     CrmscriptModule,
+    CrmscriptImplementationModule,
   );
   registerValidationChecks(Definition);
   registerValidationChecks(Implementation);
