@@ -55,11 +55,8 @@ ExpressionBlock:
 ;
 
 VariableDeclaration returns NamedElement:
-    {infer VariableDeclaration} type=[Class:ID] (array?='[]')? (arrayOfArray?='[]')? name=ID (assignment?='=' value=(ConstructorCall | Expression))?
+    {infer VariableDeclaration} type=[Class:ID] (array?='[]')? (arrayOfArray?='[]')? name=ID (assignment?='=' value=Expression)?
 ;
-
-ConstructorCall:
-    type=[Class:ID] '(' (params+=Parameter (',' params+=Parameter)*)? ')';
 
 Expression:
     Assignment

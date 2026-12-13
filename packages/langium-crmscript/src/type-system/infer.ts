@@ -8,7 +8,6 @@ import {
   isBinaryExpression,
   isBooleanExpression,
   isClass,
-  isConstructorCall,
   isEnum,
   isEnumMember,
   isFieldMember,
@@ -94,7 +93,6 @@ function inferNodeType(node: AstNode, context: InferenceContext): TypeDescriptio
   if (isReturnStatement(node)) {
     return node.value ? inferType(node.value, context) : builtinType("Void", context);
   }
-  if (isConstructorCall(node) && node.type.ref) return createClassType(node.type.ref);
   if (isEnum(node)) return createEnumType(node);
   if (isEnumMember(node)) return createEnumMemberType(node);
   return undefined;
