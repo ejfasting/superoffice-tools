@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { BinaryExpression } from "../src/generated/ast.js";
 import {
-  createClassArrayType,
   createClassType,
   createFunctionType,
   createNilType,
@@ -46,7 +45,15 @@ describe("type-system/assignment", () => {
   it("does not assign a class array to a single class", () => {
     const customer = createFakeClass("Customer");
 
-    expect(isAssignable(createClassArrayType(customer), createClassType(customer))).toBe(false);
+    expect(isAssignable(createClassType(customer, 1), createClassType(customer))).toBe(false);
+  });
+
+  it("assigns an array only to an array of the same number of dimensions", () => {
+    const customer = createFakeClass("Customer");
+
+    expect(isAssignable(createClassType(customer, 2), createClassType(customer, 2))).toBe(true);
+    expect(isAssignable(createClassType(customer, 2), createClassType(customer, 1))).toBe(false);
+    expect(isAssignable(createClassType(customer, 1), createClassType(customer, 2))).toBe(false);
   });
 
   it("reports class assignment errors through the validation acceptor", () => {

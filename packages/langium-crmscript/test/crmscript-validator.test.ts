@@ -46,6 +46,16 @@ describe("CrmscriptValidator", () => {
     expect(await errors("Company c; c = nil;")).toEqual([]);
   });
 
+  it("accepts assigning an array method result to an array of the same class", async () => {
+    expect(await errors('String s; String[] parts; parts = s.split(",");')).toEqual([]);
+  });
+
+  it("reports assigning a two-dimensional array to a one-dimensional one", async () => {
+    expect(await errors("String[][] grid; String[] row; row = grid;")).toEqual([
+      "BinaryExpression: Type 'String[][]' is not assignable to type 'String[]'.",
+    ]);
+  });
+
   it("does not check operators other than assignment", async () => {
     expect(await errors("String s; s + 1; Company c; Ticket t; c == t;")).toEqual([]);
   });

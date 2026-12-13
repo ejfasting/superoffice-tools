@@ -24,7 +24,7 @@ export class CrmscriptScopeProvider extends DefaultScopeProvider {
       cache: new Map(),
       classNamed: (name) => this.builtinClasses.classNamed(name),
     });
-    if (!isClassType(previousType) || previousType.isArray) {
+    if (!isClassType(previousType) || previousType.dimensions > 0) {
       return EMPTY_SCOPE;
     }
     return this.createScopeForNodes(previousType.literal.members);

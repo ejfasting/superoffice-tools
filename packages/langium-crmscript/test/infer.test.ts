@@ -166,8 +166,21 @@ describe("type-system/infer", () => {
   it("infers a typed array declaration as an array of its class", async () => {
     const type = infer(await parseVariable("String[] names;"));
 
-    expect(isClassType(type) && type.isArray).toBe(true);
-    expect(typeToString(type)).toBe("String");
+    expect(isClassType(type) && type.dimensions).toBe(1);
+    expect(typeToString(type)).toBe("String[]");
+  });
+
+  it("infers a two-dimensional array declaration with two dimensions", async () => {
+    expect(typeToString(infer(await parseVariable("String[][] grid;")))).toBe("String[][]");
+  });
+
+  it("keeps the array markers of a built-in method's return type", async () => {
+    expect(await inferStatement('String s; s.split(",");')).toBe("String[]");
+  });
+
+  it("keeps the array markers of a function's return type", async () => {
+    const declaration = await parseFunction("Integer[] numbers() { }");
+    expect(typeToString(infer(declaration))).toBe("() => Integer[]");
   });
 
   it("infers a bare return statement as Void", async () => {
