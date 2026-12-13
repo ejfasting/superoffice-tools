@@ -13,7 +13,7 @@ export function isAssignable(from: TypeDescription, to: TypeDescription): boolea
     if (!isClassType(to)) {
       return false;
     }
-    return from.isArray === to.isArray && from.literal === to.literal;
+    return from.dimensions === to.dimensions && from.literal === to.literal;
   }
   if (isNilType(from)) {
     // nil fits any class, arrays included, and nothing else.
@@ -53,7 +53,7 @@ export function setErrorMessage(
     }
     accept(
       "error",
-      `BinaryExpression: Type '${typeToString(from)}${from.isArray ? "[]" : ""}' is not assignable to type '${typeToString(to)}${to.isArray ? "[]" : ""}'.`,
+      `BinaryExpression: Type '${typeToString(from)}' is not assignable to type '${typeToString(to)}'.`,
       {
         node: expr,
         property: "right",

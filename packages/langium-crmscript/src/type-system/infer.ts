@@ -30,7 +30,7 @@ import {
   VariableDeclaration,
 } from "../generated/ast.js";
 import {
-  createClassArrayType,
+  ArrayDimensions,
   createClassType,
   createEnumMemberType,
   createEnumType,
@@ -110,14 +110,14 @@ function isBuiltinType(
   name: BuiltinClassName,
   context: InferenceContext,
 ): boolean {
-  return isClassType(type) && !type.isArray && type.literal === context.classNamed(name);
+  return isClassType(type) && type.dimensions === 0 && type.literal === context.classNamed(name);
 }
 
 function inferFunctionType(
   node: FunctionDeclaration | MethodMember,
   context: InferenceContext,
 ): TypeDescription {
-  const returnType = inferType(node.returnType.ref, context);
+  const returnType = inferMarkedClassType(node.returnType.ref, node, context);
   const parameters = node.parameters.map((e) => ({
     name: e.name,
     type: inferDeclaredType(e, context),
@@ -129,11 +129,29 @@ function inferDeclaredType(
   declaration: VariableDeclaration | Parameter,
   context: InferenceContext,
 ): TypeDescription {
-  const classItem = declaration.type.ref;
-  if (declaration.array && classItem) {
-    return createClassArrayType(classItem);
+  return inferMarkedClassType(declaration.type.ref, declaration, context);
+}
+
+interface ArrayMarkers {
+  readonly array: boolean;
+  readonly arrayOfArray: boolean;
+}
+
+function inferMarkedClassType(
+  classItem: Class | undefined,
+  markers: ArrayMarkers,
+  context: InferenceContext,
+): TypeDescription {
+  if (!classItem) {
+    return inferType(classItem, context);
   }
-  return inferType(classItem, context);
+  return createClassType(classItem, arrayDimensions(markers));
+}
+
+function arrayDimensions(markers: ArrayMarkers): ArrayDimensions {
+  if (markers.arrayOfArray) return 2;
+  if (markers.array) return 1;
+  return 0;
 }
 
 function inferMemberCallResult(node: MemberCall, context: InferenceContext): TypeDescription {

@@ -50,26 +50,25 @@ export function isFunctionType(item: TypeDescription): item is FunctionTypeDescr
   return item.$type === "function";
 }
 
+// CRMScript has arrays of one and two dimensions (`String[]`, `String[][]`); 0 is not an array.
+export type ArrayDimensions = 0 | 1 | 2;
+
 // String, Integer, Float, Bool and Void are classes from the built-in library too, so a literal
 // and a declaration of the same type share one description.
 export interface ClassTypeDescription {
   readonly $type: "class";
   readonly literal: Class;
-  readonly isArray?: boolean;
+  readonly dimensions: ArrayDimensions;
 }
 
-export function createClassType(literal: Class): ClassTypeDescription {
+export function createClassType(
+  literal: Class,
+  dimensions: ArrayDimensions = 0,
+): ClassTypeDescription {
   return {
     $type: "class",
     literal,
-  };
-}
-
-export function createClassArrayType(literal: Class): ClassTypeDescription {
-  return {
-    $type: "class",
-    literal,
-    isArray: true,
+    dimensions,
   };
 }
 
@@ -145,7 +144,7 @@ export function isErrorType(item: TypeDescription): item is ErrorType {
 
 export function typeToString(item: TypeDescription): string {
   if (isClassType(item)) {
-    return item.literal.name;
+    return item.literal.name + "[]".repeat(item.dimensions);
   } else if (isFunctionType(item)) {
     const params = item.parameters.map((e) => `${e.name}: ${typeToString(e.type)}`).join(", ");
     return `(${params}) => ${typeToString(item.returnType)}`;
