@@ -2,7 +2,6 @@ import { AstNode } from "langium";
 import {
   BinaryExpression,
   Class,
-  Expression,
   FunctionDeclaration,
   Globals,
   IndexExpression,
@@ -45,6 +44,7 @@ import {
   isFunctionType,
   TypeDescription,
 } from "./descriptions.js";
+import { isLegalOperation } from "./operator.js";
 
 export type BuiltinClassName = "String" | "Integer" | "Long" | "Float" | "Bool" | "Void";
 
@@ -54,8 +54,6 @@ export interface InferenceContext {
 }
 
 const BOOLEAN_OPERATORS = ["&&", "||", "<", "<=", ">", ">=", "==", "!="];
-const ARITHMETIC_OPERATORS = ["+", "-", "*", "/", "%"];
-const COMPOUND_ASSIGNMENT_OPERATORS = ["+=", "-="];
 
 export function inferType(node: AstNode | undefined, context: InferenceContext): TypeDescription {
   if (!node) {
@@ -88,7 +86,9 @@ function inferNodeType(node: AstNode, context: InferenceContext): TypeDescriptio
   if (isClass(node)) return createClassType(node);
   if (isBinaryExpression(node)) return inferBinaryExpression(node, context);
   if (isUnaryExpression(node)) return inferUnaryExpression(node, context);
-  if (isPostfixExpression(node)) return inferNumericType(node.value, context);
+  if (isPostfixExpression(node)) {
+    return operationResult(node.operator, node, inferType(node.value, context));
+  }
   if (isPrintStatement(node)) return builtinType("Void", context);
   if (isReturnStatement(node)) {
     return node.value ? inferType(node.value, context) : builtinType("Void", context);
@@ -110,14 +110,6 @@ function builtinType(name: BuiltinClassName, context: InferenceContext): TypeDes
   return classItem
     ? createClassType(classItem)
     : createErrorType(`Built-in class ${name} not found`);
-}
-
-function isBuiltinType(
-  type: TypeDescription,
-  name: BuiltinClassName,
-  context: InferenceContext,
-): boolean {
-  return isClassType(type) && type.dimensions === 0 && type.literal === context.classNamed(name);
 }
 
 function inferFunctionType(
@@ -200,39 +192,25 @@ function inferBinaryExpression(expr: BinaryExpression, context: InferenceContext
   if (expr.operator === "=") {
     return right;
   }
-  if (COMPOUND_ASSIGNMENT_OPERATORS.includes(expr.operator)) {
-    return left;
-  }
-  if (!ARITHMETIC_OPERATORS.includes(expr.operator)) {
-    return createErrorType("Could not infer type from binary expression", expr);
-  }
-  const isEither = (name: BuiltinClassName): boolean =>
-    isBuiltinType(left, name, context) || isBuiltinType(right, name, context);
-  if (expr.operator === "+" && isEither("String")) {
-    return builtinType("String", context);
-  }
-  return builtinType(widestNumberClassName([left, right], context), context);
+  return operationResult(expr.operator, expr, left, right);
 }
 
 function inferUnaryExpression(expr: UnaryExpression, context: InferenceContext): TypeDescription {
   if (expr.operator === "!") {
     return builtinType("Bool", context);
   }
-  return inferNumericType(expr.value, context);
+  return operationResult(expr.operator, expr, inferType(expr.value, context));
 }
 
-function inferNumericType(operand: Expression, context: InferenceContext): TypeDescription {
-  const type = inferType(operand, context);
-  return builtinType(widestNumberClassName([type], context), context);
-}
-
-function widestNumberClassName(
-  types: readonly TypeDescription[],
-  context: InferenceContext,
-): BuiltinClassName {
-  const isAny = (name: BuiltinClassName): boolean =>
-    types.some((type) => isBuiltinType(type, name, context));
-  if (isAny("Float")) return "Float";
-  if (isAny("Long")) return "Long";
-  return "Integer";
+// Every operator that is not Boolean gives the type of its operands, which must already match.
+function operationResult(
+  operator: string,
+  node: AstNode,
+  left: TypeDescription,
+  right?: TypeDescription,
+): TypeDescription {
+  if (!isLegalOperation(operator, left, right)) {
+    return createErrorType(`Operator '${operator}' does not apply to these operands`, node);
+  }
+  return left;
 }

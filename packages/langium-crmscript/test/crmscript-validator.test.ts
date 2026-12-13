@@ -64,7 +64,49 @@ describe("CrmscriptValidator", () => {
     ]);
   });
 
-  it("does not check operators other than assignment", async () => {
-    expect(await errors("String s; s + 1; Company c; Ticket t; c == t;")).toEqual([]);
+  it("reports a binary operator applied to operands of different types", async () => {
+    expect(await errors("String s; s + 1;")).toEqual([
+      "Cannot perform operation '+' on values of type 'String' and 'Integer'.",
+    ]);
+  });
+
+  it("reports comparing values of different classes", async () => {
+    expect(await errors("Company c; Ticket t; c == t;")).toEqual([
+      "Cannot perform operation '==' on values of type 'Company' and 'Ticket'.",
+    ]);
+  });
+
+  it("reports a wrong operation once, not again in the assignment", async () => {
+    expect(await errors('Integer i; i = "a" - 1;')).toEqual([
+      "Cannot perform operation '-' on values of type 'String' and 'Integer'.",
+    ]);
+  });
+
+  it("reports a unary operator applied to a value of the wrong type", async () => {
+    expect(await errors("Integer i; Bool b; b = !i;")).toEqual([
+      "Cannot perform operation '!' on value of type 'Integer'.",
+    ]);
+  });
+
+  it("reports a postfix operator applied to a value of the wrong type", async () => {
+    expect(await errors("String s; s++;")).toEqual([
+      "Cannot perform operation '++' on value of type 'String'.",
+    ]);
+  });
+
+  it("accepts arithmetic on Bytes assigned to a Byte", async () => {
+    expect(await errors("Byte a; Byte b; b = a + b;")).toEqual([]);
+  });
+
+  it("reports indexing a value that is not an array", async () => {
+    expect(await errors("Integer q; Integer x; x = q[0];")).toEqual([
+      "Cannot index a value of type 'Integer'.",
+    ]);
+  });
+
+  it("reports an array index that is not an Integer", async () => {
+    expect(await errors('String[] p; String x; x = p["a"];')).toEqual([
+      "An array index must be of type 'Integer', not 'String'.",
+    ]);
   });
 });
