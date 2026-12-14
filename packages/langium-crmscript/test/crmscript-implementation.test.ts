@@ -5,7 +5,10 @@ import {
   isBinaryExpression,
   isBooleanExpression,
   isBlock,
+  isBreakStatement,
+  isContinueStatement,
   isIfStatement,
+  isWhileStatement,
   isIndexExpression,
   isMemberCall,
   isNumberExpression,
@@ -199,6 +202,39 @@ describe("crmscript-implementation grammar", () => {
     const [statement] = document.parseResult.value.statements;
     expect(isIfStatement(statement) && isVariableDeclaration(statement.thenBranch)).toBe(true);
     expect(isIfStatement(statement) && isVariableDeclaration(statement.elseBranch)).toBe(true);
+  });
+
+  it("accepts break and continue as statements in loops", async () => {
+    const document = await parseInWorkspace(
+      shared,
+      "while (a) { if (b) break; continue; } for (;;) { break; }",
+    );
+    expect(syntaxErrors(document)).toEqual([]);
+    expect(document.parseResult.value.statements.map((s) => s.$type)).toEqual([
+      "WhileStatement",
+      "ForStatement",
+    ]);
+    const [loop] = document.parseResult.value.statements;
+    const [branch, next] = isWhileStatement(loop) ? loop.body.statements : [];
+    expect(isIfStatement(branch) && isBreakStatement(branch.thenBranch)).toBe(true);
+    expect(isContinueStatement(next)).toBe(true);
+  });
+
+  it("accepts break and continue outside a loop", async () => {
+    const document = await parseInWorkspace(shared, "break; continue;");
+    expect(syntaxErrors(document)).toEqual([]);
+    expect(document.parseResult.value.statements.map((s) => s.$type)).toEqual([
+      "BreakStatement",
+      "ContinueStatement",
+    ]);
+  });
+
+  it("does not report break as an unresolved name", async () => {
+    const document = await parseInWorkspace(shared, "while (true) { break; }", {
+      validation: true,
+    });
+    const messages = (document.diagnostics ?? []).map((d) => d.message);
+    expect(messages).toEqual([]);
   });
 
   // The parser reports an ambiguity only when it first predicts on input that reaches it, so each
