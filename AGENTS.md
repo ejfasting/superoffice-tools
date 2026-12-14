@@ -81,7 +81,7 @@ Commit messages are one imperative sentence that says what changed ("Fix sign-in
 
 ## Generated files: do not edit by hand
 
-- `packages/langium-crmscript/src/generated/` and `packages/langium-crmscript/syntaxes/*.tmLanguage.json`: change the `.langium` grammar instead, then run `vp run langium:generate`.
+- `packages/langium-crmscript/src/generated/` and `packages/vscode-extension/syntaxes/*.tmLanguage.json`: change the `.langium` grammar instead, then run `vp run langium:generate`.
 - `packages/webapi-spec/data/`: run `vp run webapi-spec:update` instead (it downloads the Swagger files from docs.superoffice.com).
 - `packages/crmscript-builtins/data/`: run `vp run crmscript-builtins:update` instead (it downloads the CRMScript reference from the SuperOfficeDocs repository on GitHub).
 - `dist/` in any package: build output.
