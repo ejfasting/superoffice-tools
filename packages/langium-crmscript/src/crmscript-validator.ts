@@ -1,5 +1,6 @@
 import { AstUtils, type ValidationAcceptor, type ValidationChecks } from "langium";
 import {
+  isClass,
   isFunctionDeclaration,
   isVariableDeclaration,
   type BinaryExpression,
@@ -9,6 +10,7 @@ import {
   type IfStatement,
   type ImplementationModel,
   type IndexExpression,
+  type MemberCall,
   type Parameter,
   type PostfixExpression,
   type ReturnStatement,
@@ -20,7 +22,20 @@ import type { CrmscriptServices } from "./crmscript-module.js";
 import type { BuiltinClasses } from "./builtin/builtin-classes.js";
 import { inferType, type InferenceContext } from "./type-system/infer.js";
 import { isAssignable, reportNotAssignable } from "./type-system/assignment.js";
-import { isClassType, isFunctionType, typeToString } from "./type-system/descriptions.js";
+import {
+  isClassType,
+  isFunctionType,
+  typeToString,
+  type TypeDescription,
+} from "./type-system/descriptions.js";
+import {
+  argumentFits,
+  argumentTypeName,
+  callSignatures,
+  fittingSignature,
+  inferCall,
+  type InferredCall,
+} from "./type-system/call.js";
 import {
   canBeIndexed,
   isLegalCondition,
@@ -44,6 +59,7 @@ export function registerValidationChecks(services: CrmscriptServices): void {
     WhileStatement: (statement, accept) => validator.checkCondition(statement, accept),
     ForStatement: (statement, accept) => validator.checkCondition(statement, accept),
     ReturnStatement: (statement, accept) => validator.checkReturnStatement(statement, accept),
+    MemberCall: (call, accept) => validator.checkCall(call, accept),
   };
   registry.register(checks, validator);
 }
@@ -183,10 +199,70 @@ export class CrmscriptValidator {
     }
   }
 
+  // A class without constructors in the library is one the reference does not describe, so a call
+  // to it is not checked.
+  checkCall(call: MemberCall, accept: ValidationAcceptor): void {
+    const target = call.element?.ref;
+    const signatures = call.explicitOperationCall ? callSignatures(target) : undefined;
+    if (!target || !signatures || signatures.length === 0) {
+      return;
+    }
+    const inferred = inferCall(signatures, call.arguments, this.inferenceContext());
+    if (fittingSignature(inferred.signatures, inferred.args) !== undefined) {
+      return;
+    }
+    const name = `'${target.name}'`;
+    if (inferred.signatures.length > 1) {
+      const kind = isClass(target) ? "constructor" : "overload";
+      const message = `No ${kind} of ${name} takes ${describeArguments(inferred)}.`;
+      accept("error", message, { node: call, property: "element" });
+      return;
+    }
+    const label = isClass(target) ? `The constructor of ${name}` : name;
+    reportArguments(call, label, inferred.signatures[0], inferred.args, accept);
+  }
+
   private inferenceContext(): InferenceContext {
     return {
       cache: new Map(),
       classNamed: (name) => this.builtinClasses.classNamed(name),
     };
   }
+}
+
+function reportArguments(
+  call: MemberCall,
+  label: string,
+  parameters: readonly TypeDescription[],
+  args: readonly TypeDescription[],
+  accept: ValidationAcceptor,
+): void {
+  if (parameters.length !== args.length) {
+    const message = `${label} takes ${argumentCount(parameters.length)}, not ${args.length}.`;
+    accept("error", message, { node: call, property: "element" });
+    return;
+  }
+  args.forEach((arg, index) => {
+    if (!argumentFits(arg, parameters[index])) {
+      reportNotAssignable(arg, parameters[index], accept, {
+        node: call,
+        property: "arguments",
+        index,
+      });
+    }
+  });
+}
+
+// The types are listed only when some overload takes that many arguments; otherwise the count is
+// the mistake.
+function describeArguments({ signatures, args }: InferredCall): string {
+  if (args.length === 0 || !signatures.some((parameters) => parameters.length === args.length)) {
+    return argumentCount(args.length);
+  }
+  return `arguments of type (${args.map(argumentTypeName).join(", ")})`;
+}
+
+function argumentCount(count: number): string {
+  if (count === 0) return "no arguments";
+  return count === 1 ? "1 argument" : `${count} arguments`;
 }
