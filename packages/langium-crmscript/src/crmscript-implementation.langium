@@ -25,7 +25,7 @@ Statement:
     Expression ';'
 ;
 
-Declaration:
+Declaration returns Declaration:
     VariableDeclaration ';' |
     FunctionDeclaration
 ;
@@ -36,7 +36,7 @@ IfStatement:
 ;
 
 // A declaration as an unbraced branch is visible only inside its if statement.
-Branch:
+Branch returns Branch:
     Statement |
     VariableDeclaration ';'
 ;
@@ -59,8 +59,8 @@ Block:
 '}'
 ;
 
-VariableDeclaration returns NamedElement:
-    {infer VariableDeclaration} type=[Class:ID] (array?='[]' (arrayOfArray?='[]')?)? name=ID (assignment?='=' value=Expression)?
+VariableDeclaration returns VariableDeclaration:
+    type=[Class:ID] (array?='[]' (arrayOfArray?='[]')?)? name=ID (assignment?='=' value=Expression)?
 ;
 
 Expression:
@@ -148,6 +148,19 @@ NilExpression:
 FunctionDeclaration:
     returnType=[Class:ID] (array?='[]' (arrayOfArray?='[]')?)? name=ID '(' (parameters+=Parameter (',' parameters+=Parameter)*)? ')' body=Block
 ;
+
+interface VariableDeclaration {
+    type: @Class;
+    array: boolean;
+    arrayOfArray: boolean;
+    name: string;
+    assignment: boolean;
+    value?: Expression;
+}
+
+type Declaration = VariableDeclaration | FunctionDeclaration;
+
+type Branch = Statement | VariableDeclaration;
 
 type NamedElement = VariableDeclaration | Parameter | FunctionDeclaration | Class | MethodMember | FieldMember | Enum | EnumMember | Globals;
 
