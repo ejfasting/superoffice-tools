@@ -55,6 +55,18 @@ describe("crmscript-implementation grammar", () => {
     return grouped(document.parseResult.value.statements[0]);
   }
 
+  it("rejects comparisons chained without parentheses", async () => {
+    for (const source of ["a < b == c < d;", "a == b != c;", "a < b < c;"]) {
+      const document = await parseInWorkspace(shared, source);
+      expect(syntaxErrors(document), source).not.toEqual([]);
+    }
+  });
+
+  it("compares the results of parenthesised comparisons", async () => {
+    expect(await parseGrouped("(a < b) == (c < d);")).toBe("((a < b) == (c < d))");
+    expect(await parseGrouped("a == b && c < d;")).toBe("((a == b) && (c < d))");
+  });
+
   it("binds multiplication tighter than addition, and addition tighter than comparison", async () => {
     expect(await parseGrouped("1 + 2 * 3 < 4;")).toBe("((1 + (2 * 3)) < 4)");
   });
@@ -192,6 +204,20 @@ describe("crmscript-implementation grammar", () => {
       "Integer f() { if (a) return 1; return 2; }",
       "if (a) Integer i = 1; else if (c) String s; else b = 2;",
     ];
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      for (const sample of samples) {
+        const { Implementation } = await createCrmscriptServices(EmptyFileSystem);
+        Implementation.parser.LangiumParser.parse(sample);
+      }
+      expect(log).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("parses comparisons without reporting an ambiguity", async () => {
+    const samples = ["(a < b) == (c < d);", "a <= b && c != d || e > f;", "a + b >= c;"];
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
       for (const sample of samples) {

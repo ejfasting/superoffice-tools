@@ -154,6 +154,10 @@ describe("CrmscriptValidator", () => {
     ]);
   });
 
+  it("accepts comparing the results of two parenthesised comparisons", async () => {
+    expect(await errors("Integer a = 1; Integer b = 2; Bool x = (a < b) == (b < a);")).toEqual([]);
+  });
+
   it("reports a wrong operation once, not again in the assignment", async () => {
     expect(await errors('Integer i; i = "a" - 1;')).toEqual([
       "Cannot perform operation '-' on values of type 'String' and 'Integer'.",
