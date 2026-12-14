@@ -14,6 +14,7 @@ import {
 } from "./generated/module.js";
 import { CrmscriptValidator, registerValidationChecks } from "./crmscript-validator.js";
 import { CrmscriptScopeProvider } from "./crmscript-scope-provider.js";
+import { CrmscriptLinker } from "./crmscript-linker.js";
 import { CrmscriptScopeComputation } from "./crmscript-scope-computation.js";
 import { CrmscriptWorkspaceManager } from "./builtin/workspace-manager.js";
 import { BuiltinClasses } from "./builtin/builtin-classes.js";
@@ -65,6 +66,7 @@ export const CrmscriptModule: Module<
   },
   references: {
     ScopeProvider: (services) => new CrmscriptScopeProvider(services),
+    Linker: (services) => new CrmscriptLinker(services),
   },
   types: {
     BuiltinClasses: (services) => new BuiltinClasses(services.shared.workspace.IndexManager),
