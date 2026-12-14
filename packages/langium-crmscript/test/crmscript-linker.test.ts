@@ -28,6 +28,15 @@ describe("CrmscriptLinker", () => {
     expect(await calledParameterTypes('assertEquals("a", "b");')).toEqual(["String", "String"]);
   });
 
+  it("links print to the global function", async () => {
+    const document = await parseInWorkspace(shared, 'String s; print(s); print("a" + s);');
+    const calls = document.parseResult.value.statements.filter(isMemberCall);
+    expect(calls.map((call) => call.element?.ref)).toEqual([
+      expect.objectContaining({ name: "print" }),
+      expect.objectContaining({ name: "print" }),
+    ]);
+  });
+
   it("links a call that fits no overload to the first overload", async () => {
     expect(await calledParameterTypes("Integer i; i.toHex(true);")).toEqual([]);
   });
