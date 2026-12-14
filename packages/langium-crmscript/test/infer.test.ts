@@ -216,6 +216,16 @@ describe("type-system/infer", () => {
     expect(typeToString(infer(declaration))).toBe("() => Integer[]");
   });
 
+  it("keeps both array markers of a two-dimensional return type", async () => {
+    const declaration = await parseFunction("String[][] grid() { }");
+    expect(typeToString(infer(declaration))).toBe("() => String[][]");
+  });
+
+  it("keeps the array markers of a function's parameters", async () => {
+    const declaration = await parseFunction("Void f(String[] row, String[][] rows) { }");
+    expect(typeToString(infer(declaration))).toBe("(row: String[], rows: String[][]) => Void");
+  });
+
   it("infers a bare return statement as Void", async () => {
     const declaration = await parseFunction("Void stop() { return; }");
     const [statement] = declaration.body.statements;
