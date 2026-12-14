@@ -99,6 +99,10 @@ describe("type-system/infer", () => {
     ).toBe(true);
   });
 
+  it("infers a built-in enum member as Integer", async () => {
+    expect(await inferStatement("NSActivityStatus.Completed;")).toBe("Integer");
+  });
+
   it("infers nil as the nil type", async () => {
     expect(await inferStatement("nil;")).toBe("nil");
   });

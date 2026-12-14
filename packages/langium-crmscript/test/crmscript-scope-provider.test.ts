@@ -2,6 +2,8 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 import type { LangiumSharedServices } from "langium/lsp";
 import {
   isClass,
+  isEnum,
+  isEnumMember,
   isFunctionDeclaration,
   isGlobals,
   isMemberCall,
@@ -78,6 +80,21 @@ describe("CrmscriptScopeProvider", () => {
   it("reports a method called on an array", async () => {
     expect(await errors("String[] a; a.toUpper();")).toEqual([
       "Could not resolve reference to NamedElement named 'toUpper'.",
+    ]);
+  });
+
+  it("resolves the member after a built-in enum's name to that enum's member", async () => {
+    const document = await parseInWorkspace(shared, "NSActivityStatus.Completed;");
+    const [call] = document.parseResult.value.statements;
+    if (!isMemberCall(call)) throw new Error("Expected a member call.");
+    const member = call.element?.ref;
+    expect(isEnumMember(member) && member.name).toBe("Completed");
+    expect(isEnum(member?.$container) && member.$container.name).toBe("NSActivityStatus");
+  });
+
+  it("reports a member the enum does not have", async () => {
+    expect(await errors("Integer n = NSActivityStatus.NoSuchMember;")).toEqual([
+      "Could not resolve reference to NamedElement named 'NoSuchMember'.",
     ]);
   });
 

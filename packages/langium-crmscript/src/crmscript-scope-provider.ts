@@ -2,10 +2,10 @@ import { DefaultScopeProvider, EMPTY_SCOPE, type ReferenceInfo, type Scope } fro
 import { isMemberCall } from "./generated/ast.js";
 import type { CrmscriptServices } from "./crmscript-module.js";
 import type { BuiltinClasses } from "./builtin/builtin-classes.js";
-import { isClassType } from "./type-system/descriptions.js";
+import { isClassType, isEnumType } from "./type-system/descriptions.js";
 import { inferType } from "./type-system/infer.js";
 
-// The name after a dot resolves among the members of the class before the dot, which Langium's
+// The name after a dot resolves among the members of the class or enum before the dot, which Langium's
 // default scope never sees because they are not top-level elements.
 export class CrmscriptScopeProvider extends DefaultScopeProvider {
   private readonly builtinClasses: BuiltinClasses;
@@ -24,6 +24,9 @@ export class CrmscriptScopeProvider extends DefaultScopeProvider {
       cache: new Map(),
       classNamed: (name) => this.builtinClasses.classNamed(name),
     });
+    if (isEnumType(previousType)) {
+      return this.createScopeForNodes(previousType.literal.enumMembers);
+    }
     if (!isClassType(previousType) || previousType.dimensions > 0) {
       return EMPTY_SCOPE;
     }

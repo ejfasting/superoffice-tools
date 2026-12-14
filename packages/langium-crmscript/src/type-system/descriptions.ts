@@ -1,12 +1,11 @@
 import { AstNode } from "langium";
-import { Class, Enum, EnumMember, Include } from "../generated/ast.js";
+import { Class, Enum, Include } from "../generated/ast.js";
 
 export type TypeDescription =
   | NilTypeDescription
   | FunctionTypeDescription
   | ClassTypeDescription
   | EnumTypeDescription
-  | EnumMemberTypeDescription
   | ErrorType
   | IncludeTypeDescription;
 
@@ -90,22 +89,6 @@ export function createEnumType(literal: Enum): EnumTypeDescription {
 
 export function isEnumType(item: TypeDescription): item is EnumTypeDescription {
   return item.$type === "enum";
-}
-
-export interface EnumMemberTypeDescription {
-  readonly $type: "enumMember";
-  readonly literal: EnumMember;
-}
-
-export function createEnumMemberType(literal: EnumMember): EnumMemberTypeDescription {
-  return {
-    $type: "enumMember",
-    literal,
-  };
-}
-
-export function isEnumMemberType(item: TypeDescription): item is EnumMemberTypeDescription {
-  return item.$type === "enumMember";
 }
 
 export interface IncludeTypeDescription {

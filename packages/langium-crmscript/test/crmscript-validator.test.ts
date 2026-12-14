@@ -315,4 +315,36 @@ describe("CrmscriptValidator", () => {
   it("accepts a return without a value outside any function", async () => {
     expect(await errors("return;")).toEqual([]);
   });
+
+  it("accepts a script that uses built-in enum members as Integer values", async () => {
+    // Left out until the grammar supports them: `#setLanguageLevel 4;` (issue #125) and an
+    // `else if` without braces (issue #124).
+    const source = `
+NSSaleAgent saleAgent;
+NSSaleEntity sale = saleAgent.GetSaleEntity(123);
+
+Integer status = sale.GetStatus();
+
+if (status == NSSaleStatus.Open) {
+  printLine("Sale is open");
+} else {
+  if (status == NSSaleStatus.Sold) {
+    printLine("Sale is sold");
+  }
+}
+
+sale.SetStatus(NSSaleStatus.Lost);
+saleAgent.SaveSaleEntity(sale);
+
+Integer addressType = NSAddressType.ContactPostalAddress;
+printLine("Postal address type = " + addressType.toString());
+`;
+    expect(await errors(source)).toEqual([]);
+  });
+
+  it("reports assigning a built-in enum member to a String", async () => {
+    expect(await errors("String s = NSActivityStatus.Completed;")).toEqual([
+      "A value of type 'Integer' cannot be used where a value of type 'String' is expected.",
+    ]);
+  });
 });
