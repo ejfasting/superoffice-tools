@@ -6,6 +6,7 @@ All notable changes to SuperOffice Tools are listed here. The format follows [Ke
 
 ### Changed
 
+- CRMScript highlighting now follows the language's own keywords and colours built-in types, calls, numbers and operators.
 - Signing in from a folder that was signed in to a tenant before goes straight to that tenant, without SuperOffice asking you to pick one.
 - Signing in from a folder that was signed in before no longer asks you to pick the environment (sod or online).
 
