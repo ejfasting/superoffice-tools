@@ -34,7 +34,6 @@ import {
 import {
   ArrayDimensions,
   createClassType,
-  createEnumMemberType,
   createEnumType,
   createErrorType,
   createFunctionType,
@@ -94,7 +93,8 @@ function inferNodeType(node: AstNode, context: InferenceContext): TypeDescriptio
     return node.value ? inferType(node.value, context) : builtinType("Void", context);
   }
   if (isEnum(node)) return createEnumType(node);
-  if (isEnumMember(node)) return createEnumMemberType(node);
+  // Scripts have no enum type: a member is an Integer, as the values passed to and from methods.
+  if (isEnumMember(node)) return builtinType("Integer", context);
   return undefined;
 }
 
