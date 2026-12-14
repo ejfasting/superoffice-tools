@@ -1,12 +1,17 @@
 import { AstUtils, type ValidationAcceptor, type ValidationChecks } from "langium";
 import {
   isClass,
+  isForStatement,
   isFunctionDeclaration,
   isVariableDeclaration,
+  isWhileStatement,
   type BinaryExpression,
+  type BreakStatement,
+  type ContinueStatement,
   type CrmscriptAstType,
   type Block,
   type ForStatement,
+  type FunctionDeclaration,
   type IfStatement,
   type ImplementationModel,
   type IndexExpression,
@@ -60,6 +65,9 @@ export function registerValidationChecks(services: CrmscriptServices): void {
     ForStatement: (statement, accept) => validator.checkCondition(statement, accept),
     ReturnStatement: (statement, accept) => validator.checkReturnStatement(statement, accept),
     MemberCall: (call, accept) => validator.checkCall(call, accept),
+    BreakStatement: (statement, accept) => validator.checkLoopControl(statement, "break", accept),
+    ContinueStatement: (statement, accept) =>
+      validator.checkLoopControl(statement, "continue", accept),
   };
   registry.register(checks, validator);
 }
@@ -159,6 +167,24 @@ export class CrmscriptValidator {
         property: "condition",
       });
     }
+  }
+
+  // CRMScript accepts a break or continue outside a loop and ignores it, so this is a warning. A
+  // function body is not inside the loop that calls the function.
+  checkLoopControl(
+    statement: BreakStatement | ContinueStatement,
+    keyword: "break" | "continue",
+    accept: ValidationAcceptor,
+  ): void {
+    const enclosing = AstUtils.getContainerOfType(
+      statement,
+      (node): node is WhileStatement | ForStatement | FunctionDeclaration =>
+        isWhileStatement(node) || isForStatement(node) || isFunctionDeclaration(node),
+    );
+    if (enclosing && !isFunctionDeclaration(enclosing)) {
+      return;
+    }
+    accept("warning", `A '${keyword}' outside a loop does nothing.`, { node: statement });
   }
 
   // A return outside any function ends the script and is not checked.

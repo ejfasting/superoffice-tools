@@ -22,6 +22,8 @@ Statement returns Statement:
     WhileStatement |
     ForStatement |
     ReturnStatement ';' |
+    BreakStatement ';' |
+    ContinueStatement ';' |
     Expression ';'
 ;
 
@@ -52,6 +54,14 @@ ForStatement returns ForStatement:
 
 ReturnStatement returns ReturnStatement:
     'return' value=Expression?
+;
+
+BreakStatement returns BreakStatement:
+    {BreakStatement} 'break'
+;
+
+ContinueStatement returns ContinueStatement:
+    {ContinueStatement} 'continue'
 ;
 
 Block returns Block:
@@ -245,6 +255,12 @@ interface NilExpression {
     value: 'nil';
 }
 
+interface BreakStatement {
+}
+
+interface ContinueStatement {
+}
+
 interface VariableDeclaration {
     type: @Class;
     array: boolean;
@@ -254,7 +270,7 @@ interface VariableDeclaration {
     value?: Expression;
 }
 
-type Statement = Block | IfStatement | WhileStatement | ForStatement | ReturnStatement | Expression;
+type Statement = Block | IfStatement | WhileStatement | ForStatement | ReturnStatement | BreakStatement | ContinueStatement | Expression;
 
 type Expression = BinaryExpression | UnaryExpression | PostfixExpression | MemberCall | IndexExpression | NumberExpression | StringExpression | BooleanExpression | NilExpression;
 
