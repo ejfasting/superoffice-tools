@@ -6,7 +6,6 @@ export default defineConfig({
   },
   fmt: {
     ignorePatterns: [
-      "packages/langium-crmscript/syntaxes/*.tmLanguage.json",
       "packages/vscode-extension/syntaxes/*.tmLanguage.json",
       "packages/langium-crmscript/src/generated/",
       "packages/webapi-spec/data/",

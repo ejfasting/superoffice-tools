@@ -6,7 +6,7 @@
       "grammar": "src/crmscript-definition.langium",
       "fileExtensions": [".crmscript-definition"],
       "textMate": {
-        "out": "syntaxes/crmscript-definition.tmLanguage.json"
+        "out": "../vscode-extension/syntaxes/crmscript-definition.tmLanguage.json"
       }
     },
     {
@@ -14,7 +14,7 @@
       "grammar": "src/crmscript-implementation.langium",
       "fileExtensions": [".crmscript"],
       "textMate": {
-        "out": "syntaxes/crmscript.tmLanguage.json"
+        "out": "../vscode-extension/syntaxes/crmscript.tmLanguage.json"
       }
     }
   ],
