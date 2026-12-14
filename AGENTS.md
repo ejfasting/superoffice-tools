@@ -98,6 +98,7 @@ Commit messages are one imperative sentence that says what changed ("Fix sign-in
 
 ## Language package (`langium-crmscript`)
 
+- Follow the [Langium documentation](https://langium.org/docs/) for each concern: the grammar for syntax, scope computation and the scope provider for which names are visible, the linker for choosing among candidates, validation checks for errors, and the LSP services for editor features. Do not reach the same result through another service's internals. When existing code does, fix it in its own PR, and name the Langium page it follows.
 - Change the grammar in `src/*.langium`, then run `vp run langium:generate`. Never edit the generated files.
 - Services are registered through Langium's dependency injection in `crmscript-module.ts`: declare them in `CrmscriptAddedServices` (or override a Langium default in the module) and create them there. Other code receives them through the services object, never with `new`.
 - Validation checks are methods on `CrmscriptValidator`, registered in `registerValidationChecks`. Their messages follow the rules for user-facing text: a full sentence that ends with a period.
