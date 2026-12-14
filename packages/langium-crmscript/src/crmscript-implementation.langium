@@ -64,59 +64,59 @@ VariableDeclaration returns VariableDeclaration:
     type=[Class:ID] (array?='[]' (arrayOfArray?='[]')?)? name=ID (assignment?='=' value=Expression)?
 ;
 
-Expression:
+Expression returns Expression:
     Assignment
 ;
 
-Assignment infers Expression:
-    Or ({infer BinaryExpression.left=current} operator=('=' | '+=' | '-=') right=Assignment)?
+Assignment returns Expression:
+    Or ({BinaryExpression.left=current} operator=('=' | '+=' | '-=') right=Assignment)?
 ;
 
-Or infers Expression:
-    And ({infer BinaryExpression.left=current} operator='||' right=And)*
+Or returns Expression:
+    And ({BinaryExpression.left=current} operator='||' right=And)*
 ;
 
-And infers Expression:
-    Comparison ({infer BinaryExpression.left=current} operator='&&' right=Comparison)*
+And returns Expression:
+    Comparison ({BinaryExpression.left=current} operator='&&' right=Comparison)*
 ;
 
 // CRMScript does not chain comparisons: `a < b == c < d` needs parentheses.
-Comparison infers Expression:
-    Addition ({infer BinaryExpression.left=current} operator=('<' | '<=' | '>' | '>=' | '==' | '!=') right=Addition)?
+Comparison returns Expression:
+    Addition ({BinaryExpression.left=current} operator=('<' | '<=' | '>' | '>=' | '==' | '!=') right=Addition)?
 ;
 
-Addition infers Expression:
-    Multiplication ({infer BinaryExpression.left=current} operator=('+' | '-') right=Multiplication)*
+Addition returns Expression:
+    Multiplication ({BinaryExpression.left=current} operator=('+' | '-') right=Multiplication)*
 ;
 
-Multiplication infers Expression:
-    Unary ({infer BinaryExpression.left=current} operator=('*' | '/' | '%') right=Unary)*
+Multiplication returns Expression:
+    Unary ({BinaryExpression.left=current} operator=('*' | '/' | '%') right=Unary)*
 ;
 
-Unary infers Expression:
-    {infer UnaryExpression} operator=('!' | '-' | '+') value=Unary
+Unary returns Expression:
+    {UnaryExpression} operator=('!' | '-' | '+') value=Unary
     | Postfix
 ;
 
-Postfix infers Expression:
-    MemberCall ({infer PostfixExpression.value=current} operator=('++' | '--'))?
+Postfix returns Expression:
+    MemberCall ({PostfixExpression.value=current} operator=('++' | '--'))?
 ;
 
-MemberCall infers Expression:
+MemberCall returns Expression:
     Primary
 	(
     // Member call with function call
-        ({infer MemberCall.previous=current} "." element=[NamedElement:ID] (
+        ({MemberCall.previous=current} "." element=[NamedElement:ID] (
 		explicitOperationCall?='('
 		(
 		    arguments+=Expression (',' arguments+=Expression)*
 		)?
 		')')?)
     // Array element
-        | ({infer IndexExpression.receiver=current} '[' index=Expression ']')
+        | ({IndexExpression.receiver=current} '[' index=Expression ']')
     )*;
 
-Primary infers Expression:
+Primary returns Expression:
     '(' Expression ')' |
     StringExpression |
     BooleanExpression |
@@ -125,8 +125,8 @@ Primary infers Expression:
     FeatureCall
 ;
 
-FeatureCall infers Expression:
-    {infer MemberCall}
+FeatureCall returns Expression:
+    {MemberCall}
 	(element=[NamedElement:ID] | element=[NamedElement:'this'])
     // Optional function call after referencing an element
     (explicitOperationCall?='('
@@ -136,17 +136,17 @@ FeatureCall infers Expression:
 	')')?
 ;
 
-NumberExpression:
+NumberExpression returns NumberExpression:
     value=NUMBER;
-StringExpression:
+StringExpression returns StringExpression:
     value=STRING;
-BooleanExpression:
+BooleanExpression returns BooleanExpression:
     value?='true' | 'false';
-NilExpression:
+NilExpression returns NilExpression:
     value='nil';
 
 
-FunctionDeclaration:
+FunctionDeclaration returns FunctionDeclaration:
     returnType=[Class:ID] (array?='[]' (arrayOfArray?='[]')?)? name=ID '(' (parameters+=Parameter (',' parameters+=Parameter)*)? ')' body=Block
 ;
 
@@ -192,6 +192,59 @@ interface ReturnStatement {
     value?: Expression;
 }
 
+interface FunctionDeclaration {
+    returnType: @Class;
+    array: boolean;
+    arrayOfArray: boolean;
+    name: string;
+    parameters: Parameter[];
+    body: Block;
+}
+
+interface BinaryExpression {
+    left: Expression;
+    operator: '=' | '+=' | '-=' | '||' | '&&' | '<' | '<=' | '>' | '>=' | '==' | '!=' | '+' | '-' | '*' | '/' | '%';
+    right: Expression;
+}
+
+interface UnaryExpression {
+    operator: '!' | '-' | '+';
+    value: Expression;
+}
+
+interface PostfixExpression {
+    value: Expression;
+    operator: '++' | '--';
+}
+
+interface MemberCall {
+    previous?: Expression;
+    element: @NamedElement;
+    explicitOperationCall: boolean;
+    arguments: Expression[];
+}
+
+interface IndexExpression {
+    receiver: Expression;
+    index: Expression;
+}
+
+interface NumberExpression {
+    value: string;
+}
+
+interface StringExpression {
+    value: string;
+}
+
+interface BooleanExpression {
+    value: boolean;
+}
+
+interface NilExpression {
+    value: 'nil';
+}
+
 interface VariableDeclaration {
     type: @Class;
     array: boolean;
@@ -202,6 +255,8 @@ interface VariableDeclaration {
 }
 
 type Statement = Block | IfStatement | WhileStatement | ForStatement | ReturnStatement | Expression;
+
+type Expression = BinaryExpression | UnaryExpression | PostfixExpression | MemberCall | IndexExpression | NumberExpression | StringExpression | BooleanExpression | NilExpression;
 
 type Declaration = VariableDeclaration | FunctionDeclaration;
 
