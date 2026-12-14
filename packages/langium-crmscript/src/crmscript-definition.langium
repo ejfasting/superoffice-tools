@@ -1,6 +1,6 @@
 grammar CrmscriptDefinition
 
-import "crmscript-implementation";
+import "crmscript-terminals";
 
 entry DefinitionModel:
     (definitionelements+=DefinitionElement)*;
@@ -11,8 +11,8 @@ DefinitionElement:
     Globals ';'
 ;
 
-Class returns NamedElement:
-    {infer Class} 'class' name=ID '{'
+Class:
+    'class' name=ID '{'
     constructors+=Constructor*
     members+=ClassMember*
 '}';
@@ -35,8 +35,8 @@ FieldMember:
     type=[Class:ID] name=ID ';'
 ;
 
-Enum returns NamedElement:
-    {infer Enum} 'enum' name=ID '{' (enumMembers+=EnumMember (',' enumMembers+=EnumMember)*)? '}'
+Enum:
+    'enum' name=ID '{' (enumMembers+=EnumMember (',' enumMembers+=EnumMember)*)? '}'
 ;
 
 EnumMember:
