@@ -347,4 +347,122 @@ printLine("Postal address type = " + addressType.toString());
       "A value of type 'Integer' cannot be used where a value of type 'String' is expected.",
     ]);
   });
+
+  it("accepts a global function called with arguments that fit its parameters", async () => {
+    expect(await errors('printLine("x");')).toEqual([]);
+  });
+
+  it("reports a global function called with the wrong number of arguments", async () => {
+    expect(await errors('printLine("x", "y");')).toEqual(["'printLine' takes 1 argument, not 2."]);
+  });
+
+  it("reports an argument whose type does not fit the parameter", async () => {
+    expect(await errors("printLine(5);")).toEqual([
+      "A value of type 'Integer' cannot be used where a value of type 'String' is expected.",
+    ]);
+  });
+
+  it("reports a method called with an argument of the wrong type", async () => {
+    expect(await errors("String s; s.find(5);")).toEqual([
+      "A value of type 'Integer' cannot be used where a value of type 'String' is expected.",
+    ]);
+  });
+
+  it("accepts any argument for a Generic parameter", async () => {
+    expect(await errors('Bool b = GenericToBool(5); b = GenericToBool("x");')).toEqual([]);
+  });
+
+  it("reports a Generic argument for a parameter of another class", async () => {
+    expect(await errors("Generic g; printLine(g);")).toEqual([
+      "A value of type 'Generic' cannot be used where a value of type 'String' is expected.",
+    ]);
+  });
+
+  it("accepts nil as an argument for a class parameter", async () => {
+    expect(await errors("printLine(nil);")).toEqual([]);
+  });
+
+  it("accepts a call that fits one overload by its number of arguments", async () => {
+    expect(
+      await errors('Integer i; String s = i.toHex(); s = i.toHex(2); s = makePassword(8, "ab");'),
+    ).toEqual([]);
+  });
+
+  it("accepts a call that fits one overload by the types of its arguments", async () => {
+    expect(await errors('assertEquals(1.5, 2.5); assertEquals("a", "b");')).toEqual([]);
+  });
+
+  it("reports a call that fits no overload once", async () => {
+    expect(await errors('Integer i; String s = i.toHex("x");')).toEqual([
+      "No overload of 'toHex' takes arguments of type (String).",
+    ]);
+  });
+
+  it("reports a call without arguments that fits no overload", async () => {
+    expect(await errors("String s = makePassword();")).toEqual([
+      "No overload of 'makePassword' takes no arguments.",
+    ]);
+  });
+
+  it("reports a call with a number of arguments that no overload takes by that number", async () => {
+    expect(await errors("assertEquals(1, 2, 3);")).toEqual([
+      "No overload of 'assertEquals' takes 3 arguments.",
+    ]);
+  });
+
+  it("names an argument of unknown type as unknown when no overload fits", async () => {
+    expect(await errors('addHtmlElement(noSuchName, 5, 1, "c");')).toEqual([
+      "Could not resolve reference to NamedElement named 'noSuchName'.",
+      "No overload of 'addHtmlElement' takes arguments of type (unknown, Integer, Integer, String).",
+    ]);
+  });
+
+  it("reports too few arguments for a function with several parameters", async () => {
+    expect(
+      await errors("Integer add(Integer a, Integer b) { return a + b; } Integer x = add(1);"),
+    ).toEqual(["'add' takes 2 arguments, not 1."]);
+  });
+
+  it("accepts a constructor call that fits one of the class's constructors", async () => {
+    expect(
+      await errors('Integer a = Integer("5"); Integer b = Integer(5); Integer c = Integer();'),
+    ).toEqual([]);
+  });
+
+  it("reports a constructor call that fits none of the class's constructors", async () => {
+    expect(await errors("Integer i = Integer(true);")).toEqual([
+      "No constructor of 'Integer' takes arguments of type (Bool).",
+    ]);
+  });
+
+  it("reports a call to a class's only constructor with the wrong number of arguments", async () => {
+    expect(await errors("Generic g = Generic(5);")).toEqual([
+      "The constructor of 'Generic' takes no arguments, not 1.",
+    ]);
+  });
+
+  it("does not check a call to a class the library has no constructors for", async () => {
+    expect(await errors("LocalizedField f = LocalizedField(5);")).toEqual([]);
+  });
+
+  it("reports a wrong operation in an argument once, not again as a wrong argument", async () => {
+    expect(await errors('printLine(1 + "a");')).toEqual([
+      "Cannot perform operation '+' on values of type 'Integer' and 'String'.",
+    ]);
+  });
+
+  it("reports an unresolved name in an argument once", async () => {
+    expect(await errors("printLine(noSuchName);")).toEqual([
+      "Could not resolve reference to NamedElement named 'noSuchName'.",
+    ]);
+  });
+
+  it("checks the arguments of a call to a script's own function", async () => {
+    const source =
+      'Integer twice(Integer n) { return n + n; } Integer a = twice(2); a = twice("2"); a = twice();';
+    expect(await errors(source)).toEqual([
+      "A value of type 'String' cannot be used where a value of type 'Integer' is expected.",
+      "'twice' takes 1 argument, not 0.",
+    ]);
+  });
 });

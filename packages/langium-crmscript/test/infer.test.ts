@@ -237,4 +237,14 @@ describe("type-system/infer", () => {
     expect(isReturnStatement(statement)).toBe(true);
     expect(typeToString(infer(statement))).toBe("Void");
   });
+
+  it("infers a call's type from the overload its arguments fit", async () => {
+    const declarations = "NSChatAgent agent; NSChatTopicAgent one; NSChatTopicAgent[] many;";
+    expect(await inferStatement(`${declarations} agent.UpdateChatTopicUserAgent(1, many);`)).toBe(
+      "NSChatTopicAgent[]",
+    );
+    expect(
+      await inferStatement(`${declarations} agent.UpdateChatTopicUserAgent(1, "u", one);`),
+    ).toBe("NSChatTopicAgent");
+  });
 });
