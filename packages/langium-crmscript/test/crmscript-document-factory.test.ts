@@ -74,7 +74,7 @@ describe("CrmscriptDocumentFactory", () => {
     expect(document.parseResult.parserErrors).toHaveLength(0);
     expect(model.includes).toHaveLength(0);
     // `String a`, `Company c` from the include, `String b`
-    expect(model.types.map((t) => t.name)).toEqual(["a", "c", "b"]);
+    expect(model.declarations.map((t) => t.name)).toEqual(["a", "c", "b"]);
     // `c.load(2);` from the include
     expect(model.statements).toHaveLength(1);
     expect(getIncludeExpansion(document)?.expanded).toBe(SOURCE.replace(DIRECTIVE, VALID_CONTENT));
@@ -87,12 +87,12 @@ describe("CrmscriptDocumentFactory", () => {
     const document = await parseWithInclude(text);
 
     expect(getIncludeExpansion(document)).toBeUndefined();
-    expect(document.parseResult.value.types.map((t) => t.name)).toEqual(["s"]);
+    expect(document.parseResult.value.declarations.map((t) => t.name)).toEqual(["s"]);
   });
 
   it("keeps the document's own nodes at their original positions", async () => {
     const document = await parseWithInclude(SOURCE);
-    const [a, , b] = document.parseResult.value.types;
+    const [a, , b] = document.parseResult.value.declarations;
 
     expect(a.$cstNode?.text).toBe('String a = "x";');
     expect(a.$cstNode?.range.start).toEqual({ line: 0, character: 0 });
@@ -106,7 +106,7 @@ describe("CrmscriptDocumentFactory", () => {
 
   it("maps included nodes onto the #include directive and tags their origin", async () => {
     const document = await parseWithInclude(SOURCE);
-    const [, c] = document.parseResult.value.types;
+    const [, c] = document.parseResult.value.declarations;
     const [loadCall] = document.parseResult.value.statements;
 
     const directiveStart = SOURCE.indexOf(DIRECTIVE);
@@ -243,7 +243,7 @@ describe("CrmscriptDocumentFactory", () => {
     expect(document.state).toBeGreaterThanOrEqual(DocumentState.Parsed);
     expect(getIncludeExpansion(document)?.segments.some((s) => s.includedVia)).toBe(true);
     expect(document.parseResult.value.$cstNode?.root.fullText).toBe(SOURCE);
-    const b = document.parseResult.value.types.find((t) => t.name === "b");
+    const b = document.parseResult.value.declarations.find((t) => t.name === "b");
     expect(b?.$cstNode?.range.start).toEqual({ line: 2, character: 0 });
   });
 
@@ -266,7 +266,7 @@ describe("CrmscriptDocumentFactory", () => {
       expect(getIncludeExpansionError(document)).toBeInstanceOf(Error);
       expect(getIncludeExpansion(document)).toBeUndefined();
       expect(document.parseResult.value.includes.map((i) => i.file)).toEqual(["lib"]);
-      expect(document.parseResult.value.types.map((t) => t.name)).toEqual(["a", "b"]);
+      expect(document.parseResult.value.declarations.map((t) => t.name)).toEqual(["a", "b"]);
     }
 
     it("parses the unexpanded text on the sync path and records the error", () => {

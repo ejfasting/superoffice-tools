@@ -44,7 +44,7 @@ function siblingsOf(callable: Callable): readonly AstNode[] {
   if (isDefinitionModel(container)) return container.definitionelements;
   // A for loop's counter and an if statement's unbraced declaration are variables, never functions.
   if (isForStatement(container) || isIfStatement(container)) return [callable];
-  return container.types;
+  return container.declarations;
 }
 
 // The parameter lists a call to the target is checked against: a class's constructors or a
