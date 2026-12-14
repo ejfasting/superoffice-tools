@@ -19,7 +19,7 @@ import {
 import type { CrmscriptServices } from "./crmscript-module.js";
 import type { BuiltinClasses } from "./builtin/builtin-classes.js";
 import { inferType, type InferenceContext } from "./type-system/infer.js";
-import { isAssignable, setErrorMessage } from "./type-system/assignment.js";
+import { isAssignable, reportNotAssignable } from "./type-system/assignment.js";
 import { isClassType, isFunctionType, typeToString } from "./type-system/descriptions.js";
 import {
   canBeIndexed,
@@ -64,7 +64,7 @@ export class CrmscriptValidator {
       return;
     }
     if (expr.operator === "=" && !isAssignable(right, left)) {
-      setErrorMessage(right, left, accept, { node: expr, property: "right" });
+      reportNotAssignable(right, left, accept, { node: expr, property: "right" });
     }
   }
 
@@ -76,7 +76,7 @@ export class CrmscriptValidator {
     const declared = inferType(declaration, context);
     const value = inferType(declaration.value, context);
     if (!isAssignable(value, declared)) {
-      setErrorMessage(value, declared, accept, { node: declaration, property: "value" });
+      reportNotAssignable(value, declared, accept, { node: declaration, property: "value" });
     }
   }
 
@@ -179,7 +179,7 @@ export class CrmscriptValidator {
     }
     const value = inferType(statement.value, context);
     if (!isAssignable(value, declared)) {
-      setErrorMessage(value, declared, accept, { node: statement, property: "value" });
+      reportNotAssignable(value, declared, accept, { node: statement, property: "value" });
     }
   }
 

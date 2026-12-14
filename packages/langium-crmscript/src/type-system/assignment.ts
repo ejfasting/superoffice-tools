@@ -44,7 +44,7 @@ export function isAssignable(from: TypeDescription, to: TypeDescription): boolea
   return from.$type === to.$type;
 }
 
-export function setErrorMessage<N extends AstNode>(
+export function reportNotAssignable<N extends AstNode>(
   from: TypeDescription,
   to: TypeDescription,
   accept: ValidationAcceptor,
@@ -56,7 +56,7 @@ export function setErrorMessage<N extends AstNode>(
   }
   accept(
     "error",
-    `BinaryExpression: Type '${typeToString(from)}' is not assignable to type '${typeToString(to)}'.`,
+    `A value of type '${typeToString(from)}' cannot be used where a value of type '${typeToString(to)}' is expected.`,
     info,
   );
 }

@@ -20,19 +20,19 @@ describe("CrmscriptValidator", () => {
 
   it("reports assigning a value of a different basic type", async () => {
     expect(await errors('Integer i; i = "x";')).toEqual([
-      "BinaryExpression: Type 'String' is not assignable to type 'Integer'.",
+      "A value of type 'String' cannot be used where a value of type 'Integer' is expected.",
     ]);
   });
 
   it("reports assigning an Integer to a Float", async () => {
     expect(await errors("Float f; f = 2;")).toEqual([
-      "BinaryExpression: Type 'Integer' is not assignable to type 'Float'.",
+      "A value of type 'Integer' cannot be used where a value of type 'Float' is expected.",
     ]);
   });
 
   it("reports assigning a parameter to a variable of a different type", async () => {
     expect(await errors("Integer f(String a) { Integer b; b = a; return b; }")).toEqual([
-      "BinaryExpression: Type 'String' is not assignable to type 'Integer'.",
+      "A value of type 'String' cannot be used where a value of type 'Integer' is expected.",
     ]);
   });
 
@@ -66,7 +66,7 @@ describe("CrmscriptValidator", () => {
 
   it("reports assigning a two-dimensional array to a one-dimensional one", async () => {
     expect(await errors("String[][] grid; String[] row; row = grid;")).toEqual([
-      "BinaryExpression: Type 'String[][]' is not assignable to type 'String[]'.",
+      "A value of type 'String[][]' cannot be used where a value of type 'String[]' is expected.",
     ]);
   });
 
@@ -76,37 +76,37 @@ describe("CrmscriptValidator", () => {
 
   it("reports an initial value of a different basic type", async () => {
     expect(await errors('Integer i = "x";')).toEqual([
-      "BinaryExpression: Type 'String' is not assignable to type 'Integer'.",
+      "A value of type 'String' cannot be used where a value of type 'Integer' is expected.",
     ]);
   });
 
   it("reports an Integer as the initial value of a Long", async () => {
     expect(await errors("Long l = 5;")).toEqual([
-      "BinaryExpression: Type 'Integer' is not assignable to type 'Long'.",
+      "A value of type 'Integer' cannot be used where a value of type 'Long' is expected.",
     ]);
   });
 
   it("reports a single value as the initial value of an array", async () => {
     expect(await errors('String[] a = "x";')).toEqual([
-      "BinaryExpression: Type 'String' is not assignable to type 'String[]'.",
+      "A value of type 'String' cannot be used where a value of type 'String[]' is expected.",
     ]);
   });
 
   it("reports a constructed value of another class as an initial value", async () => {
     expect(await errors('String s = Integer("5");')).toEqual([
-      "BinaryExpression: Type 'Integer' is not assignable to type 'String'.",
+      "A value of type 'Integer' cannot be used where a value of type 'String' is expected.",
     ]);
   });
 
   it("reports a wrong initial value of a for loop counter", async () => {
     expect(await errors('for (Integer k = "x"; k < 3; k++) {}')).toEqual([
-      "BinaryExpression: Type 'String' is not assignable to type 'Integer'.",
+      "A value of type 'String' cannot be used where a value of type 'Integer' is expected.",
     ]);
   });
 
   it("reports a function named without a call as an initial value", async () => {
     expect(await errors("Integer f() { return 1; } Integer i = f;")).toEqual([
-      "BinaryExpression: Type '() => Integer' is not assignable to type 'Integer'.",
+      "A value of type '() => Integer' cannot be used where a value of type 'Integer' is expected.",
     ]);
   });
 
@@ -268,7 +268,7 @@ describe("CrmscriptValidator", () => {
 
   it("reports a returned value of a different type than the function's", async () => {
     expect(await errors('Integer f() { return "x"; }')).toEqual([
-      "BinaryExpression: Type 'String' is not assignable to type 'Integer'.",
+      "A value of type 'String' cannot be used where a value of type 'Integer' is expected.",
     ]);
   });
 
@@ -278,7 +278,7 @@ describe("CrmscriptValidator", () => {
 
   it("reports a wrong returned value inside a nested block", async () => {
     expect(await errors('Integer f(Bool b) { if (b) { return "x"; } return 1; }')).toEqual([
-      "BinaryExpression: Type 'String' is not assignable to type 'Integer'.",
+      "A value of type 'String' cannot be used where a value of type 'Integer' is expected.",
     ]);
   });
 
@@ -308,7 +308,7 @@ describe("CrmscriptValidator", () => {
 
   it("reports returning a single value from an array function", async () => {
     expect(await errors("String[] f() { String s; return s; }")).toEqual([
-      "BinaryExpression: Type 'String' is not assignable to type 'String[]'.",
+      "A value of type 'String' cannot be used where a value of type 'String[]' is expected.",
     ]);
   });
 

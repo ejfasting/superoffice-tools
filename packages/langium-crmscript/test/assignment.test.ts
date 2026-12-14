@@ -5,7 +5,7 @@ import {
   createFunctionType,
   createNilType,
 } from "../src/type-system/descriptions.js";
-import { isAssignable, setErrorMessage } from "../src/type-system/assignment.js";
+import { isAssignable, reportNotAssignable } from "../src/type-system/assignment.js";
 import { createFakeClass } from "./helpers/fake-class.js";
 
 function createFakeBinaryExpression(): BinaryExpression {
@@ -76,7 +76,7 @@ describe("type-system/assignment", () => {
     const accept = vi.fn();
     const expr = createFakeBinaryExpression();
 
-    setErrorMessage(
+    reportNotAssignable(
       createClassType(createFakeClass("User")),
       createClassType(createFakeClass("Ticket")),
       accept,
@@ -86,7 +86,7 @@ describe("type-system/assignment", () => {
     expect(accept).toHaveBeenCalledTimes(1);
     expect(accept).toHaveBeenCalledWith(
       "error",
-      "BinaryExpression: Type 'User' is not assignable to type 'Ticket'.",
+      "A value of type 'User' cannot be used where a value of type 'Ticket' is expected.",
       expect.objectContaining({
         node: expr,
         property: "right",
