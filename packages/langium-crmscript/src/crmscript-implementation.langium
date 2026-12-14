@@ -105,13 +105,6 @@ MemberCall infers Expression:
 		    arguments+=Expression (',' arguments+=Expression)*
 		)?
 		')')?)
-    // Chained function call
-        | ({infer MemberCall.previous=current}
-		explicitOperationCall?='('
-		(
-		    arguments+=Expression (',' arguments+=Expression)*
-		)?
-		')')
     // Array element
         | ({infer IndexExpression.receiver=current} '[' index=Expression ']')
     )*;

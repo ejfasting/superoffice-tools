@@ -172,12 +172,6 @@ function inferMemberCall(node: MemberCall, context: InferenceContext): TypeDescr
       return inferDeclaredType(element, context);
     }
     return inferType(element, context);
-  } else if (node.explicitOperationCall && node.previous) {
-    const previousType = inferType(node.previous, context);
-    if (isFunctionType(previousType)) {
-      return previousType.returnType;
-    }
-    return createErrorType("Cannot call operation on non-function type", node);
   }
   return createErrorType("Could not infer type for element " + node.element?.$refText, node);
 }

@@ -91,6 +91,15 @@ describe("crmscript-implementation grammar", () => {
     expect(await parseGrouped("p[0].toUpper();")).toBe("p[0].toUpper()");
   });
 
+  it("calls a member on the result of a call", async () => {
+    expect(await parseGrouped("a.b().c();")).toBe("a.b().c()");
+  });
+
+  it("does not accept a call on the result of a call", async () => {
+    const document = await parseInWorkspace(shared, "f()();");
+    expect(syntaxErrors(document)).not.toEqual([]);
+  });
+
   it("assigns to an array element", async () => {
     expect(await parseGrouped('p[0] = "a";')).toBe('(p[0] = "a")');
   });
