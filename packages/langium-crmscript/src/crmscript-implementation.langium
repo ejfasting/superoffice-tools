@@ -2,7 +2,7 @@ grammar CrmscriptImplementation
 
 import "crmscript-definition";
 
-entry ImplementationModel:
+entry ImplementationModel returns ImplementationModel:
     (
         includes+=Include
         | languageLevels+=LanguageLevel
@@ -10,13 +10,13 @@ entry ImplementationModel:
         | declarations+=Declaration
     )*;
 
-Include:
+Include returns Include:
     '#include'  file=STRING ';';
 
-LanguageLevel:
+LanguageLevel returns LanguageLevel:
     '#setLanguageLevel' level=NUMBER ';';
 
-Statement:
+Statement returns Statement:
     Block |
     IfStatement |
     WhileStatement |
@@ -30,30 +30,31 @@ Declaration returns Declaration:
     FunctionDeclaration
 ;
 
-IfStatement:
+IfStatement returns IfStatement:
     'if' '(' condition=Expression ')' thenBranch=Branch
     ('else' elseBranch=Branch)?
 ;
 
-// A declaration as an unbraced branch is visible only inside its if statement.
+// An if or else may be followed by a declaration without braces: `if (a) String s = "x";`.
+// The name is visible only inside that if statement.
 Branch returns Branch:
     Statement |
     VariableDeclaration ';'
 ;
 
-WhileStatement:
+WhileStatement returns WhileStatement:
     'while' '(' condition=Expression ')' body=Block
 ;
 
-ForStatement:
+ForStatement returns ForStatement:
     'for' '(' counter=VariableDeclaration? ';' condition=Expression? ';' execution=Expression? ')' body=Block
 ;
 
-ReturnStatement:
+ReturnStatement returns ReturnStatement:
     'return' value=Expression?
 ;
 
-Block:
+Block returns Block:
     '{'
     (statements+=Statement | declarations+=Declaration)*
 '}'
@@ -149,6 +150,48 @@ FunctionDeclaration:
     returnType=[Class:ID] (array?='[]' (arrayOfArray?='[]')?)? name=ID '(' (parameters+=Parameter (',' parameters+=Parameter)*)? ')' body=Block
 ;
 
+interface ImplementationModel {
+    includes: Include[];
+    languageLevels: LanguageLevel[];
+    statements: Statement[];
+    declarations: Declaration[];
+}
+
+interface Include {
+    file: string;
+}
+
+interface LanguageLevel {
+    level: string;
+}
+
+interface Block {
+    statements: Statement[];
+    declarations: Declaration[];
+}
+
+interface IfStatement {
+    condition: Expression;
+    thenBranch: Branch;
+    elseBranch?: Branch;
+}
+
+interface WhileStatement {
+    condition: Expression;
+    body: Block;
+}
+
+interface ForStatement {
+    counter?: VariableDeclaration;
+    condition?: Expression;
+    execution?: Expression;
+    body: Block;
+}
+
+interface ReturnStatement {
+    value?: Expression;
+}
+
 interface VariableDeclaration {
     type: @Class;
     array: boolean;
@@ -157,6 +200,8 @@ interface VariableDeclaration {
     assignment: boolean;
     value?: Expression;
 }
+
+type Statement = Block | IfStatement | WhileStatement | ForStatement | ReturnStatement | Expression;
 
 type Declaration = VariableDeclaration | FunctionDeclaration;
 
