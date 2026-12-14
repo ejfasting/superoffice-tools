@@ -40,7 +40,7 @@ function siblingsOf(callable: Callable): readonly AstNode[] {
   const container = callable.$container;
   if (isClass(container)) return container.members;
   if (isDefinitionModel(container)) return container.definitionelements;
-  return container.declarations;
+  return container.elements;
 }
 
 // The parameter lists a call to the target is checked against: a class's constructors or a

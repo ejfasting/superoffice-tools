@@ -1,8 +1,7 @@
 interface ImplementationModel {
     includes: Include[];
     languageLevels: LanguageLevel[];
-    statements: Statement[];
-    declarations: Declaration[];
+    elements: ScriptElement[];
 }
 
 interface Include {
@@ -14,8 +13,7 @@ interface LanguageLevel {
 }
 
 interface Block {
-    statements: Statement[];
-    declarations: Declaration[];
+    elements: ScriptElement[];
 }
 
 interface IfStatement {
@@ -113,6 +111,8 @@ type Statement = Block | IfStatement | WhileStatement | ForStatement | ReturnSta
 type Expression = BinaryExpression | UnaryExpression | PostfixExpression | MemberCall | IndexExpression | NumberExpression | StringExpression | BooleanExpression | NilExpression;
 
 type Declaration = VariableDeclaration | FunctionDeclaration;
+
+type ScriptElement = Statement | Declaration;
 
 type Branch = Statement | VariableDeclaration;
 

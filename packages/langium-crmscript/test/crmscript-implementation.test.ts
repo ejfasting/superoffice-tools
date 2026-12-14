@@ -56,7 +56,7 @@ describe("crmscript-implementation grammar", () => {
   async function parseGrouped(source: string): Promise<string> {
     const document = await parseInWorkspace(shared, source);
     expect(syntaxErrors(document)).toEqual([]);
-    return grouped(document.parseResult.value.statements[0]);
+    return grouped(document.parseResult.value.elements[0]);
   }
 
   it("accepts a language level directive", async () => {
@@ -163,7 +163,7 @@ describe("crmscript-implementation grammar", () => {
   async function parseIf(source: string): Promise<IfStatement> {
     const document = await parseInWorkspace(shared, source);
     expect(syntaxErrors(document)).toEqual([]);
-    const statement = document.parseResult.value.statements[0];
+    const statement = document.parseResult.value.elements[0];
     if (!isIfStatement(statement)) {
       throw new Error("Expected an if statement.");
     }
@@ -200,7 +200,7 @@ describe("crmscript-implementation grammar", () => {
   it("accepts a declaration as an unbraced branch", async () => {
     const document = await parseInWorkspace(shared, "if (a) Integer i = 1; else String s;");
     expect(syntaxErrors(document)).toEqual([]);
-    const [statement] = document.parseResult.value.statements;
+    const [statement] = document.parseResult.value.elements;
     expect(isIfStatement(statement) && isVariableDeclaration(statement.thenBranch)).toBe(true);
     expect(isIfStatement(statement) && isVariableDeclaration(statement.elseBranch)).toBe(true);
   });
@@ -211,9 +211,9 @@ describe("crmscript-implementation grammar", () => {
       "while (a) { if (b) break; continue; } for (;;) { break; }",
     );
     expect(syntaxErrors(document)).toEqual([]);
-    const [loop, forLoop] = document.parseResult.value.statements;
+    const [loop, forLoop] = document.parseResult.value.elements;
     expect(isWhileStatement(loop) && isForStatement(forLoop)).toBe(true);
-    const [branch, next] = isWhileStatement(loop) ? loop.body.statements : [];
+    const [branch, next] = isWhileStatement(loop) ? loop.body.elements : [];
     expect(isIfStatement(branch) && isBreakStatement(branch.thenBranch)).toBe(true);
     expect(isContinueStatement(next)).toBe(true);
   });
@@ -221,7 +221,7 @@ describe("crmscript-implementation grammar", () => {
   it("accepts break and continue outside a loop", async () => {
     const document = await parseInWorkspace(shared, "break; continue;");
     expect(syntaxErrors(document)).toEqual([]);
-    const [breakStatement, continueStatement] = document.parseResult.value.statements;
+    const [breakStatement, continueStatement] = document.parseResult.value.elements;
     expect(isBreakStatement(breakStatement)).toBe(true);
     expect(isContinueStatement(continueStatement)).toBe(true);
   });

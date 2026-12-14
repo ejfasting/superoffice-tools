@@ -9,8 +9,7 @@ entry ImplementationModel returns ImplementationModel:
     (
         includes+=Include
         | languageLevels+=LanguageLevel
-        | statements+=Statement
-        | declarations+=Declaration
+        | elements+=ScriptElement
     )*;
 
 Include returns Include:
@@ -18,6 +17,10 @@ Include returns Include:
 
 LanguageLevel returns LanguageLevel:
     '#setLanguageLevel' level=NUMBER ';';
+
+ScriptElement returns ScriptElement:
+    Statement | Declaration
+;
 
 Statement returns Statement:
     Block |
@@ -69,7 +72,7 @@ ContinueStatement returns ContinueStatement:
 
 Block returns Block:
     '{'
-    (statements+=Statement | declarations+=Declaration)*
+    elements+=ScriptElement*
 '}'
 ;
 

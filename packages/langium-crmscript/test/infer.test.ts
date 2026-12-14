@@ -39,18 +39,18 @@ describe("type-system/infer", () => {
   }
 
   async function inferStatement(source: string): Promise<string> {
-    const [statement] = (await parse(source)).statements;
+    const statement = (await parse(source)).elements.at(-1);
     return typeToString(infer(statement));
   }
 
   async function parseFunction(source: string): Promise<FunctionDeclaration> {
-    const [declaration] = (await parse(source)).declarations;
+    const [declaration] = (await parse(source)).elements;
     if (!isFunctionDeclaration(declaration)) throw new Error("Expected a function declaration.");
     return declaration;
   }
 
   async function parseVariable(source: string): Promise<VariableDeclaration> {
-    const [declaration] = (await parse(source)).declarations;
+    const [declaration] = (await parse(source)).elements;
     if (!isVariableDeclaration(declaration)) throw new Error("Expected a variable declaration.");
     return declaration;
   }
@@ -90,7 +90,7 @@ describe("type-system/infer", () => {
   });
 
   it("infers a literal and a declaration of the same type as the same class", async () => {
-    const [declaration] = (await parse('String s = "a";')).declarations;
+    const [declaration] = (await parse('String s = "a";')).elements;
     const literal = infer(isVariableDeclaration(declaration) ? declaration.value : undefined);
     const declared = infer(declaration);
 
@@ -232,7 +232,7 @@ describe("type-system/infer", () => {
 
   it("infers a bare return statement as Void", async () => {
     const declaration = await parseFunction("Void stop() { return; }");
-    const [statement] = declaration.body.statements;
+    const [statement] = declaration.body.elements;
 
     expect(isReturnStatement(statement)).toBe(true);
     expect(typeToString(infer(statement))).toBe("Void");

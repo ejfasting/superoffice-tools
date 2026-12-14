@@ -23,8 +23,8 @@ describe("CrmscriptScopeProvider", () => {
 
   async function returnedElement(source: string): Promise<NamedElement | undefined> {
     const document = await parseInWorkspace(shared, source);
-    const declaration = document.parseResult.value.declarations.find(isFunctionDeclaration);
-    const statement = declaration?.body.statements[0];
+    const declaration = document.parseResult.value.elements.find(isFunctionDeclaration);
+    const statement = declaration?.body.elements[0];
     if (!isReturnStatement(statement) || !isMemberCall(statement.value)) {
       throw new Error("Expected a function that returns a name.");
     }
@@ -42,7 +42,7 @@ describe("CrmscriptScopeProvider", () => {
 
   it("resolves a method called on a variable of a built-in class to that class's method", async () => {
     const document = await parseInWorkspace(shared, "Time t; t.toString();");
-    const [call] = document.parseResult.value.statements;
+    const call = document.parseResult.value.elements.at(-1);
     if (!isMemberCall(call)) throw new Error("Expected a member call.");
     const method = call.element?.ref;
     expect(isMethodMember(method) && method.name).toBe("toString");
@@ -61,7 +61,7 @@ describe("CrmscriptScopeProvider", () => {
 
   it("resolves a call to a global function to the built-in library's declaration", async () => {
     const document = await parseInWorkspace(shared, "getCurrentDateTime();");
-    const [call] = document.parseResult.value.statements;
+    const call = document.parseResult.value.elements.at(-1);
     if (!isMemberCall(call)) throw new Error("Expected a member call.");
     const global = call.element?.ref;
     expect(isGlobals(global) && global.name).toBe("getCurrentDateTime");
@@ -85,7 +85,7 @@ describe("CrmscriptScopeProvider", () => {
 
   it("resolves the member after a built-in enum's name to that enum's member", async () => {
     const document = await parseInWorkspace(shared, "NSActivityStatus.Completed;");
-    const [call] = document.parseResult.value.statements;
+    const call = document.parseResult.value.elements.at(-1);
     if (!isMemberCall(call)) throw new Error("Expected a member call.");
     const member = call.element?.ref;
     expect(isEnumMember(member) && member.name).toBe("Completed");
