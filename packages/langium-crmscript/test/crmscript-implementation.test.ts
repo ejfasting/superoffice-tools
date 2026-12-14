@@ -7,6 +7,7 @@ import {
   isBlock,
   isBreakStatement,
   isContinueStatement,
+  isForStatement,
   isIfStatement,
   isWhileStatement,
   isIndexExpression,
@@ -210,11 +211,8 @@ describe("crmscript-implementation grammar", () => {
       "while (a) { if (b) break; continue; } for (;;) { break; }",
     );
     expect(syntaxErrors(document)).toEqual([]);
-    expect(document.parseResult.value.statements.map((s) => s.$type)).toEqual([
-      "WhileStatement",
-      "ForStatement",
-    ]);
-    const [loop] = document.parseResult.value.statements;
+    const [loop, forLoop] = document.parseResult.value.statements;
+    expect(isWhileStatement(loop) && isForStatement(forLoop)).toBe(true);
     const [branch, next] = isWhileStatement(loop) ? loop.body.statements : [];
     expect(isIfStatement(branch) && isBreakStatement(branch.thenBranch)).toBe(true);
     expect(isContinueStatement(next)).toBe(true);
@@ -223,10 +221,9 @@ describe("crmscript-implementation grammar", () => {
   it("accepts break and continue outside a loop", async () => {
     const document = await parseInWorkspace(shared, "break; continue;");
     expect(syntaxErrors(document)).toEqual([]);
-    expect(document.parseResult.value.statements.map((s) => s.$type)).toEqual([
-      "BreakStatement",
-      "ContinueStatement",
-    ]);
+    const [breakStatement, continueStatement] = document.parseResult.value.statements;
+    expect(isBreakStatement(breakStatement)).toBe(true);
+    expect(isContinueStatement(continueStatement)).toBe(true);
   });
 
   it("does not report break as an unresolved name", async () => {

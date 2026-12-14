@@ -1,5 +1,6 @@
 import { AstUtils, type ValidationAcceptor, type ValidationChecks } from "langium";
 import {
+  isBreakStatement,
   isClass,
   isForStatement,
   isFunctionDeclaration,
@@ -182,7 +183,7 @@ export class CrmscriptValidator {
     if (enclosing && !isFunctionDeclaration(enclosing)) {
       return;
     }
-    const keyword = statement.$type === "BreakStatement" ? "break" : "continue";
+    const keyword = isBreakStatement(statement) ? "break" : "continue";
     accept("warning", `A '${keyword}' outside a loop does nothing.`, { node: statement });
   }
 
