@@ -17,7 +17,6 @@ Statement:
     IfStatement |
     WhileStatement |
     ForStatement |
-    PrintStatement ';' |
     ReturnStatement ';' |
     Expression ';'
 ;
@@ -44,10 +43,6 @@ WhileStatement:
 
 ForStatement:
     'for' '(' counter=VariableDeclaration? ';' condition=Expression? ';' execution=Expression? ')' block=ExpressionBlock
-;
-
-PrintStatement:
-    'print' '(' value=StringExpression ')'
 ;
 
 ReturnStatement:

@@ -367,6 +367,20 @@ printLine("Postal address type = " + addressType.toString());
     expect(await errors('printLine("x");')).toEqual([]);
   });
 
+  it("accepts print with a String variable or a String expression", async () => {
+    expect(await errors('String b = "b"; String s = "a"; print(s); print("a" + b);')).toEqual([]);
+  });
+
+  it("reports print called with an argument that is not a String", async () => {
+    expect(await errors("print(1);")).toEqual([
+      "A value of type 'Integer' cannot be used where a value of type 'String' is expected.",
+    ]);
+  });
+
+  it("accepts print as a variable name", async () => {
+    expect(await errors('String print = "x";')).toEqual([]);
+  });
+
   it("reports a global function called with the wrong number of arguments", async () => {
     expect(await errors('printLine("x", "y");')).toEqual(["'printLine' takes 1 argument, not 2."]);
   });

@@ -20,7 +20,6 @@ import {
   isNumberExpression,
   isParameter,
   isPostfixExpression,
-  isPrintStatement,
   isReturnStatement,
   isStringExpression,
   isUnaryExpression,
@@ -88,7 +87,6 @@ function inferNodeType(node: AstNode, context: InferenceContext): TypeDescriptio
   if (isPostfixExpression(node)) {
     return operationResult(node.operator, node, inferType(node.value, context));
   }
-  if (isPrintStatement(node)) return builtinType("Void", context);
   if (isReturnStatement(node)) {
     return node.value ? inferType(node.value, context) : builtinType("Void", context);
   }
