@@ -12,7 +12,7 @@ describe("CrmscriptLinker", () => {
 
   async function calledParameterTypes(source: string): Promise<string[]> {
     const document = await parseInWorkspace(shared, source);
-    const call = document.parseResult.value.statements.at(-1);
+    const call = document.parseResult.value.elements.at(-1);
     if (!isMemberCall(call)) throw new Error("Expected a member call.");
     const target = call.element?.ref;
     if (!isMethodMember(target) && !isGlobals(target)) throw new Error("Expected a function.");
@@ -30,7 +30,7 @@ describe("CrmscriptLinker", () => {
 
   it("links print to the global function", async () => {
     const document = await parseInWorkspace(shared, 'String s; print(s); print("a" + s);');
-    const calls = document.parseResult.value.statements.filter(isMemberCall);
+    const calls = document.parseResult.value.elements.filter(isMemberCall);
     expect(calls.map((call) => call.element?.ref)).toEqual([
       expect.objectContaining({ name: "print" }),
       expect.objectContaining({ name: "print" }),

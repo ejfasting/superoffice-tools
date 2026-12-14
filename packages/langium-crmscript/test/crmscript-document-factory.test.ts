@@ -9,7 +9,7 @@ import {
   type LangiumDocument,
 } from "langium";
 import type { IncludeHost } from "@ejfasting/script-core/includes";
-import type { ImplementationModel } from "../src/generated/ast.js";
+import { isVariableDeclaration, type ImplementationModel } from "../src/generated/ast.js";
 import { createCrmscriptServices } from "../src/crmscript-module.js";
 import {
   CrmscriptDocumentFactory,
@@ -35,6 +35,10 @@ const LIB_PATH = "scripts/lib.crmscript";
 const LIB_URI = UriUtils.joinPath(ROOT, LIB_PATH).toString();
 
 let documentCounter = 0;
+
+function declaredNames(model: ImplementationModel): string[] {
+  return model.elements.filter(isVariableDeclaration).map((d) => d.name);
+}
 
 /**
  * Parses `text` against a fresh in-memory workspace whose `#include "lib"` resolves to a real
@@ -73,10 +77,13 @@ describe("CrmscriptDocumentFactory", () => {
     expect(document.parseResult.lexerErrors).toHaveLength(0);
     expect(document.parseResult.parserErrors).toHaveLength(0);
     expect(model.includes).toHaveLength(0);
-    // `String a`, `Company c` from the include, `String b`
-    expect(model.declarations.map((t) => t.name)).toEqual(["a", "c", "b"]);
-    // `c.load(2);` from the include
-    expect(model.statements).toHaveLength(1);
+    // `String a`, then `Company c; c.load(2);` from the include, then `String b`
+    expect(model.elements.map((e) => (isVariableDeclaration(e) ? e.name : e.$type))).toEqual([
+      "a",
+      "c",
+      "MemberCall",
+      "b",
+    ]);
     expect(getIncludeExpansion(document)?.expanded).toBe(SOURCE.replace(DIRECTIVE, VALID_CONTENT));
   });
 
@@ -87,12 +94,12 @@ describe("CrmscriptDocumentFactory", () => {
     const document = await parseWithInclude(text);
 
     expect(getIncludeExpansion(document)).toBeUndefined();
-    expect(document.parseResult.value.declarations.map((t) => t.name)).toEqual(["s"]);
+    expect(declaredNames(document.parseResult.value)).toEqual(["s"]);
   });
 
   it("keeps the document's own nodes at their original positions", async () => {
     const document = await parseWithInclude(SOURCE);
-    const [a, , b] = document.parseResult.value.declarations;
+    const [a, , , b] = document.parseResult.value.elements;
 
     expect(a.$cstNode?.text).toBe('String a = "x";');
     expect(a.$cstNode?.range.start).toEqual({ line: 0, character: 0 });
@@ -106,8 +113,7 @@ describe("CrmscriptDocumentFactory", () => {
 
   it("maps included nodes onto the #include directive and tags their origin", async () => {
     const document = await parseWithInclude(SOURCE);
-    const [, c] = document.parseResult.value.declarations;
-    const [loadCall] = document.parseResult.value.statements;
+    const [, c, loadCall] = document.parseResult.value.elements;
 
     const directiveStart = SOURCE.indexOf(DIRECTIVE);
     for (const node of [c.$cstNode!, loadCall.$cstNode!]) {
@@ -243,7 +249,9 @@ describe("CrmscriptDocumentFactory", () => {
     expect(document.state).toBeGreaterThanOrEqual(DocumentState.Parsed);
     expect(getIncludeExpansion(document)?.segments.some((s) => s.includedVia)).toBe(true);
     expect(document.parseResult.value.$cstNode?.root.fullText).toBe(SOURCE);
-    const b = document.parseResult.value.declarations.find((t) => t.name === "b");
+    const b = document.parseResult.value.elements.find(
+      (e) => isVariableDeclaration(e) && e.name === "b",
+    );
     expect(b?.$cstNode?.range.start).toEqual({ line: 2, character: 0 });
   });
 
@@ -266,7 +274,7 @@ describe("CrmscriptDocumentFactory", () => {
       expect(getIncludeExpansionError(document)).toBeInstanceOf(Error);
       expect(getIncludeExpansion(document)).toBeUndefined();
       expect(document.parseResult.value.includes.map((i) => i.file)).toEqual(["lib"]);
-      expect(document.parseResult.value.declarations.map((t) => t.name)).toEqual(["a", "b"]);
+      expect(declaredNames(document.parseResult.value)).toEqual(["a", "b"]);
     }
 
     it("parses the unexpanded text on the sync path and records the error", () => {

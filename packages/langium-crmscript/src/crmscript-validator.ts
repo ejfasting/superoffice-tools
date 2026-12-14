@@ -110,7 +110,7 @@ export class CrmscriptValidator {
     const parameters = isFunctionDeclaration(scope.$container) ? scope.$container.parameters : [];
     const declarations: ReadonlyArray<VariableDeclaration | Parameter> = [
       ...parameters,
-      ...scope.declarations.filter(isVariableDeclaration),
+      ...scope.elements.filter(isVariableDeclaration),
     ];
     const seen = new Set<string>();
     for (const declaration of declarations) {
