@@ -1,17 +1,22 @@
-import { beforeAll, describe, expect, it } from "vite-plus/test";
-import type { AstNode, LangiumDocument } from "langium";
+import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { EmptyFileSystem, type AstNode, type LangiumDocument } from "langium";
 import type { LangiumSharedServices } from "langium/lsp";
 import {
   isBinaryExpression,
   isBooleanExpression,
+  isExpressionBlock,
+  isIfStatement,
   isIndexExpression,
   isMemberCall,
   isNumberExpression,
   isPostfixExpression,
   isStringExpression,
   isUnaryExpression,
+  isVariableDeclaration,
+  type IfStatement,
   type ImplementationModel,
 } from "../src/generated/ast.js";
+import { createCrmscriptServices } from "../src/crmscript-module.js";
 import { createMemoryWorkspace, parseInWorkspace } from "./helpers/memory-workspace.js";
 
 describe("crmscript-implementation grammar", () => {
@@ -129,5 +134,73 @@ describe("crmscript-implementation grammar", () => {
     expect(await parseGrouped('"a\\"b" + "c";')).toBe('("a\\"b" + "c")');
     expect(await parseGrouped("'it\\'s' + 'c';")).toBe(`("it's" + "c")`);
     expect(await parseGrouped('"a\\\\" + "c";')).toBe('("a\\\\" + "c")');
+  });
+
+  async function parseIf(source: string): Promise<IfStatement> {
+    const document = await parseInWorkspace(shared, source);
+    expect(syntaxErrors(document)).toEqual([]);
+    const statement = document.parseResult.value.statements[0];
+    if (!isIfStatement(statement)) {
+      throw new Error("Expected an if statement.");
+    }
+    return statement;
+  }
+
+  it("accepts a single statement without braces as an if and an else branch", async () => {
+    const statement = await parseIf("if (a) b = 1; else b = 2;");
+    expect(grouped(statement.thenBranch)).toBe("(b = 1)");
+    expect(grouped(statement.elseBranch)).toBe("(b = 2)");
+  });
+
+  it("accepts a braced branch next to an unbraced one", async () => {
+    const unbracedElse = await parseIf("if (a) { b = 1; } else b = 2;");
+    const unbracedThen = await parseIf("if (a) b = 1; else { b = 2; }");
+    expect(isExpressionBlock(unbracedElse.thenBranch)).toBe(true);
+    expect(isExpressionBlock(unbracedThen.elseBranch)).toBe(true);
+  });
+
+  it("reads else if as an else whose branch is an if", async () => {
+    const statement = await parseIf("if (a) b = 1; else if (c) b = 2; else b = 3;");
+    const elseIf = statement.elseBranch;
+    expect(isIfStatement(elseIf) && grouped(elseIf.condition)).toBe("c");
+    expect(isIfStatement(elseIf) && grouped(elseIf.elseBranch)).toBe("(b = 3)");
+  });
+
+  it("binds a dangling else to the nearest if", async () => {
+    const outer = await parseIf("if (a) if (c) b = 1; else b = 2;");
+    const inner = outer.thenBranch;
+    expect(outer.elseBranch).toBeUndefined();
+    expect(isIfStatement(inner) && grouped(inner.elseBranch)).toBe("(b = 2)");
+  });
+
+  it("accepts a declaration as an unbraced branch", async () => {
+    const document = await parseInWorkspace(shared, "if (a) Integer i = 1; else String s;");
+    expect(syntaxErrors(document)).toEqual([]);
+    const [statement] = document.parseResult.value.statements;
+    expect(isIfStatement(statement) && isVariableDeclaration(statement.thenBranch)).toBe(true);
+    expect(isIfStatement(statement) && isVariableDeclaration(statement.elseBranch)).toBe(true);
+  });
+
+  // The parser reports an ambiguity only when it first predicts on input that reaches it, so each
+  // sample is parsed by a parser of its own.
+  it("parses if and else branches without reporting an ambiguity", async () => {
+    const samples = [
+      "if (a) { b = 1; } else { b = 2; }",
+      "if (a) b = 1; else if (c) b = 2; else b = 3;",
+      "if (a) if (c) b = 1; else b = 2;",
+      "{ if (a) if (c) b = 1; else b = 2; else b = 3; }",
+      "Integer f() { if (a) return 1; return 2; }",
+      "if (a) Integer i = 1; else if (c) String s; else b = 2;",
+    ];
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      for (const sample of samples) {
+        const { Implementation } = await createCrmscriptServices(EmptyFileSystem);
+        Implementation.parser.LangiumParser.parse(sample);
+      }
+      expect(log).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+    }
   });
 });
