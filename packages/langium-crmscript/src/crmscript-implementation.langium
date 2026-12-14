@@ -5,12 +5,16 @@ import "crmscript-definition";
 entry ImplementationModel:
     (
         includes+=Include
+        | languageLevels+=LanguageLevel
         | statements+=Statement
         | types+=Type
     )*;
 
 Include:
     '#include'  file=STRING ';';
+
+LanguageLevel:
+    '#setLanguageLevel' level=NUMBER ';';
 
 Statement:
     ExpressionBlock |

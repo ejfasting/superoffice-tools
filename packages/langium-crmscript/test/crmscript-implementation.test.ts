@@ -55,6 +55,14 @@ describe("crmscript-implementation grammar", () => {
     return grouped(document.parseResult.value.statements[0]);
   }
 
+  it("accepts a language level directive", async () => {
+    const document = await parseInWorkspace(shared, "#setLanguageLevel 4;\nInteger i = 1;");
+    expect(syntaxErrors(document)).toEqual([]);
+    expect(document.parseResult.value.languageLevels.map((directive) => directive.level)).toEqual([
+      "4",
+    ]);
+  });
+
   it("rejects comparisons chained without parentheses", async () => {
     for (const source of ["a < b == c < d;", "a == b != c;", "a < b < c;"]) {
       const document = await parseInWorkspace(shared, source);

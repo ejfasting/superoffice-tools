@@ -340,8 +340,9 @@ describe("CrmscriptValidator", () => {
   });
 
   it("accepts a script that uses built-in enum members as Integer values", async () => {
-    // Left out until the grammar supports it: `#setLanguageLevel 4;` (issue #125).
     const source = `
+#setLanguageLevel 4;
+
 NSSaleAgent saleAgent;
 NSSaleEntity sale = saleAgent.GetSaleEntity(123);
 
