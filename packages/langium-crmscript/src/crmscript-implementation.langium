@@ -7,7 +7,7 @@ entry ImplementationModel:
         includes+=Include
         | languageLevels+=LanguageLevel
         | statements+=Statement
-        | types+=Type
+        | declarations+=Declaration
     )*;
 
 Include:
@@ -17,7 +17,7 @@ LanguageLevel:
     '#setLanguageLevel' level=NUMBER ';';
 
 Statement:
-    ExpressionBlock |
+    Block |
     IfStatement |
     WhileStatement |
     ForStatement |
@@ -25,7 +25,7 @@ Statement:
     Expression ';'
 ;
 
-Type:
+Declaration:
     VariableDeclaration ';' |
     FunctionDeclaration
 ;
@@ -42,20 +42,20 @@ Branch:
 ;
 
 WhileStatement:
-    'while' '(' condition=Expression ')' block=ExpressionBlock
+    'while' '(' condition=Expression ')' body=Block
 ;
 
 ForStatement:
-    'for' '(' counter=VariableDeclaration? ';' condition=Expression? ';' execution=Expression? ')' block=ExpressionBlock
+    'for' '(' counter=VariableDeclaration? ';' condition=Expression? ';' execution=Expression? ')' body=Block
 ;
 
 ReturnStatement:
     'return' value=Expression?
 ;
 
-ExpressionBlock:
+Block:
     '{'
-    (statements+=Statement | types+=Type)*
+    (statements+=Statement | declarations+=Declaration)*
 '}'
 ;
 
@@ -146,7 +146,7 @@ NilExpression:
 
 
 FunctionDeclaration:
-    returnType=[Class:ID] (array?='[]' (arrayOfArray?='[]')?)? name=ID '(' (parameters+=Parameter (',' parameters+=Parameter)*)? ')' body=ExpressionBlock
+    returnType=[Class:ID] (array?='[]' (arrayOfArray?='[]')?)? name=ID '(' (parameters+=Parameter (',' parameters+=Parameter)*)? ')' body=Block
 ;
 
 type NamedElement = VariableDeclaration | Parameter | FunctionDeclaration | Class | MethodMember | FieldMember | Enum | EnumMember | Globals;

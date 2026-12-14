@@ -4,7 +4,7 @@ import type { LangiumSharedServices } from "langium/lsp";
 import {
   isBinaryExpression,
   isBooleanExpression,
-  isExpressionBlock,
+  isBlock,
   isIfStatement,
   isIndexExpression,
   isMemberCall,
@@ -175,8 +175,8 @@ describe("crmscript-implementation grammar", () => {
   it("accepts a braced branch next to an unbraced one", async () => {
     const unbracedElse = await parseIf("if (a) { b = 1; } else b = 2;");
     const unbracedThen = await parseIf("if (a) b = 1; else { b = 2; }");
-    expect(isExpressionBlock(unbracedElse.thenBranch)).toBe(true);
-    expect(isExpressionBlock(unbracedThen.elseBranch)).toBe(true);
+    expect(isBlock(unbracedElse.thenBranch)).toBe(true);
+    expect(isBlock(unbracedThen.elseBranch)).toBe(true);
   });
 
   it("reads else if as an else whose branch is an if", async () => {

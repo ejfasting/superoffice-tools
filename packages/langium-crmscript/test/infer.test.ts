@@ -44,13 +44,13 @@ describe("type-system/infer", () => {
   }
 
   async function parseFunction(source: string): Promise<FunctionDeclaration> {
-    const [declaration] = (await parse(source)).types;
+    const [declaration] = (await parse(source)).declarations;
     if (!isFunctionDeclaration(declaration)) throw new Error("Expected a function declaration.");
     return declaration;
   }
 
   async function parseVariable(source: string): Promise<VariableDeclaration> {
-    const [declaration] = (await parse(source)).types;
+    const [declaration] = (await parse(source)).declarations;
     if (!isVariableDeclaration(declaration)) throw new Error("Expected a variable declaration.");
     return declaration;
   }
@@ -90,7 +90,7 @@ describe("type-system/infer", () => {
   });
 
   it("infers a literal and a declaration of the same type as the same class", async () => {
-    const [declaration] = (await parse('String s = "a";')).types;
+    const [declaration] = (await parse('String s = "a";')).declarations;
     const literal = infer(isVariableDeclaration(declaration) ? declaration.value : undefined);
     const declared = infer(declaration);
 

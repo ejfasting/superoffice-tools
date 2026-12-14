@@ -23,7 +23,7 @@ describe("CrmscriptScopeProvider", () => {
 
   async function returnedElement(source: string): Promise<NamedElement | undefined> {
     const document = await parseInWorkspace(shared, source);
-    const declaration = document.parseResult.value.types.find(isFunctionDeclaration);
+    const declaration = document.parseResult.value.declarations.find(isFunctionDeclaration);
     const statement = declaration?.body.statements[0];
     if (!isReturnStatement(statement) || !isMemberCall(statement.value)) {
       throw new Error("Expected a function that returns a name.");
