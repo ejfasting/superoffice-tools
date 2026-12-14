@@ -24,11 +24,11 @@ ClassMember:
     MethodMember | FieldMember;
 
 MethodMember:
-    returnType=[Class:ID] (array?='[]')? (arrayOfArray?='[]')? name=ID '(' (parameters+=Parameter (',' parameters+=Parameter)*)? ')' ';'
+    returnType=[Class:ID] (array?='[]' (arrayOfArray?='[]')?)? name=ID '(' (parameters+=Parameter (',' parameters+=Parameter)*)? ')' ';'
 ;
 
 Parameter:
-    type=[Class:ID] (array?='[]')? (arrayOfArray?='[]')? name=ID
+    type=[Class:ID] (array?='[]' (arrayOfArray?='[]')?)? name=ID
 ;
 
 FieldMember:
@@ -44,5 +44,5 @@ EnumMember:
 ;
 
 Globals:
-    returnType=[Class:ID] (array?='[]')? (arrayOfArray?='[]')? name=ID '(' (parameters+=Parameter (',' parameters+=Parameter)*)? ')'
+    returnType=[Class:ID] (array?='[]' (arrayOfArray?='[]')?)? name=ID '(' (parameters+=Parameter (',' parameters+=Parameter)*)? ')'
 ;
