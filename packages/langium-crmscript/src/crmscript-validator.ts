@@ -1,6 +1,5 @@
 import { AstUtils, type ValidationAcceptor, type ValidationChecks } from "langium";
 import {
-  isBreakStatement,
   isClass,
   isForStatement,
   isFunctionDeclaration,
@@ -66,8 +65,9 @@ export function registerValidationChecks(services: CrmscriptServices): void {
     ForStatement: (statement, accept) => validator.checkCondition(statement, accept),
     ReturnStatement: (statement, accept) => validator.checkReturnStatement(statement, accept),
     MemberCall: (call, accept) => validator.checkCall(call, accept),
-    BreakStatement: (statement, accept) => validator.checkLoopControl(statement, accept),
-    ContinueStatement: (statement, accept) => validator.checkLoopControl(statement, accept),
+    BreakStatement: (statement, accept) => validator.checkLoopControl(statement, "break", accept),
+    ContinueStatement: (statement, accept) =>
+      validator.checkLoopControl(statement, "continue", accept),
   };
   registry.register(checks, validator);
 }
@@ -173,6 +173,7 @@ export class CrmscriptValidator {
   // function body is not inside the loop that calls the function.
   checkLoopControl(
     statement: BreakStatement | ContinueStatement,
+    keyword: "break" | "continue",
     accept: ValidationAcceptor,
   ): void {
     const enclosing = AstUtils.getContainerOfType(
@@ -183,7 +184,6 @@ export class CrmscriptValidator {
     if (enclosing && !isFunctionDeclaration(enclosing)) {
       return;
     }
-    const keyword = isBreakStatement(statement) ? "break" : "continue";
     accept("warning", `A '${keyword}' outside a loop does nothing.`, { node: statement });
   }
 
