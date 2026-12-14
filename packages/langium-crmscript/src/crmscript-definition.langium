@@ -1,48 +1,49 @@
 grammar CrmscriptDefinition
 
 import "crmscript-terminals";
+import "crmscript-types";
 
-entry DefinitionModel:
+entry DefinitionModel returns DefinitionModel:
     (definitionelements+=DefinitionElement)*;
 
-DefinitionElement:
+DefinitionElement returns DefinitionElement:
     Class |
     Enum |
     Globals ';'
 ;
 
-Class:
+Class returns Class:
     'class' name=ID '{'
     constructors+=Constructor*
     members+=ClassMember*
 '}';
 
-Constructor:
+Constructor returns Constructor:
     'constructor' '(' (parameters+=Parameter (',' parameters+=Parameter)*)? ')' ';';
 
-ClassMember:
+ClassMember returns ClassMember:
     MethodMember | FieldMember;
 
-MethodMember:
+MethodMember returns MethodMember:
     returnType=[Class:ID] (array?='[]' (arrayOfArray?='[]')?)? name=ID '(' (parameters+=Parameter (',' parameters+=Parameter)*)? ')' ';'
 ;
 
-Parameter:
+Parameter returns Parameter:
     type=[Class:ID] (array?='[]' (arrayOfArray?='[]')?)? name=ID
 ;
 
-FieldMember:
+FieldMember returns FieldMember:
     type=[Class:ID] name=ID ';'
 ;
 
-Enum:
+Enum returns Enum:
     'enum' name=ID '{' (enumMembers+=EnumMember (',' enumMembers+=EnumMember)*)? '}'
 ;
 
-EnumMember:
+EnumMember returns EnumMember:
     name=ID '=' value=NUMBER
 ;
 
-Globals:
+Globals returns Globals:
     returnType=[Class:ID] (array?='[]' (arrayOfArray?='[]')?)? name=ID '(' (parameters+=Parameter (',' parameters+=Parameter)*)? ')'
 ;
