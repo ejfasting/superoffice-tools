@@ -18,6 +18,33 @@ describe("CrmscriptValidator", () => {
       );
   }
 
+  async function warnings(source: string): Promise<string[]> {
+    const document = await parseInWorkspace(shared, source, { validation: true });
+    return (document.diagnostics ?? [])
+      .filter((diagnostic) => diagnostic.severity === 2)
+      .map((diagnostic) =>
+        typeof diagnostic.message === "string" ? diagnostic.message : diagnostic.message.value,
+      );
+  }
+
+  it("warns about a break or continue outside a loop", async () => {
+    expect(await warnings("break; continue;")).toEqual([
+      "A 'break' outside a loop does nothing.",
+      "A 'continue' outside a loop does nothing.",
+    ]);
+  });
+
+  it("warns about a break in a function that is declared inside a loop", async () => {
+    expect(await warnings("while (true) { Void f() { break; } }")).toEqual([
+      "A 'break' outside a loop does nothing.",
+    ]);
+  });
+
+  it("accepts a break or continue inside a while or a for loop, however deep", async () => {
+    const source = "while (true) { if (true) { break; } } for (;;) { if (true) continue; }";
+    expect(await warnings(source)).toEqual([]);
+  });
+
   it("reports assigning a value of a different basic type", async () => {
     expect(await errors('Integer i; i = "x";')).toEqual([
       "A value of type 'String' cannot be used where a value of type 'Integer' is expected.",
