@@ -98,6 +98,12 @@ describe("CrmscriptValidator", () => {
     ]);
   });
 
+  it("reports a wrong initial value of a declaration in an unbraced branch", async () => {
+    expect(await errors('if (true) Integer i = "x";')).toEqual([
+      "A value of type 'String' cannot be used where a value of type 'Integer' is expected.",
+    ]);
+  });
+
   it("reports a wrong initial value of a for loop counter", async () => {
     expect(await errors('for (Integer k = "x"; k < 3; k++) {}')).toEqual([
       "A value of type 'String' cannot be used where a value of type 'Integer' is expected.",
@@ -250,6 +256,13 @@ describe("CrmscriptValidator", () => {
     ]);
   });
 
+  it("reports a condition that is not a Bool in an unbraced if and else if", async () => {
+    expect(await errors("Integer n; if (n) n = 1; else if (n) n = 2;")).toEqual([
+      "A condition must be of type 'Bool', not 'Integer'.",
+      "A condition must be of type 'Bool', not 'Integer'.",
+    ]);
+  });
+
   it("accepts Bool conditions", async () => {
     expect(await errors("Bool b; if (b) { } while (b && true) { }")).toEqual([]);
   });
@@ -278,6 +291,12 @@ describe("CrmscriptValidator", () => {
 
   it("reports a wrong returned value inside a nested block", async () => {
     expect(await errors('Integer f(Bool b) { if (b) { return "x"; } return 1; }')).toEqual([
+      "A value of type 'String' cannot be used where a value of type 'Integer' is expected.",
+    ]);
+  });
+
+  it("reports a wrong returned value in an unbraced branch", async () => {
+    expect(await errors('Integer f(Bool b) { if (b) return 1; else return "x"; }')).toEqual([
       "A value of type 'String' cannot be used where a value of type 'Integer' is expected.",
     ]);
   });
@@ -317,21 +336,17 @@ describe("CrmscriptValidator", () => {
   });
 
   it("accepts a script that uses built-in enum members as Integer values", async () => {
-    // Left out until the grammar supports them: `#setLanguageLevel 4;` (issue #125) and an
-    // `else if` without braces (issue #124).
+    // Left out until the grammar supports it: `#setLanguageLevel 4;` (issue #125).
     const source = `
 NSSaleAgent saleAgent;
 NSSaleEntity sale = saleAgent.GetSaleEntity(123);
 
 Integer status = sale.GetStatus();
 
-if (status == NSSaleStatus.Open) {
+if (status == NSSaleStatus.Open)
   printLine("Sale is open");
-} else {
-  if (status == NSSaleStatus.Sold) {
-    printLine("Sale is sold");
-  }
-}
+else if (status == NSSaleStatus.Sold)
+  printLine("Sale is sold");
 
 sale.SetStatus(NSSaleStatus.Lost);
 saleAgent.SaveSaleEntity(sale);

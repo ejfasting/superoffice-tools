@@ -114,6 +114,18 @@ describe("CrmscriptScopeProvider", () => {
     expect(isParameter(element)).toBe(true);
   });
 
+  it("resolves a parameter used in an unbraced branch", async () => {
+    expect(
+      await errors("Integer f(Integer a) { if (a > 0) return a; else a = 0; return a; }"),
+    ).toEqual([]);
+  });
+
+  it("resolves a declaration in an unbraced branch inside that if statement only", async () => {
+    expect(await errors("if (true) Integer i = i + 1; i = 2;")).toEqual([
+      "Could not resolve reference to NamedElement named 'i'.",
+    ]);
+  });
+
   it("resolves a method called on a parameter", async () => {
     expect(await errors("Integer f(String a) { return a.toInteger(); }")).toEqual([]);
   });

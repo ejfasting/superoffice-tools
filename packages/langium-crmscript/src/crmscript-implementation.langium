@@ -28,8 +28,14 @@ Type:
 ;
 
 IfStatement:
-    'if' '(' condition=Expression ')' block=ExpressionBlock
-    ('else' elseBlock=ExpressionBlock)?
+    'if' '(' condition=Expression ')' thenBranch=Branch
+    ('else' elseBranch=Branch)?
+;
+
+// A declaration as an unbraced branch is visible only inside its if statement.
+Branch:
+    Statement |
+    VariableDeclaration ';'
 ;
 
 WhileStatement:

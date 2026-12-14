@@ -3,6 +3,7 @@ import {
   isClass,
   isDefinitionModel,
   isForStatement,
+  isIfStatement,
   isFunctionDeclaration,
   isGlobals,
   isMethodMember,
@@ -41,8 +42,8 @@ function siblingsOf(callable: Callable): readonly AstNode[] {
   const container = callable.$container;
   if (isClass(container)) return container.members;
   if (isDefinitionModel(container)) return container.definitionelements;
-  // A for loop's own declaration is its counter, never a function.
-  if (isForStatement(container)) return [callable];
+  // A for loop's counter and an if statement's unbraced declaration are variables, never functions.
+  if (isForStatement(container) || isIfStatement(container)) return [callable];
   return container.types;
 }
 
