@@ -75,8 +75,9 @@ And infers Expression:
     Comparison ({infer BinaryExpression.left=current} operator='&&' right=Comparison)*
 ;
 
+// CRMScript does not chain comparisons: `a < b == c < d` needs parentheses.
 Comparison infers Expression:
-    Addition ({infer BinaryExpression.left=current} operator=('<' | '<=' | '>' | '>=' | '==' | '!=') right=Addition)*
+    Addition ({infer BinaryExpression.left=current} operator=('<' | '<=' | '>' | '>=' | '==' | '!=') right=Addition)?
 ;
 
 Addition infers Expression:
