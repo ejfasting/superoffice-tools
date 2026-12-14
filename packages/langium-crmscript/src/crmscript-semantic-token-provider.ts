@@ -19,6 +19,7 @@ import {
   type MemberCall,
   type NamedElement,
 } from "./generated/ast.js";
+import { getIncludeOrigin } from "./includes/remap.js";
 
 /**
  * Colours what the TextMate grammar cannot know: type names, the kind of thing a name refers to,
@@ -26,6 +27,11 @@ import {
  */
 export class CrmscriptSemanticTokenProvider extends AbstractSemanticTokenProvider {
   protected override highlightElement(node: AstNode, acceptor: SemanticTokenAcceptor): void {
+    // Included code is mapped onto its `#include` directive, so its tokens would cover the
+    // directive. The root is not pruned: its first token may come from an include.
+    if (node.$cstNode && getIncludeOrigin(node.$cstNode)) {
+      return;
+    }
     if (isVariableDeclaration(node)) {
       acceptor({ node, property: "type", type: SemanticTokenTypes.class });
       acceptor({

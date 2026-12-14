@@ -4,7 +4,13 @@ import {
   type LangiumServices,
   type LangiumSharedServices,
 } from "langium/lsp";
-import { createMemoryWorkspace, parseInWorkspace } from "./helpers/memory-workspace.js";
+import { Cancellation, UriUtils, type LangiumDocument } from "langium";
+import { INCLUDE_MAPPING_PATH } from "../src/includes/workspace-include-host.js";
+import {
+  createMemoryWorkspace,
+  MEMORY_WORKSPACE_ROOT as ROOT,
+  parseInWorkspace,
+} from "./helpers/memory-workspace.js";
 
 interface Highlighted {
   readonly text: string;
@@ -19,10 +25,16 @@ describe("CrmscriptSemanticTokenProvider", () => {
   });
 
   async function highlight(source: string): Promise<Highlighted[]> {
-    const document = await parseInWorkspace(shared, source);
+    return tokensOf(shared, await parseInWorkspace(shared, source));
+  }
+
+  async function tokensOf(
+    workspace: LangiumSharedServices,
+    document: LangiumDocument,
+  ): Promise<Highlighted[]> {
     // The cast is safe because every registered language comes from `createCrmscriptServices`,
     // which builds full LSP services.
-    const services = shared.ServiceRegistry.getServices(document.uri) as LangiumServices;
+    const services = workspace.ServiceRegistry.getServices(document.uri) as LangiumServices;
     const provider = services.lsp.SemanticTokenProvider;
     if (!provider) throw new Error("Expected a semantic token provider.");
     const tokens = await provider.semanticHighlight(document, {
@@ -97,5 +109,27 @@ describe("CrmscriptSemanticTokenProvider", () => {
   it("leaves a name that does not link and `this` uncoloured", async () => {
     const tokens = await highlight("missing(); this;");
     expect(tokens).toEqual([]);
+  });
+
+  it("leaves included code uncoloured, so the #include directive keeps its own colours", async () => {
+    const { shared: withInclude } = await createMemoryWorkspace({
+      [UriUtils.joinPath(ROOT, INCLUDE_MAPPING_PATH).toString()]: JSON.stringify({
+        lib: "lib.crmscript",
+      }),
+      [UriUtils.joinPath(ROOT, "lib.crmscript").toString()]: "Integer x = 1;",
+    });
+    // Reading an include is asynchronous, so the document is created with a cancellation token.
+    const document = await withInclude.workspace.LangiumDocumentFactory.fromString(
+      '#include "lib";\nString s;',
+      UriUtils.joinPath(ROOT, "main.crmscript"),
+      Cancellation.CancellationToken.None,
+    );
+    withInclude.workspace.LangiumDocuments.addDocument(document);
+    await withInclude.workspace.DocumentBuilder.build([document]);
+    const tokens = await tokensOf(withInclude, document);
+    expect(tokens).toEqual([
+      { text: "String", type: "class" },
+      { text: "s", type: "variable" },
+    ]);
   });
 });
