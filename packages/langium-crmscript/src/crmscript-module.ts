@@ -16,6 +16,7 @@ import { CrmscriptValidator, registerValidationChecks } from "./crmscript-valida
 import { CrmscriptScopeProvider } from "./crmscript-scope-provider.js";
 import { CrmscriptLinker } from "./crmscript-linker.js";
 import { CrmscriptScopeComputation } from "./crmscript-scope-computation.js";
+import { CrmscriptSemanticTokenProvider } from "./crmscript-semantic-token-provider.js";
 import { CrmscriptWorkspaceManager } from "./builtin/workspace-manager.js";
 import { BuiltinClasses } from "./builtin/builtin-classes.js";
 import { CrmscriptDocumentFactory } from "./includes/crmscript-document-factory.js";
@@ -76,10 +77,15 @@ export const CrmscriptModule: Module<
 /**
  * Services for `.crmscript` documents only. Definition documents keep the default scope
  * computation, so the built-in classes, enums and global functions stay visible everywhere.
+ * They also get no semantic tokens: only generated built-in definitions use that language, and
+ * the TextMate grammar already colours its keywords.
  */
 const CrmscriptImplementationModule: Module<CrmscriptServices, PartialLangiumServices> = {
   references: {
     ScopeComputation: (services) => new CrmscriptScopeComputation(services),
+  },
+  lsp: {
+    SemanticTokenProvider: (services) => new CrmscriptSemanticTokenProvider(services),
   },
 };
 
