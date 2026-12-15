@@ -12,6 +12,8 @@ import { builtins } from "@ejfasting/crmscript-builtins";
 
 const DEFINITION_EXTENSION = ".crmscript-definition";
 
+export const BUILTIN_LIBRARY_URI = URI.parse("builtins:///library.crmscript-definition");
+
 export class CrmscriptWorkspaceManager extends DefaultWorkspaceManager {
   private documentFactory: LangiumDocumentFactory;
 
@@ -34,11 +36,6 @@ export class CrmscriptWorkspaceManager extends DefaultWorkspaceManager {
     collector: (document: LangiumDocument<AstNode>) => void,
   ): Promise<void> {
     await super.loadAdditionalDocuments(folders, collector);
-    collector(
-      this.documentFactory.fromString(
-        builtins,
-        URI.parse("builtins:///library.crmscript-definition"),
-      ),
-    );
+    collector(this.documentFactory.fromString(builtins, BUILTIN_LIBRARY_URI));
   }
 }

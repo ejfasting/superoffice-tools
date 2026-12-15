@@ -4,6 +4,6 @@ import type { InferenceContext } from "../../src/type-system/infer.js";
 
 // A fresh cache on every call, so one test's inferred types never leak into another's.
 export function createInferenceContext(shared: LangiumSharedServices): InferenceContext {
-  const builtinClasses = new BuiltinClasses(shared.workspace.IndexManager);
+  const builtinClasses = new BuiltinClasses(shared);
   return { cache: new Map(), classNamed: (name) => builtinClasses.classNamed(name) };
 }

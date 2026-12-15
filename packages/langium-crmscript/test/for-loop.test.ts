@@ -12,7 +12,7 @@ describe("type-system/for-loop", () => {
 
   beforeAll(async () => {
     ({ shared } = await createMemoryWorkspace());
-    builtinClasses = new BuiltinClasses(shared.workspace.IndexManager);
+    builtinClasses = new BuiltinClasses(shared);
   });
 
   async function diagnostic(source: string): Promise<ForStartDiagnostic | undefined> {
