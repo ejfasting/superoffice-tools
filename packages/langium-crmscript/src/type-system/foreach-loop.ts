@@ -1,7 +1,7 @@
 import type { ValidationAcceptor } from "langium";
 import type { ForeachStatement } from "../generated/ast.js";
 import { isAssignable, reportNotAssignable } from "./assignment.js";
-import { isClassType, typeToString } from "./descriptions.js";
+import { isClassType, isErrorType, typeToString } from "./descriptions.js";
 import { elementType, inferType, type InferenceContext } from "./infer.js";
 
 export function checkForeachTypes(
@@ -10,11 +10,11 @@ export function checkForeachTypes(
   accept: ValidationAcceptor,
 ): void {
   const collection = inferType(statement.collection, context);
-  // An unknown or erroneous collection has been reported where it came from.
-  if (!isClassType(collection)) {
+  // An erroneous collection has been reported where it came from.
+  if (isErrorType(collection)) {
     return;
   }
-  if (collection.dimensions !== 1) {
+  if (!isClassType(collection) || collection.dimensions !== 1) {
     accept(
       "error",
       `A foreach loop needs a one-dimensional array, not a value of type '${typeToString(collection)}'.`,

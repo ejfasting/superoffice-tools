@@ -32,6 +32,16 @@ describe("type-system/foreach-loop", () => {
     expect(await messages("Integer[] a; foreach (Integer i in a) { }")).toEqual([]);
   });
 
+  it("reports a function used as the collection", async () => {
+    expect(await messages("Void f() { } foreach (String s in f) { }")).toEqual([
+      "A foreach loop needs a one-dimensional array, not a value of type '() => Void'.",
+    ]);
+  });
+
+  it("does not report a collection whose type could not be inferred", async () => {
+    expect(await messages("foreach (String s in missing) { }")).toEqual([]);
+  });
+
   it("reports a two-dimensional array", async () => {
     expect(await messages("String[][] g; foreach (String s in g) { }")).toEqual([
       "A foreach loop needs a one-dimensional array, not a value of type 'String[][]'.",
