@@ -44,7 +44,7 @@ IfStatement returns IfStatement:
 ;
 
 // An if or else may be followed by a declaration without braces: `if (a) String s = "x";`.
-// The name is visible only inside that if statement.
+// The name is visible only in that branch, which holds nothing but the declaration.
 Branch returns Branch:
     Statement |
     VariableDeclaration ';'

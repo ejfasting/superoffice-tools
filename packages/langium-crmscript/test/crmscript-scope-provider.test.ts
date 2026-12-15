@@ -146,6 +146,12 @@ describe("CrmscriptScopeProvider", () => {
     ).toEqual([]);
   });
 
+  it("does not resolve a declaration in an unbraced then branch from the else branch", async () => {
+    expect(await errors("if (true) Integer i = 1; else i = 2;")).toEqual([
+      "Could not resolve reference to NamedElement named 'i'.",
+    ]);
+  });
+
   it("does not resolve a declaration in an unbraced branch after that if statement", async () => {
     expect(await errors("if (true) Integer i = 1; i = 2;")).toEqual([
       "Could not resolve reference to NamedElement named 'i'.",
