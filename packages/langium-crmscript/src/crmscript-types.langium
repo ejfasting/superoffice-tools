@@ -29,6 +29,7 @@ interface WhileStatement {
 
 interface ForStatement {
     counter?: VariableDeclaration;
+    start?: Expression;
     condition?: Expression;
     execution?: Expression;
     body: Block;

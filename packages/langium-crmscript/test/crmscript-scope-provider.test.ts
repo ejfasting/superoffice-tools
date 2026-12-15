@@ -109,6 +109,18 @@ describe("CrmscriptScopeProvider", () => {
     ]);
   });
 
+  it("resolves a variable assigned in the start of a for loop", async () => {
+    expect(await errors("Integer i; for (i = 0; i < 3; i++) { }")).toEqual([]);
+  });
+
+  it("reports a variable assigned in a for loop before its declaration", async () => {
+    expect(await errors("for (i = 0; i < 3; i++) { } Integer i;")).toEqual([
+      "Could not resolve reference to NamedElement named 'i'.",
+      "Could not resolve reference to NamedElement named 'i'.",
+      "Could not resolve reference to NamedElement named 'i'.",
+    ]);
+  });
+
   it("reports a function called before its declaration", async () => {
     expect(await errors("f(); Integer f() { return 1; }")).toEqual([
       "Could not resolve reference to NamedElement named 'f'.",
