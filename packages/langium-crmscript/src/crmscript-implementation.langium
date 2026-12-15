@@ -38,7 +38,8 @@ Statement returns Statement:
 
 Declaration returns Declaration:
     VariableDeclaration ';' |
-    FunctionDeclaration
+    FunctionDeclaration |
+    Struct
 ;
 
 IfStatement returns IfStatement:
@@ -66,7 +67,7 @@ ForeachStatement returns ForeachStatement:
 ;
 
 ForeachVariable returns VariableDeclaration:
-    type=[Class:ID] name=ID
+    type=[TypeDeclaration:ID] name=ID
 ;
 
 TryCatchStatement returns TryCatchStatement:
@@ -96,7 +97,7 @@ Block returns Block:
 ;
 
 VariableDeclaration returns VariableDeclaration:
-    type=[Class:ID] (array?=ArrayMarker (arrayOfArray?=ArrayMarker)?)? name=ID (assignment?='=' value=Expression)?
+    type=[TypeDeclaration:ID] (array?=ArrayMarker (arrayOfArray?=ArrayMarker)?)? name=ID (assignment?='=' value=Expression)?
 ;
 
 ArrayMarker returns string:
@@ -104,7 +105,16 @@ ArrayMarker returns string:
 ;
 
 FunctionDeclaration returns FunctionDeclaration:
-    returnType=[Class:ID] (array?='[]' (arrayOfArray?='[]')?)? name=ID '(' (parameters+=Parameter (',' parameters+=Parameter)*)? ')' body=Block
+    returnType=[TypeDeclaration:ID] (array?='[]' (arrayOfArray?='[]')?)? name=ID '(' (parameters+=Parameter (',' parameters+=Parameter)*)? ')' body=Block
+;
+
+Struct returns Struct:
+    'struct' name=ID '{' members+=StructMember* '}' ';'
+;
+
+StructMember returns StructMember:
+    VariableDeclaration ';' |
+    FunctionDeclaration
 ;
 
 hidden terminal EJSCRIPT_START: /%EJSCRIPT_START%(.*?)<%/;

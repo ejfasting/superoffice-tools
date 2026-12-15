@@ -14,16 +14,19 @@ import {
   isNumberExpression,
   isParameter,
   isPostfixExpression,
+  isStruct,
   isUnaryExpression,
   isVariableDeclaration,
   type MemberCall,
   type NamedElement,
+  type TypeDeclaration,
 } from "./generated/ast.js";
 import { getIncludeOrigin } from "./includes/remap.js";
 
 /**
  * Colours what the TextMate grammar cannot know: type names, the kind of thing a name refers to,
- * numbers and operators. A declared type is always a `Class`, so it is coloured as `class`.
+ * numbers and operators. A declared type is coloured as `class`, or as `struct` when the script
+ * declares it.
  */
 export class CrmscriptSemanticTokenProvider extends AbstractSemanticTokenProvider {
   protected override highlightElement(node: AstNode, acceptor: SemanticTokenAcceptor): void {
@@ -33,7 +36,7 @@ export class CrmscriptSemanticTokenProvider extends AbstractSemanticTokenProvide
       return;
     }
     if (isVariableDeclaration(node)) {
-      acceptor({ node, property: "type", type: SemanticTokenTypes.class });
+      acceptor({ node, property: "type", type: typeTokenOf(node.type.ref) });
       acceptor({
         node,
         property: "name",
@@ -42,7 +45,7 @@ export class CrmscriptSemanticTokenProvider extends AbstractSemanticTokenProvide
       });
       acceptor({ node, property: "assignment", type: SemanticTokenTypes.operator });
     } else if (isParameter(node)) {
-      acceptor({ node, property: "type", type: SemanticTokenTypes.class });
+      acceptor({ node, property: "type", type: typeTokenOf(node.type.ref) });
       acceptor({
         node,
         property: "name",
@@ -50,11 +53,18 @@ export class CrmscriptSemanticTokenProvider extends AbstractSemanticTokenProvide
         modifier: "declaration",
       });
     } else if (isFunctionDeclaration(node)) {
-      acceptor({ node, property: "returnType", type: SemanticTokenTypes.class });
+      acceptor({ node, property: "returnType", type: typeTokenOf(node.returnType.ref) });
       acceptor({
         node,
         property: "name",
         type: SemanticTokenTypes.function,
+        modifier: "declaration",
+      });
+    } else if (isStruct(node)) {
+      acceptor({
+        node,
+        property: "name",
+        type: SemanticTokenTypes.struct,
         modifier: "declaration",
       });
     } else if (isMemberCall(node)) {
@@ -77,6 +87,10 @@ export class CrmscriptSemanticTokenProvider extends AbstractSemanticTokenProvide
       acceptor({ node, property: "element", type });
     }
   }
+}
+
+function typeTokenOf(type: TypeDeclaration | undefined): SemanticTokenTypes {
+  return isStruct(type) ? SemanticTokenTypes.struct : SemanticTokenTypes.class;
 }
 
 function tokenTypeOf(element: NamedElement | undefined): SemanticTokenTypes | undefined {

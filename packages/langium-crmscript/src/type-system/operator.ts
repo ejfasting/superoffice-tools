@@ -1,4 +1,4 @@
-import type { Class } from "../generated/ast.js";
+import { isClass, isStruct, type Class } from "../generated/ast.js";
 import { isClassType, isFunctionType, isNilType, TypeDescription } from "./descriptions.js";
 
 const NUMBER_CLASSES = ["Integer", "Float", "Long", "Byte"];
@@ -56,8 +56,16 @@ function isTimeValue(type: TypeDescription): boolean {
   return TIME_CLASSES.includes(plainClass(type)?.name ?? "");
 }
 
+// Operators apply only to built-in classes, never to a struct, whatever its name.
 function plainClass(type: TypeDescription): Class | undefined {
-  return isClassType(type) && type.dimensions === 0 ? type.literal : undefined;
+  return isClassType(type) && type.dimensions === 0 && isClass(type.literal)
+    ? type.literal
+    : undefined;
+}
+
+// CRMScript compares no struct, not with another struct of its type and not with nil.
+function isStructValue(type: TypeDescription): boolean {
+  return isClassType(type) && type.dimensions === 0 && isStruct(type.literal);
 }
 
 function isArithmetic(operator: string, operands: readonly TypeDescription[]): boolean {
@@ -74,7 +82,7 @@ function isArithmetic(operator: string, operands: readonly TypeDescription[]): b
 }
 
 function isComparison(operator: string, left: TypeDescription, right: TypeDescription): boolean {
-  if (isTimeValue(left) || isTimeValue(right)) {
+  if (isTimeValue(left) || isTimeValue(right) || isStructValue(left) || isStructValue(right)) {
     return false;
   }
   if (isNilType(left) || isNilType(right)) {

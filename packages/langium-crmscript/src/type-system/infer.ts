@@ -28,6 +28,7 @@ import {
   MemberCall,
   MethodMember,
   Parameter,
+  TypeDeclaration,
   UnaryExpression,
   VariableDeclaration,
 } from "../generated/ast.js";
@@ -150,7 +151,7 @@ interface ArrayMarkers {
 }
 
 function inferMarkedClassType(
-  classItem: Class | undefined,
+  classItem: TypeDeclaration | undefined,
   markers: ArrayMarkers,
   context: InferenceContext,
 ): TypeDescription {

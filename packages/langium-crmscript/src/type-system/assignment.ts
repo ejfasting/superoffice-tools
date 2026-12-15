@@ -1,4 +1,5 @@
 import type { AstNode, DiagnosticInfo, ValidationAcceptor } from "langium";
+import { isStruct } from "../generated/ast.js";
 import {
   isClassType,
   isFunctionType,
@@ -19,8 +20,8 @@ export function isAssignable(from: TypeDescription, to: TypeDescription): boolea
     return from.dimensions === to.dimensions && from.literal === to.literal;
   }
   if (isNilType(from)) {
-    // nil fits any class, arrays included, and nothing else.
-    return isClassType(to);
+    // nil fits any class and any array, but not a struct.
+    return isClassType(to) && (to.dimensions > 0 || !isStruct(to.literal));
   }
   if (isFunctionType(from)) {
     if (!isFunctionType(to)) {
@@ -51,7 +52,7 @@ export function reportNotAssignable<N extends AstNode>(
   info: DiagnosticInfo<N>,
 ): void {
   // An unknown or erroneous value has been reported where it came from.
-  if (!(isClassType(from) || isFunctionType(from)) || !isClassType(to)) {
+  if (!(isClassType(from) || isFunctionType(from) || isNilType(from)) || !isClassType(to)) {
     return;
   }
   accept(

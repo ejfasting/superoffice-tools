@@ -16,13 +16,13 @@ import { isClassType, isEnumType } from "./type-system/descriptions.js";
 import { inferType, type InferenceContext } from "./type-system/infer.js";
 import { isDeclaredBefore } from "./declaration-order.js";
 
-// The name after a dot resolves among the members of the class or enum before the dot, which Langium's
-// default scope never sees because they are not top-level elements. Any other name resolves as in
-// Langium's default scope, among the declarations that come before it, except that the innermost
-// level that declares a name hides that name further out. The `error` and `errorLocation` variables
-// are visible only in a catch block, as the level just outside the block's own names, so a name
-// declared before the try does not hide them. Which overload a call links
-// to is the linker's choice (`CrmscriptLinker`).
+// The name after a dot resolves among the members of the class, struct or enum before the dot,
+// which Langium's default scope never sees because they are not top-level elements. Any other
+// name resolves as in Langium's default scope, among the declarations that come before it, except
+// that the innermost level that declares a name hides that name further out. The `error` and
+// `errorLocation` variables are visible only in a catch block, as the level just outside the
+// block's own names, so a name declared before the try does not hide them. Which overload a call
+// links to is the linker's choice (`CrmscriptLinker`).
 export class CrmscriptScopeProvider extends DefaultScopeProvider {
   private readonly inferenceContext: InferenceContext;
 
