@@ -42,7 +42,7 @@ import {
   describeArguments,
   fittingSignature,
   inferCall,
-} from "./type-system/call.js";
+} from "./type-system/call-arguments.js";
 import {
   canBeIndexed,
   isLegalCondition,

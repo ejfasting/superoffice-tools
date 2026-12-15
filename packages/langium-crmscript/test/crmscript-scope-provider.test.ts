@@ -188,6 +188,22 @@ describe("CrmscriptScopeProvider", () => {
     ]);
   });
 
+  it("offers only a script function, not a global of the same name, for a call", async () => {
+    const document = await parseInWorkspace(shared, "Void print(Integer n) { } print(1);");
+    const call = document.parseResult.value.elements.at(-1);
+    if (!isMemberCall(call)) throw new Error("Expected a member call.");
+    const scope = shared.ServiceRegistry.getServices(
+      document.uri,
+    ).references.ScopeProvider.getScope({
+      reference: call.element,
+      container: call,
+      property: "element",
+    });
+    const offered = scope.getElements("print").toArray();
+    expect(offered).toHaveLength(1);
+    expect(isFunctionDeclaration(offered[0].node)).toBe(true);
+  });
+
   it("resolves a script's own top-level variable and function inside a function body", async () => {
     expect(
       await errors("Integer total; Integer g() { return total; } Integer f() { return g(); }"),
