@@ -41,6 +41,10 @@ export function isLegalIndex(index: TypeDescription): boolean {
   return isUnchecked(index) || plainClass(index)?.name === "Integer";
 }
 
+export function isLegalCounter(counter: TypeDescription): boolean {
+  return isUnchecked(counter) || plainClass(counter)?.name === "Integer";
+}
+
 export function isLegalCondition(condition: TypeDescription): boolean {
   return isUnchecked(condition) || plainClass(condition)?.name === "Bool";
 }

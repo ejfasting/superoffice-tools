@@ -55,7 +55,7 @@ WhileStatement returns WhileStatement:
 ;
 
 ForStatement returns ForStatement:
-    'for' '(' counter=VariableDeclaration? ';' condition=Expression? ';' execution=Expression? ')' body=Block
+    'for' '(' (counter=VariableDeclaration | start=Expression)? ';' condition=Expression? ';' execution=Expression? ')' body=Block
 ;
 
 ReturnStatement returns ReturnStatement:

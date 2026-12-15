@@ -271,6 +271,36 @@ describe("CrmscriptValidator", () => {
     ]);
   });
 
+  it("accepts an Integer counter, declared or assigned", async () => {
+    expect(
+      await errors("Integer i; for (i = 0; i < 3; i++) { } for (Integer k = 0; k < 3; k++) { }"),
+    ).toEqual([]);
+  });
+
+  it("reports a declared for loop counter that is not an Integer", async () => {
+    expect(await errors("for (Long l = 0L; l < 3L; l++) { }")).toEqual([
+      "A for loop counter must be of type 'Integer', not 'Long'.",
+    ]);
+  });
+
+  it("reports an assigned for loop counter that is not an Integer", async () => {
+    expect(await errors('String s; for (s = "a"; ; ) { }')).toEqual([
+      "A for loop counter must be of type 'Integer', not 'String'.",
+    ]);
+  });
+
+  it("reports a wrong value in the start of a for loop only once", async () => {
+    expect(await errors('Integer i; for (i = "x"; ; ) { }')).toEqual([
+      "A value of type 'String' cannot be used where a value of type 'Integer' is expected.",
+    ]);
+  });
+
+  it("reports a for loop start that is not a declaration or an assignment", async () => {
+    const message = "The start of a for loop must be a declaration or an assignment.";
+    expect(await errors("Integer i; for (i + 1; ; ) { }")).toEqual([message]);
+    expect(await errors("Integer i; for (i += 1; ; ) { }")).toEqual([message]);
+  });
+
   it("reports a for condition that is not a Bool", async () => {
     expect(await errors("for (Integer i = 0; i; i++) { }")).toEqual([
       "A condition must be of type 'Bool', not 'Integer'.",

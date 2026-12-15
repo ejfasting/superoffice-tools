@@ -138,6 +138,13 @@ describe("crmscript-implementation grammar", () => {
     expect(syntaxErrors(document)).toEqual([]);
   });
 
+  it("accepts an assignment, a declaration or nothing as the start of a for loop", async () => {
+    for (const start of ["i = 0", "Integer i = 0", "Integer i", "a[0] = 1", ""]) {
+      const document = await parseInWorkspace(shared, `for (${start}; i < 3; i++) { }`);
+      expect(syntaxErrors(document)).toEqual([]);
+    }
+  });
+
   it("does not accept and or or as operators", async () => {
     const andDocument = await parseInWorkspace(shared, "true and false;");
     const orDocument = await parseInWorkspace(shared, "true or false;");
@@ -244,6 +251,26 @@ describe("crmscript-implementation grammar", () => {
       "{ if (a) if (c) b = 1; else b = 2; else b = 3; }",
       "Integer f() { if (a) return 1; return 2; }",
       "if (a) Integer i = 1; else if (c) String s; else b = 2;",
+    ];
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      for (const sample of samples) {
+        const { Implementation } = await createCrmscriptServices(EmptyFileSystem);
+        Implementation.parser.LangiumParser.parse(sample);
+      }
+      expect(log).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("parses the start of a for loop without reporting an ambiguity", async () => {
+    const samples = [
+      "for (i = 0; i < 3; i++) {}",
+      "for (Integer i = 0; i < 3; i++) {}",
+      "for (Integer[] a; ; ) {}",
+      "for (a[0] = 1; ; ) {}",
+      "for (;;) {}",
     ];
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {

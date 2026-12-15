@@ -28,6 +28,7 @@ import type { CrmscriptServices } from "./crmscript-module.js";
 import type { BuiltinClasses } from "./builtin/builtin-classes.js";
 import { inferType, type InferenceContext } from "./type-system/infer.js";
 import { isAssignable, reportNotAssignable } from "./type-system/assignment.js";
+import { forStartProblem } from "./type-system/for-loop.js";
 import {
   isClassType,
   isFunctionType,
@@ -63,7 +64,7 @@ export function registerValidationChecks(services: CrmscriptServices): void {
     Block: (block, accept) => validator.checkDuplicateDeclarations(block, accept),
     IfStatement: (statement, accept) => validator.checkCondition(statement, accept),
     WhileStatement: (statement, accept) => validator.checkCondition(statement, accept),
-    ForStatement: (statement, accept) => validator.checkCondition(statement, accept),
+    ForStatement: (statement, accept) => validator.checkForStatement(statement, accept),
     ReturnStatement: (statement, accept) => validator.checkReturnStatement(statement, accept),
     MemberCall: (call, accept) => validator.checkCall(call, accept),
     BreakStatement: (statement, accept) => validator.checkLoopControl(statement, "break", accept),
@@ -155,6 +156,12 @@ export class CrmscriptValidator {
         property: "index",
       });
     }
+  }
+
+  checkForStatement(statement: ForStatement, accept: ValidationAcceptor): void {
+    const problem = forStartProblem(statement, this.inferenceContext());
+    if (problem) accept("error", problem.message, problem.info);
+    this.checkCondition(statement, accept);
   }
 
   checkCondition(
