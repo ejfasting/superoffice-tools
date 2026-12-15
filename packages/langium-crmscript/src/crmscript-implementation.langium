@@ -77,7 +77,11 @@ Block returns Block:
 ;
 
 VariableDeclaration returns VariableDeclaration:
-    type=[Class:ID] (array?='[]' (arrayOfArray?='[]')?)? name=ID (assignment?='=' value=Expression)?
+    type=[Class:ID] (array?=ArrayMarker (arrayOfArray?=ArrayMarker)?)? name=ID (assignment?='=' value=Expression)?
+;
+
+ArrayMarker returns string:
+    '[]' | '[' NUMBER ']'
 ;
 
 FunctionDeclaration returns FunctionDeclaration:

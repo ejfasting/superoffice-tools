@@ -190,6 +190,11 @@ describe("type-system/infer", () => {
     expect(typeToString(infer(await parseVariable("String[][] grid;")))).toBe("String[][]");
   });
 
+  it("infers a sized array declaration like an unsized one", async () => {
+    expect(typeToString(infer(await parseVariable("String[5] a;")))).toBe("String[]");
+    expect(typeToString(infer(await parseVariable("String[5][5] g;")))).toBe("String[][]");
+  });
+
   it("infers a constructor call without arguments as its class", async () => {
     const declaration = await parseVariable("Integer i = Integer();");
 
