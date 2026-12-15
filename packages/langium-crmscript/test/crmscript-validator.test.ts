@@ -286,7 +286,7 @@ describe("CrmscriptValidator", () => {
 
   it("reports a call to a struct", async () => {
     expect(await errors("struct Car { }; Car();")).toEqual([
-      "'Car' is a struct and cannot be called.",
+      "Could not resolve reference to NamedElement named 'Car'.",
     ]);
   });
 

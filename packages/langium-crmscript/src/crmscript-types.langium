@@ -124,7 +124,10 @@ interface VariableDeclaration {
 
 type Statement = Block | IfStatement | WhileStatement | ForStatement | ForeachStatement | TryCatchStatement | ReturnStatement | ThrowStatement | BreakStatement | ContinueStatement | Expression;
 
-type Expression = BinaryExpression | UnaryExpression | PostfixExpression | MemberCall | IndexExpression | NumberExpression | StringExpression | BooleanExpression | NilExpression;
+interface ThisExpression {
+}
+
+type Expression = BinaryExpression | UnaryExpression | PostfixExpression | MemberCall | IndexExpression | NumberExpression | StringExpression | BooleanExpression | NilExpression | ThisExpression;
 
 interface Struct {
     name: string;
@@ -142,7 +145,7 @@ type ScriptElement = Statement | Declaration;
 
 type Branch = Statement | VariableDeclaration;
 
-type NamedElement = VariableDeclaration | Parameter | FunctionDeclaration | Class | MethodMember | FieldMember | Enum | EnumMember | Globals | ExceptionVariable | Struct;
+type NamedElement = VariableDeclaration | Parameter | FunctionDeclaration | Class | MethodMember | FieldMember | Enum | EnumMember | Globals | ExceptionVariable;
 
 interface DefinitionModel {
     definitionelements: DefinitionElement[];

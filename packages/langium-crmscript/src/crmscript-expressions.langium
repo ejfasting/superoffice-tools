@@ -59,12 +59,13 @@ Primary returns Expression:
     BooleanExpression |
     NumberExpression |
     NilExpression |
+    ThisExpression |
     FeatureCall
 ;
 
 FeatureCall returns Expression:
     {MemberCall}
-	(element=[NamedElement:ID] | element=[NamedElement:'this'])
+	element=[NamedElement:ID]
     // Optional function call after referencing an element
     (explicitOperationCall?='('
 	(
@@ -81,3 +82,6 @@ BooleanExpression returns BooleanExpression:
     value?='true' | 'false';
 NilExpression returns NilExpression:
     value='nil';
+// The struct whose method holds it. It is a value, not a name, so rename and references leave it alone.
+ThisExpression returns ThisExpression:
+    {ThisExpression} 'this';

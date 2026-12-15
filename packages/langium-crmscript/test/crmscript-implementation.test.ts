@@ -17,6 +17,7 @@ import {
   isPostfixExpression,
   isStringExpression,
   isStruct,
+  isThisExpression,
   isThrowStatement,
   isTryCatchStatement,
   isUnaryExpression,
@@ -226,6 +227,14 @@ describe("crmscript-implementation grammar", () => {
   it("accepts a struct declared inside a block", async () => {
     const source = 'try { struct Abc { String t; }; throw "x"; } catch { printLine(error); }';
     expect(syntaxErrors(await parseInWorkspace(shared, source))).toEqual([]);
+  });
+
+  it("parses this, in any case, as an expression that cannot be called", async () => {
+    const document = await parseInWorkspace(shared, "This.brand;");
+    expect(syntaxErrors(document)).toEqual([]);
+    const call = document.parseResult.value.elements[0];
+    expect(isMemberCall(call) && isThisExpression(call.previous)).toBe(true);
+    expect(syntaxErrors(await parseInWorkspace(shared, "this();"))).not.toEqual([]);
   });
 
   it("accepts an empty struct", async () => {

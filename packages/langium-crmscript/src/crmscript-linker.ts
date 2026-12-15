@@ -5,7 +5,7 @@ import {
   type LinkingError,
   type ReferenceInfo,
 } from "langium";
-import { isMemberCall, isStruct, type MemberCall } from "./generated/ast.js";
+import { isMemberCall, type MemberCall } from "./generated/ast.js";
 import type { CrmscriptServices } from "./crmscript-module.js";
 import type { InferenceContext } from "./type-system/infer.js";
 import {
@@ -17,8 +17,7 @@ import {
 
 // A called name links to the overload whose parameters fit the arguments, or to the first overload
 // when none fits, so the validator reports one "No overload…" error instead of an unresolved name.
-// The overloads are among the scope's candidates (`getCandidates`). A struct cannot be called, so a
-// call to a struct's name links to a function of that name, such as the one that builds it.
+// The overloads are among the scope's candidates (`getCandidates`).
 export class CrmscriptLinker extends DefaultLinker {
   private readonly inferenceContext: InferenceContext;
 
@@ -46,14 +45,14 @@ export class CrmscriptLinker extends DefaultLinker {
     refInfo: ReferenceInfo,
     call: MemberCall,
   ): AstNodeDescription {
-    const declaration = this.loadAstNode(first);
+    const declaration = first.node;
     const candidates = this.getCandidates(refInfo);
-    if (!(isCallable(declaration) || isStruct(declaration)) || isLinkingError(candidates)) {
+    if (!isCallable(declaration) || isLinkingError(candidates)) {
       return first;
     }
     const nodes = candidates.flatMap((description) => this.loadAstNode(description) ?? []);
     const overloads = overloadsAmong(nodes);
-    if (overloads.length === 0 || (overloads.length === 1 && overloads[0] === declaration)) {
+    if (overloads.length < 2) {
       return first;
     }
     const { signatures, args } = inferCall(

@@ -23,7 +23,7 @@ import {
   isPostfixExpression,
   isReturnStatement,
   isStringExpression,
-  isStruct,
+  isThisExpression,
   isUnaryExpression,
   isVariableDeclaration,
   MemberCall,
@@ -47,6 +47,7 @@ import {
   TypeDescription,
 } from "./descriptions.js";
 import { isLegalOperation } from "./operator.js";
+import { structOfThis } from "./this-expression.js";
 
 export type BuiltinClassName = "String" | "Integer" | "Long" | "Float" | "Bool" | "Void";
 
@@ -92,6 +93,10 @@ function inferNodeType(node: AstNode, context: InferenceContext): TypeDescriptio
   if (isNumberExpression(node)) return builtinType(numberClassName(node.value), context);
   if (isBooleanExpression(node)) return builtinType("Bool", context);
   if (isNilExpression(node)) return createNilType();
+  if (isThisExpression(node)) {
+    const struct = structOfThis(node);
+    return struct ? createClassType(struct) : createErrorType("'this' outside a struct", node);
+  }
   if (isFunctionDeclaration(node) || isMethodMember(node) || isGlobals(node)) {
     return inferFunctionType(node, context);
   }
@@ -99,7 +104,7 @@ function inferNodeType(node: AstNode, context: InferenceContext): TypeDescriptio
   if (isIndexExpression(node)) return inferIndexExpression(node, context);
   if (isVariableDeclaration(node) || isParameter(node)) return inferDeclaredType(node, context);
   if (isFieldMember(node) || isExceptionVariable(node)) return inferType(node.type.ref, context);
-  if (isClass(node) || isStruct(node)) return createClassType(node);
+  if (isClass(node)) return createClassType(node);
   if (isBinaryExpression(node)) return inferBinaryExpression(node, context);
   if (isUnaryExpression(node)) return inferUnaryExpression(node, context);
   if (isPostfixExpression(node)) {

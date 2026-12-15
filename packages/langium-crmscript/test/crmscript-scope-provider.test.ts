@@ -15,6 +15,7 @@ import {
   isParameter,
   isReturnStatement,
   isStruct,
+  isThisExpression,
   type NamedElement,
 } from "../src/generated/ast.js";
 import { createMemoryWorkspace, parseInWorkspace } from "./helpers/memory-workspace.js";
@@ -277,7 +278,7 @@ describe("CrmscriptScopeProvider", () => {
     ]);
   });
 
-  it("resolves this in a struct's method to the struct, and a member after it", async () => {
+  it("resolves a member after this in a struct's method", async () => {
     const source = "struct Car { String brand; String get() { return this.brand; } };";
     const document = await parseInWorkspace(shared, source);
     const struct = document.parseResult.value.elements[0];
@@ -287,19 +288,12 @@ describe("CrmscriptScopeProvider", () => {
     if (!isReturnStatement(statement) || !isMemberCall(statement.value)) {
       throw new Error("Expected a method that returns a member.");
     }
-    const previous = statement.value.previous;
-    expect(isMemberCall(previous) && previous.element?.ref).toBe(struct);
+    expect(isThisExpression(statement.value.previous)).toBe(true);
     expect(statement.value.element?.ref).toBe(field);
   });
 
   it("resolves this written in any case", async () => {
     expect(await errors("struct Car { String b; String get() { return This.b; } };")).toEqual([]);
-  });
-
-  it("does not resolve this outside a struct", async () => {
-    expect(await errors("this;")).toEqual([
-      "Could not resolve reference to NamedElement named 'this'.",
-    ]);
   });
 
   it("does not resolve a struct's member by its bare name", async () => {

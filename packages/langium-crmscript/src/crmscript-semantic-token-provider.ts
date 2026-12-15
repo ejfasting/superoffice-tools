@@ -24,7 +24,6 @@ import {
   type VariableDeclaration,
 } from "./generated/ast.js";
 import { getIncludeOrigin } from "./includes/remap.js";
-import { isThisReference } from "./type-system/struct-use.js";
 
 /**
  * Colours what the TextMate grammar cannot know: type names, the kind of thing a name refers to,
@@ -80,10 +79,6 @@ export class CrmscriptSemanticTokenProvider extends AbstractSemanticTokenProvide
   }
 
   private highlightCall(node: MemberCall, acceptor: SemanticTokenAcceptor): void {
-    // `this` is a keyword in the grammar and keeps the keyword colour.
-    if (isThisReference(node)) {
-      return;
-    }
     // Linking has finished before the editor asks for tokens; an unresolved name stays uncoloured.
     const type = tokenTypeOf(node.element?.ref);
     if (type) {
@@ -106,7 +101,6 @@ function tokenTypeOf(element: NamedElement | undefined): SemanticTokenTypes | un
   if (isEnum(element)) return SemanticTokenTypes.enum;
   if (isEnumMember(element)) return SemanticTokenTypes.enumMember;
   if (isClass(element)) return SemanticTokenTypes.class;
-  if (isStruct(element)) return SemanticTokenTypes.struct;
   return undefined;
 }
 
