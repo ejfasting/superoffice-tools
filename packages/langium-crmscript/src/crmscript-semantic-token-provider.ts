@@ -36,7 +36,7 @@ export class CrmscriptSemanticTokenProvider extends AbstractSemanticTokenProvide
       return;
     }
     if (isVariableDeclaration(node)) {
-      acceptor({ node, property: "type", type: typeTokenOf(node.type.ref) });
+      acceptor({ node, property: "type", type: declaredTypeToken(node.type.ref) });
       acceptor({
         node,
         property: "name",
@@ -45,7 +45,7 @@ export class CrmscriptSemanticTokenProvider extends AbstractSemanticTokenProvide
       });
       acceptor({ node, property: "assignment", type: SemanticTokenTypes.operator });
     } else if (isParameter(node)) {
-      acceptor({ node, property: "type", type: typeTokenOf(node.type.ref) });
+      acceptor({ node, property: "type", type: declaredTypeToken(node.type.ref) });
       acceptor({
         node,
         property: "name",
@@ -53,7 +53,7 @@ export class CrmscriptSemanticTokenProvider extends AbstractSemanticTokenProvide
         modifier: "declaration",
       });
     } else if (isFunctionDeclaration(node)) {
-      acceptor({ node, property: "returnType", type: typeTokenOf(node.returnType.ref) });
+      acceptor({ node, property: "returnType", type: declaredTypeToken(node.returnType.ref) });
       acceptor({
         node,
         property: "name",
@@ -89,7 +89,7 @@ export class CrmscriptSemanticTokenProvider extends AbstractSemanticTokenProvide
   }
 }
 
-function typeTokenOf(type: TypeDeclaration | undefined): SemanticTokenTypes {
+function declaredTypeToken(type: TypeDeclaration | undefined): SemanticTokenTypes {
   return isStruct(type) ? SemanticTokenTypes.struct : SemanticTokenTypes.class;
 }
 

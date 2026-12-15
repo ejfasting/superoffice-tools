@@ -228,13 +228,20 @@ describe("crmscript-implementation grammar", () => {
     expect(syntaxErrors(await parseInWorkspace(shared, source))).toEqual([]);
   });
 
+  it("accepts an empty struct", async () => {
+    const document = await parseInWorkspace(shared, "struct Empty { };");
+    expect(syntaxErrors(document)).toEqual([]);
+    expect(isStruct(document.parseResult.value.elements[0])).toBe(true);
+  });
+
   it("rejects a struct without its closing semicolon", async () => {
     const document = await parseInWorkspace(shared, "struct Car { String brand; }");
     expect(syntaxErrors(document)).not.toEqual([]);
   });
 
   it("accepts keywords regardless of case", async () => {
-    const source = "Struct S { }; If (TRUE) { x = NIL; } Else { While (False) { BREAK; } }";
+    const source =
+      "Struct S { String a; }; If (TRUE) { x = NIL; } Else { While (False) { BREAK; } }";
     expect(syntaxErrors(await parseInWorkspace(shared, source))).toEqual([]);
   });
 
