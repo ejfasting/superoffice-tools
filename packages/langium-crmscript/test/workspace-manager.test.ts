@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { URI, UriUtils } from "langium";
+import { BUILTIN_DOCUMENTS } from "../src/builtin/workspace-manager.js";
 import {
   createMemoryWorkspace,
   MEMORY_WORKSPACE_ROOT as ROOT,
@@ -32,5 +33,14 @@ describe("CrmscriptWorkspaceManager", () => {
         URI.parse("builtins:///library.crmscript-definition"),
       ),
     ).toBe(true);
+  });
+
+  it("loads every built-in document with its text", async () => {
+    const { shared } = await createMemoryWorkspace();
+
+    for (const builtin of BUILTIN_DOCUMENTS) {
+      const document = shared.workspace.LangiumDocuments.getDocument(builtin.uri);
+      expect(document?.textDocument.getText()).toBe(builtin.text);
+    }
   });
 });
