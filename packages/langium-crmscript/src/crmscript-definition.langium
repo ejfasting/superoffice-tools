@@ -30,7 +30,7 @@ MethodMember returns MethodMember:
 ;
 
 Parameter returns Parameter:
-    type=[Class:ID] (array?='[]' (arrayOfArray?='[]')?)? name=ID
+    type=[TypeDeclaration:ID] (array?='[]' (arrayOfArray?='[]')?)? name=ID
 ;
 
 FieldMember returns FieldMember:

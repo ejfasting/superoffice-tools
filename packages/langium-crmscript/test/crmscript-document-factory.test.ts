@@ -87,6 +87,14 @@ describe("CrmscriptDocumentFactory", () => {
     expect(getIncludeExpansion(document)?.expanded).toBe(SOURCE.replace(DIRECTIVE, VALID_CONTENT));
   });
 
+  it("substitutes the included content for a directive written in another case", async () => {
+    const source = SOURCE.replace("#include", "#Include");
+    const document = await parseWithInclude(source);
+
+    expect(document.parseResult.parserErrors).toHaveLength(0);
+    expect(declaredNames(document.parseResult.value)).toEqual(["a", "c", "b"]);
+  });
+
   it("does not expand includes inside comments or strings", async () => {
     const text = ["/*", DIRECTIVE, "*/", "// " + DIRECTIVE, "String s = '", DIRECTIVE, "';"].join(
       "\n",

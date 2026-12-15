@@ -6,7 +6,7 @@ import {
   createNilType,
 } from "../src/type-system/descriptions.js";
 import { isAssignable, reportNotAssignable } from "../src/type-system/assignment.js";
-import { createFakeClass } from "./helpers/fake-class.js";
+import { createFakeClass, createFakeStruct } from "./helpers/fake-class.js";
 
 function createFakeBinaryExpression(): BinaryExpression {
   return {
@@ -40,6 +40,19 @@ describe("type-system/assignment", () => {
 
   it("treats nil as assignable to class types", () => {
     expect(isAssignable(createNilType(), createClassType(createFakeClass("Customer")))).toBe(true);
+  });
+
+  it("does not assign nil to a struct, but does to an array of structs", () => {
+    const car = createFakeStruct("Car");
+
+    expect(isAssignable(createNilType(), createClassType(car))).toBe(false);
+    expect(isAssignable(createNilType(), createClassType(car, 1))).toBe(true);
+  });
+
+  it("assigns a struct to a Generic", () => {
+    const generic = createClassType(createFakeClass("Generic"));
+
+    expect(isAssignable(createClassType(createFakeStruct("Car")), generic)).toBe(true);
   });
 
   it("does not assign a class array to a single class", () => {

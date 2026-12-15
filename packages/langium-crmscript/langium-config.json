@@ -12,6 +12,7 @@
     {
       "id": "crmscript",
       "grammar": "src/crmscript-implementation.langium",
+      "caseInsensitive": true,
       "fileExtensions": [".crmscript"],
       "textMate": {
         "out": "../vscode-extension/syntaxes/crmscript.tmLanguage.json"

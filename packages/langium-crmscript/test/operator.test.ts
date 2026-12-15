@@ -11,7 +11,7 @@ import {
   isLegalIndex,
   isLegalOperation,
 } from "../src/type-system/operator.js";
-import { createFakeClass } from "./helpers/fake-class.js";
+import { createFakeClass, createFakeStruct } from "./helpers/fake-class.js";
 
 describe("type-system/operator", () => {
   const integer = createClassType(createFakeClass("Integer"));
@@ -28,6 +28,7 @@ describe("type-system/operator", () => {
   const integerArray = createClassType(integer.literal, 1);
   const nil = createNilType();
   const unknown = createErrorType("unknown");
+  const home = createClassType(createFakeStruct("Home"));
 
   it("allows arithmetic on two operands of the same number class", () => {
     for (const number of [integer, float, long, byte]) {
@@ -102,6 +103,22 @@ describe("type-system/operator", () => {
     const count = createFunctionType(integer, []);
     expect(isLegalOperation("+", count, integer)).toBe(false);
     expect(canBeIndexed(count)).toBe(false);
+  });
+
+  it("refuses arithmetic and logic on a struct, even one named like a built-in class", () => {
+    const integerStruct = createClassType(createFakeStruct("Integer"));
+    const boolStruct = createClassType(createFakeStruct("Bool"));
+
+    expect(isLegalOperation("+", integerStruct, integerStruct)).toBe(false);
+    expect(isLegalOperation("++", integerStruct)).toBe(false);
+    expect(isLegalOperation("&&", boolStruct, boolStruct)).toBe(false);
+  });
+
+  it("refuses comparing a struct with a struct of its type or with nil", () => {
+    expect(isLegalOperation("==", home, home)).toBe(false);
+    expect(isLegalOperation("!=", home, home)).toBe(false);
+    expect(isLegalOperation("==", home, nil)).toBe(false);
+    expect(isLegalOperation("==", nil, home)).toBe(false);
   });
 
   it("refuses arithmetic on nil", () => {

@@ -229,6 +229,67 @@ describe("CrmscriptValidator", () => {
     ]);
   });
 
+  it("accepts a struct as a variable, parameter and return type", async () => {
+    expect(
+      await errors("struct Car { String brand; }; Car c; Car f(Car p) { return p; } c = f(c);"),
+    ).toEqual([]);
+  });
+
+  it("reports nil assigned to a struct", async () => {
+    expect(await errors("struct Car { String brand; }; Car c = nil;")).toEqual([
+      "A value of type 'nil' cannot be used where a value of type 'Car' is expected.",
+    ]);
+  });
+
+  it("reports a struct assigned to a variable of another type", async () => {
+    expect(await errors("struct Car { String brand; }; Car c; Integer i = c;")).toEqual([
+      "A value of type 'Car' cannot be used where a value of type 'Integer' is expected.",
+    ]);
+  });
+
+  it("reads a field of a struct variable after a dot", async () => {
+    const source = "struct Car { String brand; }; Car c; String b = c.brand; Integer i = c.brand;";
+    expect(await errors(source)).toEqual([
+      "A value of type 'String' cannot be used where a value of type 'Integer' is expected.",
+    ]);
+  });
+
+  it("accepts a struct in a Generic", async () => {
+    expect(await errors("struct Car { String brand; }; Car c; Generic g = c;")).toEqual([]);
+  });
+
+  it("accepts indexing and looping over an array of structs", async () => {
+    expect(
+      await errors(
+        "struct Car { String brand; }; Car[] cars; Car c = cars[0]; foreach (Car x in cars) { }",
+      ),
+    ).toEqual([]);
+  });
+
+  it("reports an arithmetic operator on structs", async () => {
+    expect(await errors("struct Car { String brand; }; Car a; Car b; a + b;")).toEqual([
+      "Cannot perform operation '+' on values of type 'Car' and 'Car'.",
+    ]);
+  });
+
+  it("reports a comparison of two structs of the same type", async () => {
+    expect(await errors("struct Home { }; Home h; Home g; Bool b = h == g;")).toEqual([
+      "Cannot perform operation '==' on values of type 'Home' and 'Home'.",
+    ]);
+  });
+
+  it("reports a comparison of a struct with nil", async () => {
+    expect(await errors("struct Home { }; Home h; Bool b = h != nil;")).toEqual([
+      "Cannot perform operation '!=' on values of type 'Home' and 'nil'.",
+    ]);
+  });
+
+  it("accepts a function with the name of a struct that it returns", async () => {
+    const source =
+      'struct Car { String brand; }; Car Car(String b) { Car c; return c; } Car d = Car("Volvo");';
+    expect(await errors(source)).toEqual([]);
+  });
+
   it("reports a variable declared twice at the top level", async () => {
     expect(await errors("Integer a; String a;")).toEqual([
       "The name 'a' is already declared in this scope.",

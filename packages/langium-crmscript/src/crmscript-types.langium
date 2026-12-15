@@ -55,7 +55,7 @@ interface ReturnStatement {
 }
 
 interface FunctionDeclaration {
-    returnType: @Class;
+    returnType: @TypeDeclaration;
     array: boolean;
     arrayOfArray: boolean;
     name: string;
@@ -114,7 +114,7 @@ interface ContinueStatement {
 }
 
 interface VariableDeclaration {
-    type: @Class;
+    type: @TypeDeclaration;
     array: boolean;
     arrayOfArray: boolean;
     name: string;
@@ -126,7 +126,17 @@ type Statement = Block | IfStatement | WhileStatement | ForStatement | ForeachSt
 
 type Expression = BinaryExpression | UnaryExpression | PostfixExpression | MemberCall | IndexExpression | NumberExpression | StringExpression | BooleanExpression | NilExpression;
 
-type Declaration = VariableDeclaration | FunctionDeclaration;
+interface Struct {
+    name: string;
+    members: StructMember[];
+}
+
+type StructMember = VariableDeclaration | FunctionDeclaration;
+
+type Declaration = VariableDeclaration | FunctionDeclaration | Struct;
+
+// A script declares structs; classes come only with the built-in library.
+type TypeDeclaration = Class | Struct;
 
 type ScriptElement = Statement | Declaration;
 
@@ -157,7 +167,7 @@ interface MethodMember {
 }
 
 interface Parameter {
-    type: @Class;
+    type: @TypeDeclaration;
     array: boolean;
     arrayOfArray: boolean;
     name: string;

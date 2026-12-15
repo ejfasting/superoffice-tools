@@ -1,5 +1,5 @@
 import { AstNode } from "langium";
-import { Class, Enum, Include } from "../generated/ast.js";
+import { Enum, Include, TypeDeclaration } from "../generated/ast.js";
 
 export type TypeDescription =
   | NilTypeDescription
@@ -53,15 +53,17 @@ export function isFunctionType(item: TypeDescription): item is FunctionTypeDescr
 export type ArrayDimensions = 0 | 1 | 2;
 
 // String, Integer, Float, Bool and Void are classes from the built-in library too, so a literal
-// and a declaration of the same type share one description.
+// and a declaration of the same type share one description. A struct the script declares shares
+// this description, since it follows the same rules for arrays and assignment, except that nil
+// does not fit a struct.
 export interface ClassTypeDescription {
   readonly $type: "class";
-  readonly literal: Class;
+  readonly literal: TypeDeclaration;
   readonly dimensions: ArrayDimensions;
 }
 
 export function createClassType(
-  literal: Class,
+  literal: TypeDeclaration,
   dimensions: ArrayDimensions = 0,
 ): ClassTypeDescription {
   return {

@@ -16,6 +16,7 @@ import {
   isNumberExpression,
   isPostfixExpression,
   isStringExpression,
+  isStruct,
   isThrowStatement,
   isTryCatchStatement,
   isUnaryExpression,
@@ -214,6 +215,36 @@ describe("crmscript-implementation grammar", () => {
     expect(syntaxErrors(document)).not.toEqual([]);
   });
 
+  it("accepts a struct with fields and methods", async () => {
+    const source = "struct Car { String brand; Void print() { printLine(this.brand); } };";
+    const document = await parseInWorkspace(shared, source);
+    expect(syntaxErrors(document)).toEqual([]);
+    const struct = document.parseResult.value.elements[0];
+    expect(isStruct(struct) && struct.members.length).toBe(2);
+  });
+
+  it("accepts a struct declared inside a block", async () => {
+    const source = 'try { struct Abc { String t; }; throw "x"; } catch { printLine(error); }';
+    expect(syntaxErrors(await parseInWorkspace(shared, source))).toEqual([]);
+  });
+
+  it("accepts an empty struct", async () => {
+    const document = await parseInWorkspace(shared, "struct Empty { };");
+    expect(syntaxErrors(document)).toEqual([]);
+    expect(isStruct(document.parseResult.value.elements[0])).toBe(true);
+  });
+
+  it("rejects a struct without its closing semicolon", async () => {
+    const document = await parseInWorkspace(shared, "struct Car { String brand; }");
+    expect(syntaxErrors(document)).not.toEqual([]);
+  });
+
+  it("accepts keywords regardless of case", async () => {
+    const source =
+      "Struct S { String a; }; If (TRUE) { x = NIL; } Else { While (False) { BREAK; } }";
+    expect(syntaxErrors(await parseInWorkspace(shared, source))).toEqual([]);
+  });
+
   it("still parses an index with a number as an expression", async () => {
     expect(await parseGrouped("a[5] = x;")).toBe("(a[5] = x)");
     expect(await parseGrouped("g[1][2] = x;")).toBe("(g[1][2] = x)");
@@ -388,6 +419,23 @@ describe("crmscript-implementation grammar", () => {
       "for (a[3] = 1; ; ) {}",
       "if (c) String[5] s;",
       "if (c) a[5] = 1;",
+    ];
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      for (const sample of samples) {
+        const { Implementation } = await createCrmscriptServices(EmptyFileSystem);
+        Implementation.parser.LangiumParser.parse(sample);
+      }
+      expect(log).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("parses struct declarations without reporting an ambiguity", async () => {
+    const samples = [
+      "struct Car { String brand; String[] parts; Void print() { } };",
+      "if (true) { struct A { Integer a = 1; }; A a; }",
     ];
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
