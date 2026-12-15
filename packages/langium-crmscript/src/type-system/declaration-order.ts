@@ -1,23 +1,35 @@
 import type { AstNode } from "langium";
-import { isBlock, isFunctionDeclaration, isImplementationModel } from "../generated/ast.js";
+import {
+  isBlock,
+  isFunctionDeclaration,
+  isIfStatement,
+  isImplementationModel,
+} from "../generated/ast.js";
 
-// In a script or block a name is visible only after its declaration, and a function also in its
-// own body. Order is the index in `elements`, since code from an #include shares one text position.
+// A name is visible only after its declaration: not in its own value or an if's condition, and in
+// a script or block only from later elements. A function is visible in its own body. Order in a
+// script or block is the index in `elements`, since code from an #include shares one text position.
 export function isDeclaredBefore(declaration: AstNode, reference: AstNode): boolean {
+  if (isInside(reference, declaration)) {
+    return isFunctionDeclaration(declaration);
+  }
   const container = declaration.$container;
+  if (isIfStatement(container)) {
+    return !isInside(reference, container.condition);
+  }
   if (!isImplementationModel(container) && !isBlock(container)) {
     return true;
   }
-  const user = elementContaining(reference, container);
   const declared = declaration.$containerIndex;
-  const used = user?.$containerIndex;
-  if (declared === undefined || used === undefined) {
-    return true;
-  }
-  return declared < used || (declared === used && isFunctionDeclaration(declaration));
+  const used = elementContaining(reference, container)?.$containerIndex;
+  return declared === undefined || used === undefined || declared < used;
 }
 
-function elementContaining(node: AstNode, container: AstNode): AstNode | undefined {
+function isInside(node: AstNode, ancestor: AstNode): boolean {
+  return elementContaining(node, ancestor.$container) === ancestor;
+}
+
+function elementContaining(node: AstNode, container: AstNode | undefined): AstNode | undefined {
   let current: AstNode | undefined = node;
   while (current && current.$container !== container) {
     current = current.$container;
