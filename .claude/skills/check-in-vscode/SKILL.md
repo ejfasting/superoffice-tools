@@ -12,7 +12,8 @@ sign-in returns to the edition that started it, so the two do not interfere.
 
 ## Rules
 
-- Run it for a PR's manual checks, or when the maintainer asks. Say which checks you will run.
+- Run it before opening a PR (see "Manual checks in VS Code" in `AGENTS.md`), or when the
+  maintainer asks. Say which checks you will run.
 - Checks that only read (sign-in, listing, opening a script, diffs) need no further approval.
   Anything that writes to the tenant (upload, save, delete, create) needs the maintainer's yes
   first, naming what will change.

@@ -51,12 +51,13 @@ A change is ready for review when:
 
 - `vp check` passes with no new warnings, and `vp test` passes.
 - `vp run vscode:bundle` builds. It runs the production build that publishing uses (`vp pack --minify` in `packages/vscode-extension`), the only step that catches bundling problems; it does not publish anything.
+- The change has been checked in VS Code (see below) before the PR is opened.
 - The PR fills in `.github/pull_request_template.md`, including the manual checks in VS Code that are still needed.
 - A PR that changes what users see or do adds its entry to `packages/vscode-extension/CHANGELOG.md` (see below).
 
 ### Manual checks in VS Code
 
-The maintainer's machine can run the extension in VS Code Insiders, beside the maintainer's own VS Code, with a real SuperOffice sign-in, and an agent can drive that window from the shell. [`.claude/skills/check-in-vscode/SKILL.md`](.claude/skills/check-in-vscode/SKILL.md) says how, and what needs the maintainer's yes. Use it for a PR's manual checks or when asked; tick only the checks you ran.
+The maintainer's machine can run the extension in VS Code Insiders, beside the maintainer's own VS Code, with a real SuperOffice sign-in, and an agent can drive that window from the shell. [`.claude/skills/check-in-vscode/SKILL.md`](.claude/skills/check-in-vscode/SKILL.md) says how, and what needs the maintainer's yes. Run it before you open a PR, for every change to code that the extension or the language server runs; a change to docs, tests or CI only needs none. Run the checks again before you push a change to code that was checked. Tick only the checks you ran, and list any you could not run, with the reason, for the maintainer.
 
 ### Changelog
 
