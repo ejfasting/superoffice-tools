@@ -1,19 +1,24 @@
 import {
+  AstUtils,
   DefaultScopeProvider,
   EMPTY_SCOPE,
   type AstNode,
+  type AstNodeDescription,
   type ReferenceInfo,
   type Scope,
+  type Stream,
 } from "langium";
 import { isMemberCall } from "./generated/ast.js";
 import type { CrmscriptServices } from "./crmscript-module.js";
 import type { BuiltinClasses } from "./builtin/builtin-classes.js";
 import { isClassType, isEnumType } from "./type-system/descriptions.js";
 import { inferType } from "./type-system/infer.js";
+import { isDeclaredBefore } from "./type-system/declaration-order.js";
 
 // The name after a dot resolves among the members of the class or enum before the dot, which Langium's
-// default scope never sees because they are not top-level elements. Which overload a call links to
-// is the linker's choice (`CrmscriptLinker`).
+// default scope never sees because they are not top-level elements. Any other name resolves as in
+// Langium's default scope, among the declarations that come before it. Which overload a call links
+// to is the linker's choice (`CrmscriptLinker`).
 export class CrmscriptScopeProvider extends DefaultScopeProvider {
   private readonly builtinClasses: BuiltinClasses;
 
@@ -25,9 +30,27 @@ export class CrmscriptScopeProvider extends DefaultScopeProvider {
   override getScope(context: ReferenceInfo): Scope {
     const memberCall = context.container;
     if (context.property !== "element" || !isMemberCall(memberCall) || !memberCall.previous) {
-      return super.getScope(context);
+      return this.declaredScope(context);
     }
     return this.memberScope(memberCall.previous);
+  }
+
+  private declaredScope(context: ReferenceInfo): Scope {
+    const referenceType = this.reflection.getReferenceType(context);
+    const localSymbols = AstUtils.getDocument(context.container).localSymbols;
+    const visible = (description: AstNodeDescription): boolean =>
+      this.reflection.isSubtype(description.type, referenceType) &&
+      (!description.node || isDeclaredBefore(description.node, context.container));
+    const scopes: Stream<AstNodeDescription>[] = [];
+    for (let node: AstNode | undefined = context.container; node; node = node.$container) {
+      if (localSymbols?.has(node)) {
+        scopes.push(localSymbols.getStream(node).filter(visible));
+      }
+    }
+    return scopes.reduceRight<Scope>(
+      (outer, local) => this.createScope(local, outer),
+      this.getGlobalScope(referenceType, context),
+    );
   }
 
   private memberScope(previous: AstNode): Scope {

@@ -453,6 +453,14 @@ printLine("Postal address type = " + addressType.toString());
     expect(await errors('assertEquals(1.5, 2.5); assertEquals("a", "b");')).toEqual([]);
   });
 
+  it("checks a call only against the overloads declared before it", async () => {
+    const source =
+      'Integer f(Integer a) { return a; } f("x"); Integer f(String s) { return 1; } f("x");';
+    expect(await errors(source)).toEqual([
+      "A value of type 'String' cannot be used where a value of type 'Integer' is expected.",
+    ]);
+  });
+
   it("reports a call that fits no overload once", async () => {
     expect(await errors('Integer i; String s = i.toHex("x");')).toEqual([
       "No overload of 'toHex' takes arguments of type (String).",

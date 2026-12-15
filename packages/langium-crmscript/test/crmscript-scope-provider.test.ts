@@ -103,6 +103,32 @@ describe("CrmscriptScopeProvider", () => {
     expect(isParameter(element) && element.name).toBe("a");
   });
 
+  it("reports a variable used before its declaration", async () => {
+    expect(await errors('b = "x"; String b;')).toEqual([
+      "Could not resolve reference to NamedElement named 'b'.",
+    ]);
+  });
+
+  it("reports a function called before its declaration", async () => {
+    expect(await errors("f(); Integer f() { return 1; }")).toEqual([
+      "Could not resolve reference to NamedElement named 'f'.",
+    ]);
+  });
+
+  it("reports a variable used in a function declared before the variable", async () => {
+    expect(await errors("Integer f() { return a; } Integer a;")).toEqual([
+      "Could not resolve reference to NamedElement named 'a'.",
+    ]);
+  });
+
+  it("resolves a variable declared before the block that uses it", async () => {
+    expect(await errors('String s; { s = "a"; }')).toEqual([]);
+  });
+
+  it("resolves a function called in its own body", async () => {
+    expect(await errors("Integer f(Integer n) { return f(n); }")).toEqual([]);
+  });
+
   it("does not resolve a parameter after its function", async () => {
     expect(await errors("Integer f(Integer a) { return a; } a = 1;")).toEqual([
       "Could not resolve reference to NamedElement named 'a'.",
