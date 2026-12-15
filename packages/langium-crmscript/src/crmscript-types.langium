@@ -41,6 +41,15 @@ interface ForeachStatement {
     body: Block;
 }
 
+interface TryStatement {
+    body: Block;
+    handler: Block;
+}
+
+interface ThrowStatement {
+    value: Expression;
+}
+
 interface ReturnStatement {
     value?: Expression;
 }
@@ -113,7 +122,7 @@ interface VariableDeclaration {
     value?: Expression;
 }
 
-type Statement = Block | IfStatement | WhileStatement | ForStatement | ForeachStatement | ReturnStatement | BreakStatement | ContinueStatement | Expression;
+type Statement = Block | IfStatement | WhileStatement | ForStatement | ForeachStatement | TryStatement | ReturnStatement | ThrowStatement | BreakStatement | ContinueStatement | Expression;
 
 type Expression = BinaryExpression | UnaryExpression | PostfixExpression | MemberCall | IndexExpression | NumberExpression | StringExpression | BooleanExpression | NilExpression;
 
@@ -123,7 +132,7 @@ type ScriptElement = Statement | Declaration;
 
 type Branch = Statement | VariableDeclaration;
 
-type NamedElement = VariableDeclaration | Parameter | FunctionDeclaration | Class | MethodMember | FieldMember | Enum | EnumMember | Globals;
+type NamedElement = VariableDeclaration | Parameter | FunctionDeclaration | Class | MethodMember | FieldMember | Enum | EnumMember | Globals | ExceptionVariable;
 
 interface DefinitionModel {
     definitionelements: DefinitionElement[];
@@ -177,6 +186,15 @@ interface Globals {
     parameters: Parameter[];
 }
 
-type DefinitionElement = Class | Enum | Globals;
+interface BuiltinExceptions {
+    variables: ExceptionVariable[];
+}
+
+interface ExceptionVariable {
+    type: @Class;
+    name: string;
+}
+
+type DefinitionElement = Class | Enum | Globals | BuiltinExceptions;
 
 type ClassMember = MethodMember | FieldMember;

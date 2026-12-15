@@ -4,6 +4,9 @@ import {
   isClass,
   isEnum,
   isEnumMember,
+  isExceptionVariable,
+  isTryStatement,
+  isVariableDeclaration,
   isForeachStatement,
   isFunctionDeclaration,
   isGlobals,
@@ -222,6 +225,54 @@ describe("CrmscriptScopeProvider", () => {
   it("does not resolve a name in a foreach loop's collection to the loop variable", async () => {
     expect(await errors("foreach (String s in s) { }")).toEqual([
       "Could not resolve reference to NamedElement named 's'.",
+    ]);
+  });
+
+  async function nameInCatch(source: string): Promise<NamedElement | undefined> {
+    const document = await parseInWorkspace(shared, source);
+    const statement = document.parseResult.value.elements
+      .find(isTryStatement)
+      ?.handler.elements.at(-1);
+    if (!isMemberCall(statement)) throw new Error("Expected a name in the catch block.");
+    return statement.element?.ref;
+  }
+
+  const notResolved = (name: string): string[] => [
+    `Could not resolve reference to NamedElement named '${name}'.`,
+  ];
+
+  it("resolves error and errorLocation in a catch block to the implicit variables", async () => {
+    expect(isExceptionVariable(await nameInCatch("try { } catch { error; }"))).toBe(true);
+    expect(isExceptionVariable(await nameInCatch("try { } catch { errorLocation; }"))).toBe(true);
+  });
+
+  it("does not resolve error in the try body", async () => {
+    expect(await errors("try { error; } catch { }")).toEqual(notResolved("error"));
+  });
+
+  it("does not resolve error after the try statement", async () => {
+    expect(await errors("try { } catch { } errorLocation;")).toEqual(notResolved("errorLocation"));
+  });
+
+  it("does not resolve error outside any try statement", async () => {
+    expect(await errors("error;")).toEqual(notResolved("error"));
+  });
+
+  it("resolves a variable declared in the catch block over the implicit one", async () => {
+    const target = await nameInCatch("try { } catch { String error; error; }");
+    expect(isVariableDeclaration(target)).toBe(true);
+  });
+
+  it("resolves error in a catch block to the implicit variable when it is also declared before the try", async () => {
+    expect(isExceptionVariable(await nameInCatch("String error; try { } catch { error; }"))).toBe(
+      true,
+    );
+  });
+
+  it("gives the implicit variables the type String", async () => {
+    expect(await errors("String s; try { } catch { s = error; s = errorLocation; }")).toEqual([]);
+    expect(await errors("Integer i; try { } catch { i = error; }")).toEqual([
+      "A value of type 'String' cannot be used where a value of type 'Integer' is expected.",
     ]);
   });
 });

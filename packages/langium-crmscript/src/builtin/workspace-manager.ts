@@ -9,6 +9,7 @@ import {
 } from "langium";
 import { WorkspaceFolder } from "vscode-languageserver";
 import { builtins } from "@ejfasting/crmscript-builtins";
+import { BUILTIN_EXCEPTIONS, BUILTIN_EXCEPTIONS_URI } from "./builtin-exceptions.js";
 
 const DEFINITION_EXTENSION = ".crmscript-definition";
 
@@ -37,5 +38,6 @@ export class CrmscriptWorkspaceManager extends DefaultWorkspaceManager {
   ): Promise<void> {
     await super.loadAdditionalDocuments(folders, collector);
     collector(this.documentFactory.fromString(builtins, BUILTIN_LIBRARY_URI));
+    collector(this.documentFactory.fromString(BUILTIN_EXCEPTIONS, BUILTIN_EXCEPTIONS_URI));
   }
 }

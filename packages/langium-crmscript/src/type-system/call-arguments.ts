@@ -1,15 +1,16 @@
-import type { AstNode } from "langium";
+import type { AstNode, ValidationAcceptor } from "langium";
 import {
   isClass,
   isFunctionDeclaration,
   isGlobals,
   isMethodMember,
   type FunctionDeclaration,
+  type MemberCall,
   type Globals,
   type MethodMember,
   type Parameter,
 } from "../generated/ast.js";
-import { isAssignable } from "./assignment.js";
+import { isAssignable, reportNotAssignable } from "./assignment.js";
 import { inferType, type InferenceContext } from "./infer.js";
 import {
   isClassType,
@@ -110,4 +111,27 @@ export function inferCall(
     signatures: signatures.map((parameters) => parameters.map((p) => inferType(p, context))),
     args: args.map((arg) => inferType(arg, context)),
   };
+}
+
+export function reportArguments(
+  call: MemberCall,
+  label: string,
+  parameters: readonly TypeDescription[],
+  args: readonly TypeDescription[],
+  accept: ValidationAcceptor,
+): void {
+  if (parameters.length !== args.length) {
+    const message = `${label} takes ${argumentCount(parameters.length)}, not ${args.length}.`;
+    accept("error", message, { node: call, property: "element" });
+    return;
+  }
+  args.forEach((arg, index) => {
+    if (!argumentFits(arg, parameters[index])) {
+      reportNotAssignable(arg, parameters[index], accept, {
+        node: call,
+        property: "arguments",
+        index,
+      });
+    }
+  });
 }

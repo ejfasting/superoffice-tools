@@ -10,6 +10,7 @@ import {
   isClass,
   isEnum,
   isEnumMember,
+  isExceptionVariable,
   isFieldMember,
   isFunctionDeclaration,
   isGlobals,
@@ -95,7 +96,7 @@ function inferNodeType(node: AstNode, context: InferenceContext): TypeDescriptio
   if (isMemberCall(node)) return inferMemberCallResult(node, context);
   if (isIndexExpression(node)) return inferIndexExpression(node, context);
   if (isVariableDeclaration(node) || isParameter(node)) return inferDeclaredType(node, context);
-  if (isFieldMember(node)) return inferType(node.type.ref, context);
+  if (isFieldMember(node) || isExceptionVariable(node)) return inferType(node.type.ref, context);
   if (isClass(node)) return createClassType(node);
   if (isBinaryExpression(node)) return inferBinaryExpression(node, context);
   if (isUnaryExpression(node)) return inferUnaryExpression(node, context);

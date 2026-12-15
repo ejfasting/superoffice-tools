@@ -22,6 +22,7 @@ import {
   type Parameter,
   type PostfixExpression,
   type ReturnStatement,
+  type ThrowStatement,
   type UnaryExpression,
   type VariableDeclaration,
   type WhileStatement,
@@ -31,19 +32,14 @@ import { inferType, type InferenceContext } from "./type-system/infer.js";
 import { isAssignable, reportNotAssignable } from "./type-system/assignment.js";
 import { forStartDiagnostic } from "./type-system/for-loop.js";
 import { checkForeachTypes } from "./type-system/foreach-loop.js";
+import { checkThrowType } from "./type-system/throw-value.js";
+import { isClassType, isFunctionType, typeToString } from "./type-system/descriptions.js";
 import {
-  isClassType,
-  isFunctionType,
-  typeToString,
-  type TypeDescription,
-} from "./type-system/descriptions.js";
-import {
-  argumentCount,
-  argumentFits,
   callSignatures,
   describeArguments,
   fittingSignature,
   inferCall,
+  reportArguments,
 } from "./type-system/call-arguments.js";
 import {
   canBeIndexed,
@@ -69,6 +65,7 @@ export function registerValidationChecks(services: CrmscriptServices): void {
     ForStatement: (statement, accept) => validator.checkForStatement(statement, accept),
     ForeachStatement: (statement, accept) => validator.checkForeachStatement(statement, accept),
     ReturnStatement: (statement, accept) => validator.checkReturnStatement(statement, accept),
+    ThrowStatement: (statement, accept) => validator.checkThrowStatement(statement, accept),
     MemberCall: (call, accept) => validator.checkCall(call, accept),
     BreakStatement: (statement, accept) => validator.checkLoopControl(statement, "break", accept),
     ContinueStatement: (statement, accept) =>
@@ -239,6 +236,10 @@ export class CrmscriptValidator {
     }
   }
 
+  checkThrowStatement(statement: ThrowStatement, accept: ValidationAcceptor): void {
+    checkThrowType(statement, this.inferenceContext, accept);
+  }
+
   // A class without constructors in the library is one the reference does not describe, so a call
   // to it is not checked.
   checkCall(call: MemberCall, accept: ValidationAcceptor): void {
@@ -273,27 +274,4 @@ export class CrmscriptValidator {
     });
     return isLinkingError(found) ? [] : found.flatMap((description) => description.node ?? []);
   }
-}
-
-function reportArguments(
-  call: MemberCall,
-  label: string,
-  parameters: readonly TypeDescription[],
-  args: readonly TypeDescription[],
-  accept: ValidationAcceptor,
-): void {
-  if (parameters.length !== args.length) {
-    const message = `${label} takes ${argumentCount(parameters.length)}, not ${args.length}.`;
-    accept("error", message, { node: call, property: "element" });
-    return;
-  }
-  args.forEach((arg, index) => {
-    if (!argumentFits(arg, parameters[index])) {
-      reportNotAssignable(arg, parameters[index], accept, {
-        node: call,
-        property: "arguments",
-        index,
-      });
-    }
-  });
 }
