@@ -27,8 +27,9 @@ export function isCallable(node: AstNode | undefined): node is Callable {
 }
 
 // A call's overloads are the callables among the scope's candidates for its name. The scope offers
-// only the innermost level that declares the name, so they are all of one kind. The candidates come
-// in declaration order, which decides between overloads that fit equally well.
+// only the innermost level that declares the name, so they are all of one kind, apart from a struct
+// that shares its name with functions. The candidates come in declaration order, which decides
+// between overloads that fit equally well.
 export function overloadsAmong(candidates: readonly AstNode[]): Callable[] {
   return candidates.filter(isCallable);
 }

@@ -5,16 +5,18 @@ import {
   isFunctionDeclaration,
   isIfStatement,
   isImplementationModel,
+  isStruct,
 } from "./generated/ast.js";
 
-// A name is visible only after its declaration: not in its own value, and in a script or block only
-// from later elements. A function is visible in its own body. A declaration that is an unbraced if
-// or else branch is visible nowhere, since its scope is that branch. A foreach loop variable is
-// visible only in the loop's body. Order in a script or block is the index in `elements`, since
-// code from an #include shares one text position.
+// A name is visible only after its declaration: not in its own value, and in a script, block or
+// struct only from later elements. A function is visible in its own body, and a struct in its own
+// members. A declaration that is an unbraced if or else branch is visible nowhere, since its scope
+// is that branch. A foreach loop variable is visible only in the loop's body. Order is the index in
+// a script's or block's `elements` or a struct's `members`, since code from an #include shares one
+// text position.
 export function isDeclaredBefore(declaration: AstNode, reference: AstNode): boolean {
   if (isInside(reference, declaration)) {
-    return isFunctionDeclaration(declaration);
+    return isFunctionDeclaration(declaration) || isStruct(declaration);
   }
   const container = declaration.$container;
   if (isIfStatement(container)) {
@@ -23,7 +25,7 @@ export function isDeclaredBefore(declaration: AstNode, reference: AstNode): bool
   if (isForeachStatement(container)) {
     return isInside(reference, container.body);
   }
-  if (!isImplementationModel(container) && !isBlock(container)) {
+  if (!isImplementationModel(container) && !isBlock(container) && !isStruct(container)) {
     return true;
   }
   const declared = declaration.$containerIndex;

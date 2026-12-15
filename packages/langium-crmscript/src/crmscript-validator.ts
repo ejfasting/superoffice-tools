@@ -32,6 +32,7 @@ import { inferType, type InferenceContext } from "./type-system/infer.js";
 import { isAssignable, reportNotAssignable } from "./type-system/assignment.js";
 import { forStartDiagnostic } from "./type-system/for-loop.js";
 import { checkForeachTypes } from "./type-system/foreach-loop.js";
+import { checkStructUse } from "./type-system/struct-use.js";
 import { checkThrowType } from "./type-system/throw-value.js";
 import { isClassType, isFunctionType, typeToString } from "./type-system/descriptions.js";
 import {
@@ -243,6 +244,9 @@ export class CrmscriptValidator {
   // A class without constructors in the library is one the reference does not describe, so a call
   // to it is not checked.
   checkCall(call: MemberCall, accept: ValidationAcceptor): void {
+    if (checkStructUse(call, accept)) {
+      return;
+    }
     const target = call.element?.ref;
     const signatures = call.explicitOperationCall
       ? callSignatures(target, this.candidates(call))

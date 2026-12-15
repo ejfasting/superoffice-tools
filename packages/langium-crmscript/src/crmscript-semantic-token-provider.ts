@@ -17,11 +17,14 @@ import {
   isStruct,
   isUnaryExpression,
   isVariableDeclaration,
+  type FunctionDeclaration,
   type MemberCall,
   type NamedElement,
   type TypeDeclaration,
+  type VariableDeclaration,
 } from "./generated/ast.js";
 import { getIncludeOrigin } from "./includes/remap.js";
+import { isThisReference } from "./type-system/struct-use.js";
 
 /**
  * Colours what the TextMate grammar cannot know: type names, the kind of thing a name refers to,
@@ -40,7 +43,7 @@ export class CrmscriptSemanticTokenProvider extends AbstractSemanticTokenProvide
       acceptor({
         node,
         property: "name",
-        type: SemanticTokenTypes.variable,
+        type: variableToken(node),
         modifier: "declaration",
       });
       acceptor({ node, property: "assignment", type: SemanticTokenTypes.operator });
@@ -57,7 +60,7 @@ export class CrmscriptSemanticTokenProvider extends AbstractSemanticTokenProvide
       acceptor({
         node,
         property: "name",
-        type: SemanticTokenTypes.function,
+        type: functionToken(node),
         modifier: "declaration",
       });
     } else if (isStruct(node)) {
@@ -78,7 +81,7 @@ export class CrmscriptSemanticTokenProvider extends AbstractSemanticTokenProvide
 
   private highlightCall(node: MemberCall, acceptor: SemanticTokenAcceptor): void {
     // `this` is a keyword in the grammar and keeps the keyword colour.
-    if (node.element?.$refText === "this") {
+    if (isThisReference(node)) {
       return;
     }
     // Linking has finished before the editor asks for tokens; an unresolved name stays uncoloured.
@@ -95,12 +98,23 @@ function declaredTypeToken(type: TypeDeclaration | undefined): SemanticTokenType
 
 function tokenTypeOf(element: NamedElement | undefined): SemanticTokenTypes | undefined {
   if (isMethodMember(element)) return SemanticTokenTypes.method;
-  if (isFunctionDeclaration(element) || isGlobals(element)) return SemanticTokenTypes.function;
+  if (isFunctionDeclaration(element)) return functionToken(element);
+  if (isGlobals(element)) return SemanticTokenTypes.function;
   if (isFieldMember(element)) return SemanticTokenTypes.property;
-  if (isVariableDeclaration(element)) return SemanticTokenTypes.variable;
+  if (isVariableDeclaration(element)) return variableToken(element);
   if (isParameter(element)) return SemanticTokenTypes.parameter;
   if (isEnum(element)) return SemanticTokenTypes.enum;
   if (isEnumMember(element)) return SemanticTokenTypes.enumMember;
   if (isClass(element)) return SemanticTokenTypes.class;
+  if (isStruct(element)) return SemanticTokenTypes.struct;
   return undefined;
+}
+
+// A struct's fields and methods are coloured like a class's members.
+function variableToken(node: VariableDeclaration): SemanticTokenTypes {
+  return isStruct(node.$container) ? SemanticTokenTypes.property : SemanticTokenTypes.variable;
+}
+
+function functionToken(node: FunctionDeclaration): SemanticTokenTypes {
+  return isStruct(node.$container) ? SemanticTokenTypes.method : SemanticTokenTypes.function;
 }

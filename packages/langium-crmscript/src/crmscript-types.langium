@@ -142,7 +142,7 @@ type ScriptElement = Statement | Declaration;
 
 type Branch = Statement | VariableDeclaration;
 
-type NamedElement = VariableDeclaration | Parameter | FunctionDeclaration | Class | MethodMember | FieldMember | Enum | EnumMember | Globals | ExceptionVariable;
+type NamedElement = VariableDeclaration | Parameter | FunctionDeclaration | Class | MethodMember | FieldMember | Enum | EnumMember | Globals | ExceptionVariable | Struct;
 
 interface DefinitionModel {
     definitionelements: DefinitionElement[];

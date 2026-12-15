@@ -284,6 +284,12 @@ describe("CrmscriptValidator", () => {
     ]);
   });
 
+  it("reports a call to a struct", async () => {
+    expect(await errors("struct Car { }; Car();")).toEqual([
+      "'Car' is a struct and cannot be called.",
+    ]);
+  });
+
   it("accepts a function with the name of a struct that it returns", async () => {
     const source =
       'struct Car { String brand; }; Car Car(String b) { Car c; return c; } Car d = Car("Volvo");';

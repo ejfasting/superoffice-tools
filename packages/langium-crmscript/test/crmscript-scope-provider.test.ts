@@ -14,6 +14,7 @@ import {
   isMethodMember,
   isParameter,
   isReturnStatement,
+  isStruct,
   type NamedElement,
 } from "../src/generated/ast.js";
 import { createMemoryWorkspace, parseInWorkspace } from "./helpers/memory-workspace.js";
@@ -274,5 +275,60 @@ describe("CrmscriptScopeProvider", () => {
     expect(await errors("Integer i; try { } catch { i = error; }")).toEqual([
       "A value of type 'String' cannot be used where a value of type 'Integer' is expected.",
     ]);
+  });
+
+  it("resolves this in a struct's method to the struct, and a member after it", async () => {
+    const source = "struct Car { String brand; String get() { return this.brand; } };";
+    const document = await parseInWorkspace(shared, source);
+    const struct = document.parseResult.value.elements[0];
+    if (!isStruct(struct)) throw new Error("Expected a struct.");
+    const [field, method] = struct.members;
+    const statement = isFunctionDeclaration(method) ? method.body.elements[0] : undefined;
+    if (!isReturnStatement(statement) || !isMemberCall(statement.value)) {
+      throw new Error("Expected a method that returns a member.");
+    }
+    const previous = statement.value.previous;
+    expect(isMemberCall(previous) && previous.element?.ref).toBe(struct);
+    expect(statement.value.element?.ref).toBe(field);
+  });
+
+  it("resolves this written in any case", async () => {
+    expect(await errors("struct Car { String b; String get() { return This.b; } };")).toEqual([]);
+  });
+
+  it("does not resolve this outside a struct", async () => {
+    expect(await errors("this;")).toEqual([
+      "Could not resolve reference to NamedElement named 'this'.",
+    ]);
+  });
+
+  it("does not resolve a struct's member by its bare name", async () => {
+    expect(await errors("struct Car { String brand; String get() { return brand; } };")).toEqual([
+      "Could not resolve reference to NamedElement named 'brand'.",
+    ]);
+  });
+
+  it("resolves after this only the members declared before the use", async () => {
+    expect(await errors("struct Car { Void a() { this.b(); } Void b() { this.a(); } };")).toEqual([
+      "Could not resolve reference to NamedElement named 'b'.",
+    ]);
+  });
+
+  it("resolves after this a field only when it is declared before the use", async () => {
+    expect(await errors("struct Car { Void f() { this.x = 1; } Integer x; };")).toEqual([
+      "Could not resolve reference to NamedElement named 'x'.",
+    ]);
+  });
+
+  it("resolves every member of a struct from outside it", async () => {
+    expect(await errors("struct Car { Void a() { } Integer n; }; Car c; c.a(); c.n = 1;")).toEqual(
+      [],
+    );
+  });
+
+  it("resolves a struct's own name inside it, so its methods can return this", async () => {
+    const source =
+      'struct Car { String brand; Car named(String b) { this.brand = b; return this; } }; Car c; c.named("x").named("y");';
+    expect(await errors(source)).toEqual([]);
   });
 });
