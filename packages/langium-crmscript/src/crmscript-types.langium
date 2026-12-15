@@ -124,7 +124,10 @@ interface VariableDeclaration {
 
 type Statement = Block | IfStatement | WhileStatement | ForStatement | ForeachStatement | TryCatchStatement | ReturnStatement | ThrowStatement | BreakStatement | ContinueStatement | Expression;
 
-type Expression = BinaryExpression | UnaryExpression | PostfixExpression | MemberCall | IndexExpression | NumberExpression | StringExpression | BooleanExpression | NilExpression;
+interface ThisExpression {
+}
+
+type Expression = BinaryExpression | UnaryExpression | PostfixExpression | MemberCall | IndexExpression | NumberExpression | StringExpression | BooleanExpression | NilExpression | ThisExpression;
 
 interface Struct {
     name: string;

@@ -22,6 +22,7 @@ import {
   type Parameter,
   type PostfixExpression,
   type ReturnStatement,
+  type ThisExpression,
   type ThrowStatement,
   type UnaryExpression,
   type VariableDeclaration,
@@ -32,6 +33,7 @@ import { inferType, type InferenceContext } from "./type-system/infer.js";
 import { isAssignable, reportNotAssignable } from "./type-system/assignment.js";
 import { forStartDiagnostic } from "./type-system/for-loop.js";
 import { checkForeachTypes } from "./type-system/foreach-loop.js";
+import { checkThisPlacement } from "./type-system/this-expression.js";
 import { checkThrowType } from "./type-system/throw-value.js";
 import { isClassType, isFunctionType, typeToString } from "./type-system/descriptions.js";
 import {
@@ -66,6 +68,7 @@ export function registerValidationChecks(services: CrmscriptServices): void {
     ForeachStatement: (statement, accept) => validator.checkForeachStatement(statement, accept),
     ReturnStatement: (statement, accept) => validator.checkReturnStatement(statement, accept),
     ThrowStatement: (statement, accept) => validator.checkThrowStatement(statement, accept),
+    ThisExpression: (expr, accept) => validator.checkThisExpression(expr, accept),
     MemberCall: (call, accept) => validator.checkCall(call, accept),
     BreakStatement: (statement, accept) => validator.checkLoopControl(statement, "break", accept),
     ContinueStatement: (statement, accept) =>
@@ -238,6 +241,10 @@ export class CrmscriptValidator {
 
   checkThrowStatement(statement: ThrowStatement, accept: ValidationAcceptor): void {
     checkThrowType(statement, this.inferenceContext, accept);
+  }
+
+  checkThisExpression(expr: ThisExpression, accept: ValidationAcceptor): void {
+    checkThisPlacement(expr, accept);
   }
 
   // A class without constructors in the library is one the reference does not describe, so a call

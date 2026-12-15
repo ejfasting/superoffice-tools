@@ -81,4 +81,12 @@ describe("CrmscriptLinker", () => {
       "A value of type 'String' cannot be used where a value of type 'Integer' is expected.",
     ]);
   });
+
+  it("links a call to a struct's name to the function of that name", async () => {
+    const source = 'struct Car { }; Car Car(String b) { Car c; return c; } Car("Volvo");';
+    const document = await parseInWorkspace(shared, source);
+    const call = document.parseResult.value.elements.at(-1);
+    if (!isMemberCall(call)) throw new Error("Expected a member call.");
+    expect(isFunctionDeclaration(call.element?.ref)).toBe(true);
+  });
 });

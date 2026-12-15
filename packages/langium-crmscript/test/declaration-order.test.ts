@@ -6,6 +6,7 @@ import {
   isFunctionDeclaration,
   isIfStatement,
   isMemberCall,
+  isStruct,
   isVariableDeclaration,
   type ForeachStatement,
   type ImplementationModel,
@@ -83,5 +84,14 @@ describe("declaration-order", () => {
       const { variable, model } = await loopAndVariable("foreach (String s in a) { } s;");
       expect(isDeclaredBefore(variable, lastCall(model))).toBe(false);
     });
+  });
+
+  it("sees a struct member only after it in the struct, and the struct in its own members", async () => {
+    const [struct] = (await parse("struct S { Void a() { b(); } Void b() { a(); } };")).elements;
+    if (!isStruct(struct)) throw new Error("Expected a struct.");
+    const [a, b] = struct.members;
+    expect(isDeclaredBefore(b, lastCall(a))).toBe(false);
+    expect(isDeclaredBefore(a, lastCall(b))).toBe(true);
+    expect(isDeclaredBefore(struct, lastCall(a))).toBe(true);
   });
 });

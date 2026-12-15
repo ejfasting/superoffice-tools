@@ -23,6 +23,7 @@ import {
   isPostfixExpression,
   isReturnStatement,
   isStringExpression,
+  isThisExpression,
   isUnaryExpression,
   isVariableDeclaration,
   MemberCall,
@@ -46,6 +47,7 @@ import {
   TypeDescription,
 } from "./descriptions.js";
 import { isLegalOperation } from "./operator.js";
+import { structOfThis } from "./this-expression.js";
 
 export type BuiltinClassName = "String" | "Integer" | "Long" | "Float" | "Bool" | "Void";
 
@@ -91,6 +93,10 @@ function inferNodeType(node: AstNode, context: InferenceContext): TypeDescriptio
   if (isNumberExpression(node)) return builtinType(numberClassName(node.value), context);
   if (isBooleanExpression(node)) return builtinType("Bool", context);
   if (isNilExpression(node)) return createNilType();
+  if (isThisExpression(node)) {
+    const struct = structOfThis(node);
+    return struct ? createClassType(struct) : createErrorType("'this' outside a struct", node);
+  }
   if (isFunctionDeclaration(node) || isMethodMember(node) || isGlobals(node)) {
     return inferFunctionType(node, context);
   }

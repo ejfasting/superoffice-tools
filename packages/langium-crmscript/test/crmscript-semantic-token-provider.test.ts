@@ -68,6 +68,21 @@ describe("CrmscriptSemanticTokenProvider", () => {
     ]);
   });
 
+  it("colours a struct's fields as properties and its methods as methods, and leaves this", async () => {
+    const tokens = await highlight(
+      "struct Car { String brand; Void p() { this.brand; This.p(); } };",
+    );
+    expect(tokens.filter((token) => token.text === "brand").map((token) => token.type)).toEqual([
+      "property",
+      "property",
+    ]);
+    expect(tokens.filter((token) => token.text === "p").map((token) => token.type)).toEqual([
+      "method",
+      "method",
+    ]);
+    expect(tokens.filter((token) => token.text.toLowerCase() === "this")).toEqual([]);
+  });
+
   it("colours declared names as variable, parameter and function", async () => {
     const tokens = await highlight("Integer f(String p) { return 1; }\nInteger v = 1;");
     expect(tokens).toContainEqual({ text: "f", type: "function" });
