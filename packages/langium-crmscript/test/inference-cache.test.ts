@@ -69,6 +69,7 @@ describe("InferenceCache", () => {
     // The unresolved name makes Langium relink this script after any change in the workspace.
     const relinkedDocument = await build(relinked, "Integer b = 2; missing;");
     const kept = declaration(relinkedDocument);
+    const before = services().types.InferenceCache.get(kept);
     const link = vi.spyOn(services().references.Linker, "link");
 
     store.set(changed.toString(), "Integer a = 3;");
@@ -76,6 +77,7 @@ describe("InferenceCache", () => {
 
     expect(link).toHaveBeenCalledWith(relinkedDocument, expect.anything());
     const type = services().types.InferenceCache.get(kept);
+    expect(type).toBe(before);
     expect(type && isClassType(type) && type.literal).toBe(kept.type.ref);
     link.mockRestore();
   });
