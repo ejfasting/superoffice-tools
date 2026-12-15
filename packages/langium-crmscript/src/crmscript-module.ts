@@ -21,6 +21,8 @@ import { CrmscriptWorkspaceManager } from "./builtin/workspace-manager.js";
 import { BuiltinClasses } from "./builtin/builtin-classes.js";
 import { CrmscriptDocumentFactory } from "./includes/crmscript-document-factory.js";
 import { WorkspaceIncludeHost } from "./includes/workspace-include-host.js";
+import { InferenceCache } from "./inference-cache.js";
+import type { InferenceContext } from "./type-system/infer.js";
 export type CrmscriptSharedServices = LangiumSharedServices;
 
 const CrmscriptSharedModule: Module<
@@ -44,6 +46,8 @@ export interface CrmscriptAddedServices {
   };
   types: {
     BuiltinClasses: BuiltinClasses;
+    InferenceCache: InferenceCache;
+    InferenceContext: InferenceContext;
   };
 }
 
@@ -64,7 +68,7 @@ export const CrmscriptModule: Module<
 > = {
   validation: {
     CrmscriptValidator: (services) =>
-      new CrmscriptValidator(services.types.BuiltinClasses, services.references.Linker),
+      new CrmscriptValidator(services.types.InferenceContext, services.references.Linker),
   },
   references: {
     ScopeProvider: (services) => new CrmscriptScopeProvider(services),
@@ -72,6 +76,11 @@ export const CrmscriptModule: Module<
   },
   types: {
     BuiltinClasses: (services) => new BuiltinClasses(services.shared.workspace.IndexManager),
+    InferenceCache: (services) => new InferenceCache(services),
+    InferenceContext: (services) => ({
+      cache: services.types.InferenceCache,
+      classNamed: (name) => services.types.BuiltinClasses.classNamed(name),
+    }),
   },
 };
 
