@@ -17,7 +17,8 @@ import { isDeclaredBefore } from "./declaration-order.js";
 
 // The name after a dot resolves among the members of the class or enum before the dot, which Langium's
 // default scope never sees because they are not top-level elements. Any other name resolves as in
-// Langium's default scope, among the declarations that come before it. Which overload a call links
+// Langium's default scope, among the declarations that come before it, except that the innermost
+// level that declares a name hides that name further out. Which overload a call links
 // to is the linker's choice (`CrmscriptLinker`).
 export class CrmscriptScopeProvider extends DefaultScopeProvider {
   private readonly builtinClasses: BuiltinClasses;
@@ -36,7 +37,8 @@ export class CrmscriptScopeProvider extends DefaultScopeProvider {
   }
 
   // Repeats DefaultScopeProvider.getScope, which offers no hook to filter the local symbols, and
-  // keeps only the names declared before the reference.
+  // keeps only the names declared before the reference. Shadowing also applies to `getElements`,
+  // which gives a call's overloads, so a script function does not mix with a global of the same name.
   private declaredScope(context: ReferenceInfo): Scope {
     const referenceType = this.reflection.getReferenceType(context);
     const localSymbols = AstUtils.getDocument(context.container).localSymbols;
@@ -50,7 +52,7 @@ export class CrmscriptScopeProvider extends DefaultScopeProvider {
       }
     }
     return scopes.reduceRight<Scope>(
-      (outer, local) => this.createScope(local, outer),
+      (outer, local) => this.createScope(local, outer, { concatOuterScope: false }),
       this.getGlobalScope(referenceType, context),
     );
   }

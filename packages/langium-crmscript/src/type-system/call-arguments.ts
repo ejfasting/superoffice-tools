@@ -25,15 +25,11 @@ export function isCallable(node: AstNode | undefined): node is Callable {
   return isFunctionDeclaration(node) || isMethodMember(node) || isGlobals(node);
 }
 
-// A callable's overloads are the scope's candidates for its name that are declared next to it: in
-// one class, in the built-in library's global functions, or in one script or block, so a script
-// function does not mix with a global of the same name. The candidates come in declaration order,
-// which decides between overloads that fit equally well.
-export function overloadsAmong(candidates: readonly AstNode[], callable: Callable): Callable[] {
-  return candidates.filter(
-    (node): node is Callable =>
-      isCallable(node) && node.$type === callable.$type && node.$container === callable.$container,
-  );
+// A call's overloads are the callables among the scope's candidates for its name. The scope offers
+// only the innermost level that declares the name, so they are all of one kind. The candidates come
+// in declaration order, which decides between overloads that fit equally well.
+export function overloadsAmong(candidates: readonly AstNode[]): Callable[] {
+  return candidates.filter(isCallable);
 }
 
 // The parameter lists a call to the target is checked against: a class's constructors or the
@@ -46,7 +42,7 @@ export function callSignatures(
     return target.constructors.map((constructor) => constructor.parameters);
   }
   if (isCallable(target)) {
-    return overloadsAmong(candidates, target).map((overload) => overload.parameters);
+    return overloadsAmong(candidates).map((overload) => overload.parameters);
   }
   return undefined;
 }
