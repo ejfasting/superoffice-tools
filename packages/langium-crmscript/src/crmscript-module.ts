@@ -75,7 +75,7 @@ export const CrmscriptModule: Module<
     Linker: (services) => new CrmscriptLinker(services),
   },
   types: {
-    BuiltinClasses: (services) => new BuiltinClasses(services.shared.workspace.IndexManager),
+    BuiltinClasses: (services) => new BuiltinClasses(services.shared),
     InferenceCache: (services) => new InferenceCache(services),
     InferenceContext: (services) => ({
       cache: services.types.InferenceCache,

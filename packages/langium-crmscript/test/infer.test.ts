@@ -24,7 +24,7 @@ describe("type-system/infer", () => {
 
   beforeAll(async () => {
     ({ shared } = await createMemoryWorkspace());
-    builtinClasses = new BuiltinClasses(shared.workspace.IndexManager);
+    builtinClasses = new BuiltinClasses(shared);
   });
 
   function infer(node: AstNode | undefined): TypeDescription {
