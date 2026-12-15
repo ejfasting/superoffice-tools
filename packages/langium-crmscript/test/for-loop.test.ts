@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vite-plus/test";
+import { AstUtils } from "langium";
 import type { LangiumSharedServices } from "langium/lsp";
 import { BuiltinClasses } from "../src/builtin/builtin-classes.js";
 import { isForStatement } from "../src/generated/ast.js";
@@ -16,7 +17,7 @@ describe("type-system/for-loop", () => {
 
   async function diagnostic(source: string): Promise<ForStartDiagnostic | undefined> {
     const document = await parseInWorkspace(shared, source);
-    const statement = document.parseResult.value.elements.find(isForStatement);
+    const statement = AstUtils.streamAst(document.parseResult.value).find(isForStatement);
     if (!statement) throw new Error("Expected a for loop.");
     return forStartDiagnostic(statement, {
       cache: new Map(),
@@ -51,6 +52,27 @@ describe("type-system/for-loop", () => {
 
   it("does not judge a counter whose name is unknown", async () => {
     expect(await diagnostic("for (x = 0; ; ) {}")).toBeUndefined();
+  });
+
+  it("accepts a parameter as the counter", async () => {
+    expect(
+      await diagnostic("Integer f(Integer p) { for (p = 0; ; ) {} return p; }"),
+    ).toBeUndefined();
+  });
+
+  it("reports a counter that is not a variable", async () => {
+    const sources = [
+      "Integer[] a; for (a[0] = 1; ; ) {}",
+      "Integer f() { return 1; } for (f = 1; ; ) {}",
+      "Integer f() { return 1; } for (f() = 1; ; ) {}",
+      "Company c; for (c.id = 1; ; ) {}",
+      "for (1 = 1; ; ) {}",
+    ];
+    for (const source of sources) {
+      expect((await diagnostic(source))?.message).toBe(
+        "The counter of a for loop must be a variable.",
+      );
+    }
   });
 
   it("reports a start that is not an '=' assignment", async () => {
