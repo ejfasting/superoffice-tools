@@ -17,6 +17,7 @@ import { CrmscriptScopeProvider } from "./crmscript-scope-provider.js";
 import { CrmscriptLinker } from "./crmscript-linker.js";
 import { CrmscriptScopeComputation } from "./crmscript-scope-computation.js";
 import { CrmscriptSemanticTokenProvider } from "./crmscript-semantic-token-provider.js";
+import { CrmscriptRenameProvider } from "./crmscript-rename-provider.js";
 import { CrmscriptWorkspaceManager } from "./builtin/workspace-manager.js";
 import { CrmscriptDefinitionScopeComputation } from "./builtin/definition-scope-computation.js";
 import { BuiltinClasses } from "./builtin/builtin-classes.js";
@@ -107,6 +108,7 @@ const CrmscriptImplementationModule: Module<CrmscriptServices, PartialLangiumSer
   },
   lsp: {
     SemanticTokenProvider: (services) => new CrmscriptSemanticTokenProvider(services),
+    RenameProvider: (services) => new CrmscriptRenameProvider(services),
   },
 };
 

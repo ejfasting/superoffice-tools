@@ -2,8 +2,12 @@ import type { ValidationAcceptor } from "langium";
 import { isStruct, type MemberCall } from "../generated/ast.js";
 
 // Keywords ignore case, so `This` is the keyword too.
+export function isThisKeyword(text: string): boolean {
+  return text.toLowerCase() === "this";
+}
+
 export function isThisReference(call: MemberCall): boolean {
-  return call.element?.$refText.toLowerCase() === "this";
+  return isThisKeyword(call.element?.$refText ?? "");
 }
 
 // A struct's name only names a type: it is not a value and cannot be called. `this` is the value of
