@@ -28,7 +28,7 @@ import type { CrmscriptServices } from "./crmscript-module.js";
 import type { BuiltinClasses } from "./builtin/builtin-classes.js";
 import { inferType, type InferenceContext } from "./type-system/infer.js";
 import { isAssignable, reportNotAssignable } from "./type-system/assignment.js";
-import { forStartProblem } from "./type-system/for-loop.js";
+import { forStartDiagnostic } from "./type-system/for-loop.js";
 import {
   isClassType,
   isFunctionType,
@@ -159,8 +159,8 @@ export class CrmscriptValidator {
   }
 
   checkForStatement(statement: ForStatement, accept: ValidationAcceptor): void {
-    const problem = forStartProblem(statement, this.inferenceContext());
-    if (problem) accept("error", problem.message, problem.info);
+    const diagnostic = forStartDiagnostic(statement, this.inferenceContext());
+    if (diagnostic) accept("error", diagnostic.message, diagnostic.info);
     this.checkCondition(statement, accept);
   }
 

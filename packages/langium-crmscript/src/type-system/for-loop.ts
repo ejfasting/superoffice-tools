@@ -4,15 +4,15 @@ import { typeToString } from "./descriptions.js";
 import { inferType, type InferenceContext } from "./infer.js";
 import { isLegalIndex } from "./operator.js";
 
-export interface ForStartProblem {
+export interface ForStartDiagnostic {
   readonly message: string;
   readonly info: DiagnosticInfo<AstNode>;
 }
 
-export function forStartProblem(
+export function forStartDiagnostic(
   statement: ForStatement,
   context: InferenceContext,
-): ForStartProblem | undefined {
+): ForStartDiagnostic | undefined {
   const { counter, start } = statement;
   if (start && !(isBinaryExpression(start) && start.operator === "=")) {
     return {
