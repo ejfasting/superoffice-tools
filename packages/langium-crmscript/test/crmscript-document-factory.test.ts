@@ -36,26 +36,6 @@ const LIB_URI = UriUtils.joinPath(ROOT, LIB_PATH).toString();
 
 let documentCounter = 0;
 
-// Parses and validates `text` in a fresh workspace whose `#include "lib"` resolves to `content`.
-async function validateWithInclude(
-  text: string,
-  content: string,
-): Promise<LangiumDocument<ImplementationModel>> {
-  const { shared } = await createMemoryWorkspace({
-    [UriUtils.joinPath(ROOT, INCLUDE_MAPPING_PATH).toString()]: JSON.stringify({ lib: LIB_PATH }),
-    [LIB_URI]: content,
-  });
-  const uri = UriUtils.joinPath(ROOT, `document-${documentCounter++}.crmscript`);
-  const document = await shared.workspace.LangiumDocumentFactory.fromString<ImplementationModel>(
-    text,
-    uri,
-    Cancellation.CancellationToken.None,
-  );
-  shared.workspace.LangiumDocuments.addDocument(document);
-  await shared.workspace.DocumentBuilder.build([document], { validation: true });
-  return document;
-}
-
 function declaredNames(model: ImplementationModel): string[] {
   return model.elements.filter(isVariableDeclaration).map((d) => d.name);
 }
@@ -210,10 +190,18 @@ describe("CrmscriptDocumentFactory", () => {
   });
 
   it("reports validation errors from a real included file on the #include line", async () => {
-    const document = await validateWithInclude(
+    const { shared } = await createMemoryWorkspace({
+      [UriUtils.joinPath(ROOT, INCLUDE_MAPPING_PATH).toString()]: JSON.stringify({ lib: LIB_PATH }),
+      [LIB_URI]: "Company c; c.doesNotExist()",
+    });
+    const uri = UriUtils.joinPath(ROOT, `document-${documentCounter++}.crmscript`);
+    const document = await shared.workspace.LangiumDocumentFactory.fromString<ImplementationModel>(
       ['String a = "x";', DIRECTIVE].join("\n"),
-      "Company c; c.doesNotExist()",
+      uri,
+      Cancellation.CancellationToken.None,
     );
+    shared.workspace.LangiumDocuments.addDocument(document);
+    await shared.workspace.DocumentBuilder.build([document], { validation: true });
 
     const includeDiagnostics = (document.diagnostics ?? []).filter((d) => d.range.start.line === 1);
     const messages = includeDiagnostics.map((d) =>
@@ -226,19 +214,35 @@ describe("CrmscriptDocumentFactory", () => {
   });
 
   it("resolves a variable declared in a real included file", async () => {
-    const document = await validateWithInclude(
+    const { shared } = await createMemoryWorkspace({
+      [UriUtils.joinPath(ROOT, INCLUDE_MAPPING_PATH).toString()]: JSON.stringify({ lib: LIB_PATH }),
+      [LIB_URI]: "Integer counter;",
+    });
+    const uri = UriUtils.joinPath(ROOT, `document-${documentCounter++}.crmscript`);
+    const document = await shared.workspace.LangiumDocumentFactory.fromString<ImplementationModel>(
       [DIRECTIVE, "counter = 1;"].join("\n"),
-      "Integer counter;",
+      uri,
+      Cancellation.CancellationToken.None,
     );
+    shared.workspace.LangiumDocuments.addDocument(document);
+    await shared.workspace.DocumentBuilder.build([document], { validation: true });
 
     expect(document.diagnostics?.filter((d) => d.severity === 1)).toEqual([]);
   });
 
   it("resolves names in included code by their order in the included file", async () => {
-    const document = await validateWithInclude(
+    const { shared } = await createMemoryWorkspace({
+      [UriUtils.joinPath(ROOT, INCLUDE_MAPPING_PATH).toString()]: JSON.stringify({ lib: LIB_PATH }),
+      [LIB_URI]: "c = 2; Integer c;",
+    });
+    const uri = UriUtils.joinPath(ROOT, `document-${documentCounter++}.crmscript`);
+    const document = await shared.workspace.LangiumDocumentFactory.fromString<ImplementationModel>(
       [DIRECTIVE, "c = 3;"].join("\n"),
-      "c = 2; Integer c;",
+      uri,
+      Cancellation.CancellationToken.None,
     );
+    shared.workspace.LangiumDocuments.addDocument(document);
+    await shared.workspace.DocumentBuilder.build([document], { validation: true });
 
     expect(document.diagnostics?.map((d) => [d.message, d.range.start.line])).toEqual([
       ["Could not resolve reference to NamedElement named 'c'.", 0],

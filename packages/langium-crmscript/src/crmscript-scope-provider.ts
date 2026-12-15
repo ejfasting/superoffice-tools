@@ -13,7 +13,7 @@ import type { CrmscriptServices } from "./crmscript-module.js";
 import type { BuiltinClasses } from "./builtin/builtin-classes.js";
 import { isClassType, isEnumType } from "./type-system/descriptions.js";
 import { inferType } from "./type-system/infer.js";
-import { isDeclaredBefore } from "./type-system/declaration-order.js";
+import { isDeclaredBefore } from "./declaration-order.js";
 
 // The name after a dot resolves among the members of the class or enum before the dot, which Langium's
 // default scope never sees because they are not top-level elements. Any other name resolves as in
@@ -35,6 +35,8 @@ export class CrmscriptScopeProvider extends DefaultScopeProvider {
     return this.memberScope(memberCall.previous);
   }
 
+  // Repeats DefaultScopeProvider.getScope, which offers no hook to filter the local symbols, and
+  // keeps only the names declared before the reference.
   private declaredScope(context: ReferenceInfo): Scope {
     const referenceType = this.reflection.getReferenceType(context);
     const localSymbols = AstUtils.getDocument(context.container).localSymbols;

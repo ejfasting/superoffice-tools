@@ -4,7 +4,7 @@ import {
   isFunctionDeclaration,
   isIfStatement,
   isImplementationModel,
-} from "../generated/ast.js";
+} from "./generated/ast.js";
 
 // A name is visible only after its declaration: not in its own value or an if's condition, and in
 // a script or block only from later elements. A function is visible in its own body. Order in a
