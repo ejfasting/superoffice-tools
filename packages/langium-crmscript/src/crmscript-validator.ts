@@ -80,9 +80,8 @@ export class CrmscriptValidator {
   ) {}
 
   checkBinaryExpression(expr: BinaryExpression, accept: ValidationAcceptor): void {
-    const context = this.inferenceContext;
-    const left = inferType(expr.left, context);
-    const right = inferType(expr.right, context);
+    const left = inferType(expr.left, this.inferenceContext);
+    const right = inferType(expr.right, this.inferenceContext);
     if (!isLegalOperation(expr.operator, left, right)) {
       accept(
         "error",
@@ -100,9 +99,8 @@ export class CrmscriptValidator {
     if (!declaration.value) {
       return;
     }
-    const context = this.inferenceContext;
-    const declared = inferType(declaration, context);
-    const value = inferType(declaration.value, context);
+    const declared = inferType(declaration, this.inferenceContext);
+    const value = inferType(declaration.value, this.inferenceContext);
     if (!isAssignable(value, declared)) {
       reportNotAssignable(value, declared, accept, { node: declaration, property: "value" });
     }
@@ -140,15 +138,14 @@ export class CrmscriptValidator {
   }
 
   checkIndexExpression(expr: IndexExpression, accept: ValidationAcceptor): void {
-    const context = this.inferenceContext;
-    const receiver = inferType(expr.receiver, context);
+    const receiver = inferType(expr.receiver, this.inferenceContext);
     if (!canBeIndexed(receiver)) {
       accept("error", `Cannot index a value of type '${typeToString(receiver)}'.`, {
         node: expr,
         property: "receiver",
       });
     }
-    const index = inferType(expr.index, context);
+    const index = inferType(expr.index, this.inferenceContext);
     if (!isLegalIndex(index)) {
       accept("error", `An array index must be of type 'Integer', not '${typeToString(index)}'.`, {
         node: expr,
@@ -203,8 +200,7 @@ export class CrmscriptValidator {
     if (!declaration) {
       return;
     }
-    const context = this.inferenceContext;
-    const functionType = inferType(declaration, context);
+    const functionType = inferType(declaration, this.inferenceContext);
     // An unknown return type has been reported where it was declared.
     if (!isFunctionType(functionType) || !isClassType(functionType.returnType)) {
       return;
@@ -226,7 +222,7 @@ export class CrmscriptValidator {
       });
       return;
     }
-    const value = inferType(statement.value, context);
+    const value = inferType(statement.value, this.inferenceContext);
     if (!isAssignable(value, declared)) {
       reportNotAssignable(value, declared, accept, { node: statement, property: "value" });
     }
