@@ -247,4 +247,20 @@ describe("type-system/infer", () => {
       await inferStatement(`${declarations} agent.UpdateChatTopicUserAgent(1, "u", one);`),
     ).toBe("NSChatTopicAgent");
   });
+
+  it("leaves nothing cached for a node whose inference throws", () => {
+    const cache = new Map<AstNode, TypeDescription>();
+    const failingReference = {
+      get ref(): never {
+        throw new Error("Cyclic reference.");
+      },
+    };
+    const call: AstNode = { $type: "MemberCall" };
+    Object.assign(call, { element: failingReference, explicitOperationCall: false });
+
+    expect(() =>
+      inferType(call, { cache, classNamed: (name) => builtinClasses.classNamed(name) }),
+    ).toThrow("Cyclic reference.");
+    expect(cache.has(call)).toBe(false);
+  });
 });

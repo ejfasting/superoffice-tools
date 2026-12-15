@@ -7,7 +7,6 @@ import {
 } from "langium";
 import { isMemberCall, type MemberCall } from "./generated/ast.js";
 import type { CrmscriptServices } from "./crmscript-module.js";
-import type { BuiltinClasses } from "./builtin/builtin-classes.js";
 import type { InferenceContext } from "./type-system/infer.js";
 import { fittingSignature, inferCall, isCallable, overloadsAmong } from "./type-system/call.js";
 
@@ -15,11 +14,11 @@ import { fittingSignature, inferCall, isCallable, overloadsAmong } from "./type-
 // when none fits, so the validator reports one "No overload…" error instead of an unresolved name.
 // The overloads are among the scope's candidates (`getCandidates`).
 export class CrmscriptLinker extends DefaultLinker {
-  private readonly builtinClasses: BuiltinClasses;
+  private readonly inferenceContext: InferenceContext;
 
   constructor(services: CrmscriptServices) {
     super(services);
-    this.builtinClasses = services.types.BuiltinClasses;
+    this.inferenceContext = services.types.InferenceContext;
   }
 
   override getCandidate(refInfo: ReferenceInfo): AstNodeDescription | LinkingError {
@@ -54,16 +53,9 @@ export class CrmscriptLinker extends DefaultLinker {
     const { signatures, args } = inferCall(
       overloads.map((overload) => overload.parameters),
       call.arguments,
-      this.inferenceContext(),
+      this.inferenceContext,
     );
     const chosen = overloads[fittingSignature(signatures, args) ?? 0];
     return candidates.find((description) => this.loadAstNode(description) === chosen) ?? first;
-  }
-
-  private inferenceContext(): InferenceContext {
-    return {
-      cache: new Map(),
-      classNamed: (name) => this.builtinClasses.classNamed(name),
-    };
   }
 }

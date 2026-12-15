@@ -10,9 +10,8 @@ import {
 } from "langium";
 import { isMemberCall } from "./generated/ast.js";
 import type { CrmscriptServices } from "./crmscript-module.js";
-import type { BuiltinClasses } from "./builtin/builtin-classes.js";
 import { isClassType, isEnumType } from "./type-system/descriptions.js";
-import { inferType } from "./type-system/infer.js";
+import { inferType, type InferenceContext } from "./type-system/infer.js";
 import { isDeclaredBefore } from "./declaration-order.js";
 
 // The name after a dot resolves among the members of the class or enum before the dot, which Langium's
@@ -20,11 +19,11 @@ import { isDeclaredBefore } from "./declaration-order.js";
 // Langium's default scope, among the declarations that come before it. Which overload a call links
 // to is the linker's choice (`CrmscriptLinker`).
 export class CrmscriptScopeProvider extends DefaultScopeProvider {
-  private readonly builtinClasses: BuiltinClasses;
+  private readonly inferenceContext: InferenceContext;
 
   constructor(services: CrmscriptServices) {
     super(services);
-    this.builtinClasses = services.types.BuiltinClasses;
+    this.inferenceContext = services.types.InferenceContext;
   }
 
   override getScope(context: ReferenceInfo): Scope {
@@ -56,10 +55,7 @@ export class CrmscriptScopeProvider extends DefaultScopeProvider {
   }
 
   private memberScope(previous: AstNode): Scope {
-    const previousType = inferType(previous, {
-      cache: new Map(),
-      classNamed: (name) => this.builtinClasses.classNamed(name),
-    });
+    const previousType = inferType(previous, this.inferenceContext);
     if (isEnumType(previousType)) {
       return this.createScopeForNodes(previousType.literal.enumMembers);
     }

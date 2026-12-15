@@ -46,8 +46,14 @@ import { isLegalOperation } from "./operator.js";
 
 export type BuiltinClassName = "String" | "Integer" | "Long" | "Float" | "Bool" | "Void";
 
+export interface TypeCache {
+  get(node: AstNode): TypeDescription | undefined;
+  set(node: AstNode, type: TypeDescription): void;
+  delete(node: AstNode): void;
+}
+
 export interface InferenceContext {
-  readonly cache: Map<AstNode, TypeDescription>;
+  readonly cache: TypeCache;
   readonly classNamed: (name: BuiltinClassName) => Class | undefined;
 }
 
@@ -63,8 +69,16 @@ export function inferType(node: AstNode | undefined, context: InferenceContext):
   }
   // A reference back to the node while it is being inferred gets this error instead of looping.
   context.cache.set(node, createErrorType("Recursive definition", node));
-  const type =
-    inferNodeType(node, context) ?? createErrorType("Could not infer type for " + node.$type, node);
+  let type: TypeDescription;
+  try {
+    type =
+      inferNodeType(node, context) ??
+      createErrorType("Could not infer type for " + node.$type, node);
+  } catch (error) {
+    // Resolving a reference can throw, for example on a cycle; the placeholder must not outlive it.
+    context.cache.delete(node);
+    throw error;
+  }
   context.cache.set(node, type);
   return type;
 }

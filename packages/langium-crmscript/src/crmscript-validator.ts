@@ -25,7 +25,6 @@ import {
   type WhileStatement,
 } from "./generated/ast.js";
 import type { CrmscriptServices } from "./crmscript-module.js";
-import type { BuiltinClasses } from "./builtin/builtin-classes.js";
 import { inferType, type InferenceContext } from "./type-system/infer.js";
 import { isAssignable, reportNotAssignable } from "./type-system/assignment.js";
 import { forStartDiagnostic } from "./type-system/for-loop.js";
@@ -76,12 +75,12 @@ export function registerValidationChecks(services: CrmscriptServices): void {
 
 export class CrmscriptValidator {
   constructor(
-    private readonly builtinClasses: BuiltinClasses,
+    private readonly inferenceContext: InferenceContext,
     private readonly linker: Linker,
   ) {}
 
   checkBinaryExpression(expr: BinaryExpression, accept: ValidationAcceptor): void {
-    const context = this.inferenceContext();
+    const context = this.inferenceContext;
     const left = inferType(expr.left, context);
     const right = inferType(expr.right, context);
     if (!isLegalOperation(expr.operator, left, right)) {
@@ -101,7 +100,7 @@ export class CrmscriptValidator {
     if (!declaration.value) {
       return;
     }
-    const context = this.inferenceContext();
+    const context = this.inferenceContext;
     const declared = inferType(declaration, context);
     const value = inferType(declaration.value, context);
     if (!isAssignable(value, declared)) {
@@ -130,7 +129,7 @@ export class CrmscriptValidator {
   }
 
   checkSingleOperand(expr: UnaryExpression | PostfixExpression, accept: ValidationAcceptor): void {
-    const operand = inferType(expr.value, this.inferenceContext());
+    const operand = inferType(expr.value, this.inferenceContext);
     if (!isLegalOperation(expr.operator, operand)) {
       accept(
         "error",
@@ -141,7 +140,7 @@ export class CrmscriptValidator {
   }
 
   checkIndexExpression(expr: IndexExpression, accept: ValidationAcceptor): void {
-    const context = this.inferenceContext();
+    const context = this.inferenceContext;
     const receiver = inferType(expr.receiver, context);
     if (!canBeIndexed(receiver)) {
       accept("error", `Cannot index a value of type '${typeToString(receiver)}'.`, {
@@ -159,7 +158,7 @@ export class CrmscriptValidator {
   }
 
   checkForStatement(statement: ForStatement, accept: ValidationAcceptor): void {
-    const diagnostic = forStartDiagnostic(statement, this.inferenceContext());
+    const diagnostic = forStartDiagnostic(statement, this.inferenceContext);
     if (diagnostic) accept("error", diagnostic.message, diagnostic.info);
     this.checkCondition(statement, accept);
   }
@@ -171,7 +170,7 @@ export class CrmscriptValidator {
     if (!statement.condition) {
       return;
     }
-    const condition = inferType(statement.condition, this.inferenceContext());
+    const condition = inferType(statement.condition, this.inferenceContext);
     if (!isLegalCondition(condition)) {
       accept("error", `A condition must be of type 'Bool', not '${typeToString(condition)}'.`, {
         node: statement,
@@ -204,7 +203,7 @@ export class CrmscriptValidator {
     if (!declaration) {
       return;
     }
-    const context = this.inferenceContext();
+    const context = this.inferenceContext;
     const functionType = inferType(declaration, context);
     // An unknown return type has been reported where it was declared.
     if (!isFunctionType(functionType) || !isClassType(functionType.returnType)) {
@@ -243,7 +242,7 @@ export class CrmscriptValidator {
     if (!target || !signatures || signatures.length === 0) {
       return;
     }
-    const inferred = inferCall(signatures, call.arguments, this.inferenceContext());
+    const inferred = inferCall(signatures, call.arguments, this.inferenceContext);
     if (fittingSignature(inferred.signatures, inferred.args) !== undefined) {
       return;
     }
@@ -266,13 +265,6 @@ export class CrmscriptValidator {
       property: "element",
     });
     return isLinkingError(found) ? [] : found.flatMap((description) => description.node ?? []);
-  }
-
-  private inferenceContext(): InferenceContext {
-    return {
-      cache: new Map(),
-      classNamed: (name) => this.builtinClasses.classNamed(name),
-    };
   }
 }
 
