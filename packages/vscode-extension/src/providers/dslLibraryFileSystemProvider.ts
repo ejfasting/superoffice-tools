@@ -6,26 +6,27 @@ import {
   FileSystemError,
   FileSystemProvider,
   FileType,
+  Uri,
 } from "vscode";
-import { builtins } from "crmscript-language";
+import { BUILTIN_DOCUMENTS } from "crmscript-language";
 
 /**
- * Serves the CRMScript built-ins definition as one read-only file, so the language server and
- * "Go to Definition" can open it.
+ * Serves each CRMScript built-in definition document as a read-only file at its URI, so the
+ * language server and "Go to Definition" can open it.
  */
 export class DslLibraryFileSystemProvider implements FileSystemProvider {
-  stat(): FileStat {
+  stat(uri: Uri): FileStat {
     const date = Date.now();
     return {
       ctime: date,
       mtime: date,
-      size: Buffer.from(builtins).length,
+      size: Buffer.byteLength(builtinText(uri)),
       type: FileType.File,
     };
   }
 
-  readFile(): Uint8Array {
-    return new Uint8Array(Buffer.from(builtins));
+  readFile(uri: Uri): Uint8Array {
+    return new Uint8Array(Buffer.from(builtinText(uri)));
   }
 
   // The members below only satisfy the interface: the file never changes and cannot be written.
@@ -58,4 +59,12 @@ export class DslLibraryFileSystemProvider implements FileSystemProvider {
   rename(): void {
     throw FileSystemError.NoPermissions();
   }
+}
+
+function builtinText(uri: Uri): string {
+  const document = BUILTIN_DOCUMENTS.find((builtin) => builtin.uri.path === uri.path);
+  if (!document) {
+    throw FileSystemError.FileNotFound(uri);
+  }
+  return document.text;
 }

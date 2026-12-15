@@ -16,6 +16,8 @@ import {
   isNumberExpression,
   isPostfixExpression,
   isStringExpression,
+  isThrowStatement,
+  isTryCatchStatement,
   isUnaryExpression,
   isVariableDeclaration,
   type IfStatement,
@@ -177,6 +179,38 @@ describe("crmscript-implementation grammar", () => {
 
   it("rejects a foreach loop without a braced body", async () => {
     const document = await parseInWorkspace(shared, "foreach (String s in a) print(s);");
+    expect(syntaxErrors(document)).not.toEqual([]);
+  });
+
+  it("accepts a try with a catch", async () => {
+    const document = await parseInWorkspace(shared, "try { a; } catch { b; }");
+    expect(syntaxErrors(document)).toEqual([]);
+    expect(isTryCatchStatement(document.parseResult.value.elements[0])).toBe(true);
+  });
+
+  it("rejects a try without a catch", async () => {
+    const document = await parseInWorkspace(shared, "try { a; }");
+    expect(syntaxErrors(document)).not.toEqual([]);
+  });
+
+  it("rejects a catch with a parameter", async () => {
+    const document = await parseInWorkspace(shared, "try { a; } catch (String e) { b; }");
+    expect(syntaxErrors(document)).not.toEqual([]);
+  });
+
+  it("rejects a try or catch without braces", async () => {
+    expect(syntaxErrors(await parseInWorkspace(shared, "try a; catch { b; }"))).not.toEqual([]);
+    expect(syntaxErrors(await parseInWorkspace(shared, "try { a; } catch b;"))).not.toEqual([]);
+  });
+
+  it("accepts a throw of an expression", async () => {
+    const document = await parseInWorkspace(shared, 'throw "a" + b;');
+    expect(syntaxErrors(document)).toEqual([]);
+    expect(isThrowStatement(document.parseResult.value.elements[0])).toBe(true);
+  });
+
+  it("rejects a throw without a value", async () => {
+    const document = await parseInWorkspace(shared, "throw;");
     expect(syntaxErrors(document)).not.toEqual([]);
   });
 

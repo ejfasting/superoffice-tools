@@ -568,4 +568,16 @@ printLine("Postal address type = " + addressType.toString());
       "'twice' takes 1 argument, not 0.",
     ]);
   });
+
+  it("reports a throw of a value that is not a String", async () => {
+    expect(await errors("throw 1;")).toEqual([
+      "A throw needs a String, not a value of type 'Integer'.",
+    ]);
+  });
+
+  it("does not report a throw of an unknown name again", async () => {
+    expect(await errors("throw nothing;")).toEqual([
+      "Could not resolve reference to NamedElement named 'nothing'.",
+    ]);
+  });
 });

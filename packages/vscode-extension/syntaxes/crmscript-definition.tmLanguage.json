@@ -10,7 +10,7 @@
     },
     {
       "name": "keyword.control.crmscript-definition",
-      "match": "\\b(constructor|class|enum)\\b"
+      "match": "\\b(constructor|exceptions|class|enum)\\b"
     },
     {
       "name": "string.quoted.double.crmscript-definition",

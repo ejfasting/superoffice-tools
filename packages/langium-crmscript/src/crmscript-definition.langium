@@ -9,7 +9,8 @@ entry DefinitionModel returns DefinitionModel:
 DefinitionElement returns DefinitionElement:
     Class |
     Enum |
-    Globals ';'
+    Globals ';' |
+    BuiltinExceptions
 ;
 
 Class returns Class:
@@ -46,4 +47,12 @@ EnumMember returns EnumMember:
 
 Globals returns Globals:
     returnType=[Class:ID] (array?='[]' (arrayOfArray?='[]')?)? name=ID '(' (parameters+=Parameter (',' parameters+=Parameter)*)? ')'
+;
+
+BuiltinExceptions returns BuiltinExceptions:
+    'exceptions' '{' variables+=ExceptionVariable* '}'
+;
+
+ExceptionVariable returns ExceptionVariable:
+    type=[Class:ID] name=ID ';'
 ;

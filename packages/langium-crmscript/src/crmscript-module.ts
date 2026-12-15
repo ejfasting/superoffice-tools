@@ -18,6 +18,7 @@ import { CrmscriptLinker } from "./crmscript-linker.js";
 import { CrmscriptScopeComputation } from "./crmscript-scope-computation.js";
 import { CrmscriptSemanticTokenProvider } from "./crmscript-semantic-token-provider.js";
 import { CrmscriptWorkspaceManager } from "./builtin/workspace-manager.js";
+import { CrmscriptDefinitionScopeComputation } from "./builtin/definition-scope-computation.js";
 import { BuiltinClasses } from "./builtin/builtin-classes.js";
 import { CrmscriptDocumentFactory } from "./includes/crmscript-document-factory.js";
 import { WorkspaceIncludeHost } from "./includes/workspace-include-host.js";
@@ -85,10 +86,20 @@ export const CrmscriptModule: Module<
 };
 
 /**
- * Services for `.crmscript` documents only. Definition documents keep the default scope
- * computation, so the built-in classes, enums and global functions stay visible everywhere.
- * They also get no semantic tokens: only generated built-in definitions use that language, and
- * the TextMate grammar already colours its keywords.
+ * Services for definition documents only. They export their top-level elements, so the built-in
+ * classes, enums and global functions stay visible everywhere, and the variables of an
+ * `exceptions` block, which the scope provider offers only in a catch block.
+ */
+const CrmscriptDefinitionModule: Module<CrmscriptServices, PartialLangiumServices> = {
+  references: {
+    ScopeComputation: (services) => new CrmscriptDefinitionScopeComputation(services),
+  },
+};
+
+/**
+ * Services for `.crmscript` documents only. Definition documents get no semantic tokens: only
+ * the built-in definitions use that language, and the TextMate grammar already colours its
+ * keywords.
  */
 const CrmscriptImplementationModule: Module<CrmscriptServices, PartialLangiumServices> = {
   references: {
@@ -128,6 +139,7 @@ export async function createCrmscriptServices(context: DefaultSharedModuleContex
     createDefaultModule({ shared }),
     CrmscriptDefinitionGeneratedModule,
     CrmscriptModule,
+    CrmscriptDefinitionModule,
   );
   const Implementation = inject(
     createDefaultModule({ shared }),

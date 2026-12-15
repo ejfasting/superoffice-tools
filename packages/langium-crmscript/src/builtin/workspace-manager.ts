@@ -9,10 +9,23 @@ import {
 } from "langium";
 import { WorkspaceFolder } from "vscode-languageserver";
 import { builtins } from "@ejfasting/crmscript-builtins";
+import { BUILTIN_EXCEPTIONS, BUILTIN_EXCEPTIONS_URI } from "./builtin-exceptions.js";
 
 const DEFINITION_EXTENSION = ".crmscript-definition";
 
 export const BUILTIN_LIBRARY_URI = URI.parse("builtins:///library.crmscript-definition");
+
+export interface BuiltinDocument {
+  readonly uri: URI;
+  readonly text: string;
+}
+
+// The language server loads every one of these, and the editor serves each text at its URI so
+// "Go to Definition" can open it.
+export const BUILTIN_DOCUMENTS: readonly BuiltinDocument[] = [
+  { uri: BUILTIN_LIBRARY_URI, text: builtins },
+  { uri: BUILTIN_EXCEPTIONS_URI, text: BUILTIN_EXCEPTIONS },
+];
 
 export class CrmscriptWorkspaceManager extends DefaultWorkspaceManager {
   private documentFactory: LangiumDocumentFactory;
@@ -36,6 +49,8 @@ export class CrmscriptWorkspaceManager extends DefaultWorkspaceManager {
     collector: (document: LangiumDocument<AstNode>) => void,
   ): Promise<void> {
     await super.loadAdditionalDocuments(folders, collector);
-    collector(this.documentFactory.fromString(builtins, BUILTIN_LIBRARY_URI));
+    for (const document of BUILTIN_DOCUMENTS) {
+      collector(this.documentFactory.fromString(document.text, document.uri));
+    }
   }
 }
