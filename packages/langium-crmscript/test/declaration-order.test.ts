@@ -2,10 +2,12 @@ import { describe, expect, it } from "vite-plus/test";
 import { AstUtils, type AstNode } from "langium";
 import {
   isForStatement,
+  isForeachStatement,
   isFunctionDeclaration,
   isIfStatement,
   isMemberCall,
   isVariableDeclaration,
+  type ForeachStatement,
   type ImplementationModel,
 } from "../src/generated/ast.js";
 import { isDeclaredBefore } from "../src/declaration-order.js";
@@ -53,5 +55,33 @@ describe("declaration-order", () => {
     }
     expect(isDeclaredBefore(f.parameters[0], f)).toBe(true);
     expect(isDeclaredBefore(loop.counter, loop)).toBe(true);
+  });
+
+  describe("a foreach loop's variable", () => {
+    async function loopAndVariable(source: string): Promise<{
+      variable: AstNode;
+      loop: ForeachStatement;
+      model: ImplementationModel;
+    }> {
+      const model = await parse(source);
+      const loop = model.elements.find(isForeachStatement);
+      if (!loop) throw new Error("Expected a foreach loop.");
+      return { variable: loop.variable, loop, model };
+    }
+
+    it("is visible in the body", async () => {
+      const { variable, loop } = await loopAndVariable("foreach (String s in a) { s; }");
+      expect(isDeclaredBefore(variable, lastCall(loop.body))).toBe(true);
+    });
+
+    it("is not visible in the collection", async () => {
+      const { variable, loop } = await loopAndVariable("foreach (String s in s) { }");
+      expect(isDeclaredBefore(variable, lastCall(loop.collection))).toBe(false);
+    });
+
+    it("is not visible after the loop", async () => {
+      const { variable, model } = await loopAndVariable("foreach (String s in a) { } s;");
+      expect(isDeclaredBefore(variable, lastCall(model))).toBe(false);
+    });
   });
 });

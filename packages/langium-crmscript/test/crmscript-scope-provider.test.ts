@@ -4,6 +4,7 @@ import {
   isClass,
   isEnum,
   isEnumMember,
+  isForeachStatement,
   isFunctionDeclaration,
   isGlobals,
   isMemberCall,
@@ -208,5 +209,19 @@ describe("CrmscriptScopeProvider", () => {
     expect(
       await errors("Integer total; Integer g() { return total; } Integer f() { return g(); }"),
     ).toEqual([]);
+  });
+
+  it("resolves a name in a foreach loop's body to the loop variable", async () => {
+    const document = await parseInWorkspace(shared, "foreach (String s in a) { s; }");
+    const loop = document.parseResult.value.elements.find(isForeachStatement);
+    const statement = loop?.body.elements[0];
+    if (!loop || !isMemberCall(statement)) throw new Error("Expected a name in the loop body.");
+    expect(statement.element?.ref).toBe(loop.variable);
+  });
+
+  it("does not resolve a name in a foreach loop's collection to the loop variable", async () => {
+    expect(await errors("foreach (String s in s) { }")).toEqual([
+      "Could not resolve reference to NamedElement named 's'.",
+    ]);
   });
 });

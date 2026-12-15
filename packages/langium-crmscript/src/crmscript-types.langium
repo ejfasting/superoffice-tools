@@ -35,6 +35,12 @@ interface ForStatement {
     body: Block;
 }
 
+interface ForeachStatement {
+    variable: VariableDeclaration;
+    collection: Expression;
+    body: Block;
+}
+
 interface ReturnStatement {
     value?: Expression;
 }
@@ -107,7 +113,7 @@ interface VariableDeclaration {
     value?: Expression;
 }
 
-type Statement = Block | IfStatement | WhileStatement | ForStatement | ReturnStatement | BreakStatement | ContinueStatement | Expression;
+type Statement = Block | IfStatement | WhileStatement | ForStatement | ForeachStatement | ReturnStatement | BreakStatement | ContinueStatement | Expression;
 
 type Expression = BinaryExpression | UnaryExpression | PostfixExpression | MemberCall | IndexExpression | NumberExpression | StringExpression | BooleanExpression | NilExpression;
 

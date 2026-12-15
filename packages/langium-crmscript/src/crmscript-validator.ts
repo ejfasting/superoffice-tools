@@ -3,6 +3,7 @@ import type { AstNode, Linker } from "langium";
 import {
   isClass,
   isForStatement,
+  isForeachStatement,
   isFunctionDeclaration,
   isVariableDeclaration,
   isWhileStatement,
@@ -12,6 +13,7 @@ import {
   type CrmscriptAstType,
   type Block,
   type ForStatement,
+  type ForeachStatement,
   type FunctionDeclaration,
   type IfStatement,
   type ImplementationModel,
@@ -28,6 +30,7 @@ import type { CrmscriptServices } from "./crmscript-module.js";
 import { inferType, type InferenceContext } from "./type-system/infer.js";
 import { isAssignable, reportNotAssignable } from "./type-system/assignment.js";
 import { forStartDiagnostic } from "./type-system/for-loop.js";
+import { checkForeachTypes } from "./type-system/foreach-loop.js";
 import {
   isClassType,
   isFunctionType,
@@ -64,6 +67,7 @@ export function registerValidationChecks(services: CrmscriptServices): void {
     IfStatement: (statement, accept) => validator.checkCondition(statement, accept),
     WhileStatement: (statement, accept) => validator.checkCondition(statement, accept),
     ForStatement: (statement, accept) => validator.checkForStatement(statement, accept),
+    ForeachStatement: (statement, accept) => validator.checkForeachStatement(statement, accept),
     ReturnStatement: (statement, accept) => validator.checkReturnStatement(statement, accept),
     MemberCall: (call, accept) => validator.checkCall(call, accept),
     BreakStatement: (statement, accept) => validator.checkLoopControl(statement, "break", accept),
@@ -160,6 +164,10 @@ export class CrmscriptValidator {
     this.checkCondition(statement, accept);
   }
 
+  checkForeachStatement(statement: ForeachStatement, accept: ValidationAcceptor): void {
+    checkForeachTypes(statement, this.inferenceContext, accept);
+  }
+
   checkCondition(
     statement: IfStatement | WhileStatement | ForStatement,
     accept: ValidationAcceptor,
@@ -185,8 +193,11 @@ export class CrmscriptValidator {
   ): void {
     const enclosing = AstUtils.getContainerOfType(
       statement,
-      (node): node is WhileStatement | ForStatement | FunctionDeclaration =>
-        isWhileStatement(node) || isForStatement(node) || isFunctionDeclaration(node),
+      (node): node is WhileStatement | ForStatement | ForeachStatement | FunctionDeclaration =>
+        isWhileStatement(node) ||
+        isForStatement(node) ||
+        isForeachStatement(node) ||
+        isFunctionDeclaration(node),
     );
     if (enclosing && !isFunctionDeclaration(enclosing)) {
       return;

@@ -45,6 +45,10 @@ describe("CrmscriptValidator", () => {
     expect(await warnings(source)).toEqual([]);
   });
 
+  it("accepts a break inside a foreach loop", async () => {
+    expect(await warnings("String[] a; foreach (String s in a) { break; }")).toEqual([]);
+  });
+
   it("reports assigning a value of a different basic type", async () => {
     expect(await errors('Integer i; i = "x";')).toEqual([
       "A value of type 'String' cannot be used where a value of type 'Integer' is expected.",

@@ -8,6 +8,7 @@ import {
   isBreakStatement,
   isContinueStatement,
   isForStatement,
+  isForeachStatement,
   isIfStatement,
   isWhileStatement,
   isIndexExpression,
@@ -158,6 +159,27 @@ describe("crmscript-implementation grammar", () => {
     expect(syntaxErrors(document)).toEqual([]);
   });
 
+  it("accepts a foreach loop over a collection", async () => {
+    const document = await parseInWorkspace(shared, "foreach (String s in a) { }");
+    expect(syntaxErrors(document)).toEqual([]);
+    expect(isForeachStatement(document.parseResult.value.elements[0])).toBe(true);
+  });
+
+  it("rejects an initializer on a foreach loop's variable", async () => {
+    const document = await parseInWorkspace(shared, 'foreach (String s = "x" in a) { }');
+    expect(syntaxErrors(document)).not.toEqual([]);
+  });
+
+  it("rejects an array as a foreach loop's variable", async () => {
+    const document = await parseInWorkspace(shared, "foreach (String[] r in a) { }");
+    expect(syntaxErrors(document)).not.toEqual([]);
+  });
+
+  it("rejects a foreach loop without a braced body", async () => {
+    const document = await parseInWorkspace(shared, "foreach (String s in a) print(s);");
+    expect(syntaxErrors(document)).not.toEqual([]);
+  });
+
   it("still parses an index with a number as an expression", async () => {
     expect(await parseGrouped("a[5] = x;")).toBe("(a[5] = x)");
     expect(await parseGrouped("g[1][2] = x;")).toBe("(g[1][2] = x)");
@@ -289,6 +311,24 @@ describe("crmscript-implementation grammar", () => {
       "for (Integer[] a; ; ) {}",
       "for (a[0] = 1; ; ) {}",
       "for (;;) {}",
+    ];
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      for (const sample of samples) {
+        const { Implementation } = await createCrmscriptServices(EmptyFileSystem);
+        Implementation.parser.LangiumParser.parse(sample);
+      }
+      expect(log).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("parses foreach and for loops without reporting an ambiguity", async () => {
+    const samples = [
+      'foreach (String s in t.split(",")) {}',
+      "foreach (String s in grid[1]) {}",
+      "for (Integer i = 0; i < 3; i++) {}",
     ];
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {

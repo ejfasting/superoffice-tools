@@ -27,6 +27,7 @@ Statement returns Statement:
     IfStatement |
     WhileStatement |
     ForStatement |
+    ForeachStatement |
     ReturnStatement ';' |
     BreakStatement ';' |
     ContinueStatement ';' |
@@ -56,6 +57,14 @@ WhileStatement returns WhileStatement:
 
 ForStatement returns ForStatement:
     'for' '(' (counter=VariableDeclaration | start=Expression)? ';' condition=Expression? ';' execution=Expression? ')' body=Block
+;
+
+ForeachStatement returns ForeachStatement:
+    'foreach' '(' variable=ForeachVariable 'in' collection=Expression ')' body=Block
+;
+
+ForeachVariable returns VariableDeclaration:
+    type=[Class:ID] name=ID
 ;
 
 ReturnStatement returns ReturnStatement:
