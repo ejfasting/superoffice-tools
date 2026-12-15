@@ -302,6 +302,31 @@ describe("crmscript-implementation grammar", () => {
     }
   });
 
+  it("parses sized array declarations and numeric indexes without reporting an ambiguity", async () => {
+    const samples = [
+      "String[5] s;",
+      "String[5][5] t;",
+      "String[5][] u;",
+      "a[5] = x;",
+      "g[1][2] = x;",
+      "a[5];",
+      "for (Integer[3] a; ; ) {}",
+      "for (a[3] = 1; ; ) {}",
+      "if (c) String[5] s;",
+      "if (c) a[5] = 1;",
+    ];
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      for (const sample of samples) {
+        const { Implementation } = await createCrmscriptServices(EmptyFileSystem);
+        Implementation.parser.LangiumParser.parse(sample);
+      }
+      expect(log).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   it("parses comparisons without reporting an ambiguity", async () => {
     const samples = ["(a < b) == (c < d);", "a <= b && c != d || e > f;", "a + b >= c;"];
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
