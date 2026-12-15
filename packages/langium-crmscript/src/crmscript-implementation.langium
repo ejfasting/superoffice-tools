@@ -28,7 +28,7 @@ Statement returns Statement:
     WhileStatement |
     ForStatement |
     ForeachStatement |
-    TryStatement |
+    TryCatchStatement |
     ReturnStatement ';' |
     ThrowStatement ';' |
     BreakStatement ';' |
@@ -69,8 +69,8 @@ ForeachVariable returns VariableDeclaration:
     type=[Class:ID] name=ID
 ;
 
-TryStatement returns TryStatement:
-    'try' body=Block 'catch' handler=Block
+TryCatchStatement returns TryCatchStatement:
+    'try' tryBlock=Block 'catch' catchBlock=Block
 ;
 
 ThrowStatement returns ThrowStatement:

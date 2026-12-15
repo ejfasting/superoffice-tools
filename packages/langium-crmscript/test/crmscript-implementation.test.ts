@@ -17,7 +17,7 @@ import {
   isPostfixExpression,
   isStringExpression,
   isThrowStatement,
-  isTryStatement,
+  isTryCatchStatement,
   isUnaryExpression,
   isVariableDeclaration,
   type IfStatement,
@@ -185,7 +185,7 @@ describe("crmscript-implementation grammar", () => {
   it("accepts a try with a catch", async () => {
     const document = await parseInWorkspace(shared, "try { a; } catch { b; }");
     expect(syntaxErrors(document)).toEqual([]);
-    expect(isTryStatement(document.parseResult.value.elements[0])).toBe(true);
+    expect(isTryCatchStatement(document.parseResult.value.elements[0])).toBe(true);
   });
 
   it("rejects a try without a catch", async () => {

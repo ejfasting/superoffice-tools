@@ -41,9 +41,9 @@ interface ForeachStatement {
     body: Block;
 }
 
-interface TryStatement {
-    body: Block;
-    handler: Block;
+interface TryCatchStatement {
+    tryBlock: Block;
+    catchBlock: Block;
 }
 
 interface ThrowStatement {
@@ -122,7 +122,7 @@ interface VariableDeclaration {
     value?: Expression;
 }
 
-type Statement = Block | IfStatement | WhileStatement | ForStatement | ForeachStatement | TryStatement | ReturnStatement | ThrowStatement | BreakStatement | ContinueStatement | Expression;
+type Statement = Block | IfStatement | WhileStatement | ForStatement | ForeachStatement | TryCatchStatement | ReturnStatement | ThrowStatement | BreakStatement | ContinueStatement | Expression;
 
 type Expression = BinaryExpression | UnaryExpression | PostfixExpression | MemberCall | IndexExpression | NumberExpression | StringExpression | BooleanExpression | NilExpression;
 

@@ -9,7 +9,7 @@ import {
   type Scope,
   type Stream,
 } from "langium";
-import { ExceptionVariable, isMemberCall, isTryStatement } from "./generated/ast.js";
+import { ExceptionVariable, isMemberCall, isTryCatchStatement } from "./generated/ast.js";
 import { BUILTIN_EXCEPTIONS_URI } from "./builtin/builtin-exceptions.js";
 import type { CrmscriptServices } from "./crmscript-module.js";
 import { isClassType, isEnumType } from "./type-system/descriptions.js";
@@ -103,5 +103,5 @@ export class CrmscriptScopeProvider extends DefaultScopeProvider {
 }
 
 function isCatchHandler(node: AstNode): boolean {
-  return isTryStatement(node.$container) && node.$container.handler === node;
+  return isTryCatchStatement(node.$container) && node.$container.catchBlock === node;
 }

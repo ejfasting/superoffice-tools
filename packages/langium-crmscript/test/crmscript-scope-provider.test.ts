@@ -5,7 +5,7 @@ import {
   isEnum,
   isEnumMember,
   isExceptionVariable,
-  isTryStatement,
+  isTryCatchStatement,
   isVariableDeclaration,
   isForeachStatement,
   isFunctionDeclaration,
@@ -231,8 +231,8 @@ describe("CrmscriptScopeProvider", () => {
   async function nameInCatch(source: string): Promise<NamedElement | undefined> {
     const document = await parseInWorkspace(shared, source);
     const statement = document.parseResult.value.elements
-      .find(isTryStatement)
-      ?.handler.elements.at(-1);
+      .find(isTryCatchStatement)
+      ?.catchBlock.elements.at(-1);
     if (!isMemberCall(statement)) throw new Error("Expected a name in the catch block.");
     return statement.element?.ref;
   }
