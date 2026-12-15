@@ -230,6 +230,25 @@ describe("CrmscriptDocumentFactory", () => {
     expect(document.diagnostics?.filter((d) => d.severity === 1)).toEqual([]);
   });
 
+  it("resolves names in included code by their order in the included file", async () => {
+    const { shared } = await createMemoryWorkspace({
+      [UriUtils.joinPath(ROOT, INCLUDE_MAPPING_PATH).toString()]: JSON.stringify({ lib: LIB_PATH }),
+      [LIB_URI]: "c = 2; Integer c;",
+    });
+    const uri = UriUtils.joinPath(ROOT, `document-${documentCounter++}.crmscript`);
+    const document = await shared.workspace.LangiumDocumentFactory.fromString<ImplementationModel>(
+      [DIRECTIVE, "c = 3;"].join("\n"),
+      uri,
+      Cancellation.CancellationToken.None,
+    );
+    shared.workspace.LangiumDocuments.addDocument(document);
+    await shared.workspace.DocumentBuilder.build([document], { validation: true });
+
+    expect(document.diagnostics?.map((d) => [d.message, d.range.start.line])).toEqual([
+      ["Could not resolve reference to NamedElement named 'c'.", 0],
+    ]);
+  });
+
   it("expands includes on update() as well, via the async parse path", async () => {
     const { shared, store } = await createMemoryWorkspace({
       [UriUtils.joinPath(ROOT, INCLUDE_MAPPING_PATH).toString()]: JSON.stringify({ lib: LIB_PATH }),
