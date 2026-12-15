@@ -98,7 +98,18 @@ Commit messages are one imperative sentence that says what changed ("Fix sign-in
 
 ## Language package (`langium-crmscript`)
 
-- Follow the [Langium documentation](https://langium.org/docs/) for each concern: the grammar for syntax, scope computation and the scope provider for which names are visible, the linker for choosing among candidates, validation checks for errors, and the LSP services for editor features. Do not reach the same result through another service's internals. When existing code does, fix it in its own PR, and name the Langium page it follows.
+- Follow the [Langium documentation](https://langium.org/docs/) for each concern: the grammar for syntax, scope computation and the scope provider for which names are visible, the linker for choosing among candidates, validation checks for errors, and the LSP services for editor features. Do not reach the same result through another service's internals.
+- Before writing code for a language rule, name in the plan the Langium service that owns it, the documentation page, and the public API you will use. Look the API up in the installed version's type definitions (`node_modules/langium/lib/**/*.d.ts`), since the documentation is not versioned, and use an existing method (such as `Scope.getElements` or `Linker.getCandidates`) before writing a helper.
+- When the documentation does not cover a case, say so in the plan, name the closest Langium example or recipe (Lox, domainmodel, the scoping recipes), and ask before choosing an approach.
+- Use only Langium's public API: what `langium` exports. No fields that start with `_`, no casts to reach protected or private members, no changes to Langium's objects after it creates them. If the public API cannot do it, stop and ask.
+- Do not extend code that bypasses a Langium service. If the task needs it to change, stop, say so, and propose fixing it first in its own PR that names the Langium page it follows.
+- A rule is enforced in one place. If a change needs the same rule in a second place, stop: one of the two bypasses a Langium service.
+- Which names are visible, and the candidates for a reference, come only from scope computation and the scope provider. Do not collect declarations by walking the syntax tree (siblings, containers) anywhere else.
+- Validation checks read references the linker resolved (`ref`). They never look names up themselves.
+- When an override has to repeat a Langium default because the default has no hook for the change, say so in a comment that names the default method.
+- Cache with Langium's `DocumentCache` or `WorkspaceCache`, not a `Map` or a module-level `WeakMap`.
+- The grammar decides the shape of the syntax tree. When code would have to re-sort, regroup or rebuild structure from the tree, change the grammar instead, and use Langium's grammar features (declared types, `infix` rules) before working around them in code.
+- Text positions (`$cstNode` offsets and ranges) are for editor features such as diagnostics and hover, never for what the language means. Order comes from the tree: code from an `#include` shares the position of its directive.
 - Change the grammar in `src/*.langium`, then run `vp run langium:generate`. Never edit the generated files.
 - Services are registered through Langium's dependency injection in `crmscript-module.ts`: declare them in `CrmscriptAddedServices` (or override a Langium default in the module) and create them there. Other code receives them through the services object, never with `new`.
 - Validation checks are methods on `CrmscriptValidator`, registered in `registerValidationChecks`. Their messages follow the rules for user-facing text: a full sentence that ends with a period.
@@ -218,3 +229,5 @@ Each folder under `packages/vscode-extension/src/` has one job:
 - Name each test file after the module it tests (`shared/superoffice/paging.ts` → `test/paging.test.ts`). `test/` stays flat; it does not mirror the folders in `src/`, one module per file.
 - Shared fakes and builders go in `test/helpers/`. Do not copy a helper into a second test file.
 - Test behaviour, not constants or one-line wrappers. One test per behaviour.
+- Existing tests describe the intended behaviour. A cleanup or refactor must pass them unchanged. Do not change an expectation, delete or skip a test, loosen an assertion or rewrite how a test reaches its node without the maintainer's yes. If a test seems to need a change, list each one and why in the plan, and wait.
+- New behaviour gets new tests. Do not edit an existing test to fit new behaviour unless the plan names it and the maintainer agreed.
