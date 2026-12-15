@@ -1,12 +1,4 @@
-import {
-  AstUtils,
-  DeepPartial,
-  DocumentCache,
-  LangiumSharedCoreServices,
-  type AstNode,
-  type Module,
-  inject,
-} from "langium";
+import { DeepPartial, LangiumSharedCoreServices, type Module, inject } from "langium";
 import {
   createDefaultModule,
   createDefaultSharedModule,
@@ -29,8 +21,8 @@ import { CrmscriptWorkspaceManager } from "./builtin/workspace-manager.js";
 import { BuiltinClasses } from "./builtin/builtin-classes.js";
 import { CrmscriptDocumentFactory } from "./includes/crmscript-document-factory.js";
 import { WorkspaceIncludeHost } from "./includes/workspace-include-host.js";
-import type { InferenceContext, TypeCache } from "./type-system/infer.js";
-import type { TypeDescription } from "./type-system/descriptions.js";
+import { InferenceCache } from "./inference-cache.js";
+import type { InferenceContext } from "./type-system/infer.js";
 export type CrmscriptSharedServices = LangiumSharedServices;
 
 const CrmscriptSharedModule: Module<
@@ -54,6 +46,7 @@ export interface CrmscriptAddedServices {
   };
   types: {
     BuiltinClasses: BuiltinClasses;
+    InferenceCache: InferenceCache;
     InferenceContext: InferenceContext;
   };
 }
@@ -83,35 +76,13 @@ export const CrmscriptModule: Module<
   },
   types: {
     BuiltinClasses: (services) => new BuiltinClasses(services.shared.workspace.IndexManager),
+    InferenceCache: (services) => new InferenceCache(services),
     InferenceContext: (services) => ({
-      cache: documentTypeCache(new DocumentCache(services.shared)),
+      cache: services.types.InferenceCache,
       classNamed: (name) => services.types.BuiltinClasses.classNamed(name),
     }),
   },
 };
-
-// A node's type is kept with the node's own document and dropped when that document changes. A
-// script that is only relinked keeps its types: scripts export no names, so a relinked script links
-// to the same declarations again, and the built-in definitions never change while the server runs.
-// A node outside any document is not cached.
-function documentTypeCache(cache: DocumentCache<AstNode, TypeDescription>): TypeCache {
-  const documentOf = (node: AstNode): string | undefined =>
-    AstUtils.findRootNode(node).$document?.uri.toString();
-  return {
-    get: (node) => {
-      const document = documentOf(node);
-      return document === undefined ? undefined : cache.get(document, node);
-    },
-    set: (node, type) => {
-      const document = documentOf(node);
-      if (document !== undefined) cache.set(document, node, type);
-    },
-    delete: (node) => {
-      const document = documentOf(node);
-      if (document !== undefined) cache.delete(document, node);
-    },
-  };
-}
 
 /**
  * Services for `.crmscript` documents only. Definition documents keep the default scope

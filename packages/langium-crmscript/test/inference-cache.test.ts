@@ -10,7 +10,7 @@ import {
 import { typeToString } from "../src/type-system/descriptions.js";
 import { createMemoryWorkspace, MEMORY_WORKSPACE_ROOT } from "./helpers/memory-workspace.js";
 
-describe("CrmscriptModule inference cache", () => {
+describe("InferenceCache", () => {
   let shared: LangiumSharedServices;
   let store: Map<string, string>;
   const edited = UriUtils.joinPath(MEMORY_WORKSPACE_ROOT, "edited.crmscript");
@@ -39,7 +39,7 @@ describe("CrmscriptModule inference cache", () => {
   function cachedType(node: VariableDeclaration): string | undefined {
     // Every `.crmscript` document is served by the services `createCrmscriptServices` builds.
     const services = shared.ServiceRegistry.getServices(edited) as CrmscriptServices;
-    const type = services.types.InferenceContext.cache.get(node);
+    const type = services.types.InferenceCache.get(node);
     return type && typeToString(type);
   }
 
