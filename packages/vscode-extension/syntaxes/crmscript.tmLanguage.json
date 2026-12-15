@@ -10,7 +10,7 @@
     },
     {
       "name": "keyword.control.crmscript",
-      "match": "\\b(continue|return|break|false|while|else|this|true|for|nil|if)\\b|\\B(#setLanguageLevel|#include)\\b"
+      "match": "\\b(continue|foreach|return|break|false|while|else|this|true|for|nil|if|in)\\b|\\B(#setLanguageLevel|#include)\\b"
     },
     {
       "name": "string.quoted.double.crmscript",

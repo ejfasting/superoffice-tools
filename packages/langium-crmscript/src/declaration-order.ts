@@ -1,6 +1,7 @@
 import type { AstNode } from "langium";
 import {
   isBlock,
+  isForeachStatement,
   isFunctionDeclaration,
   isIfStatement,
   isImplementationModel,
@@ -8,8 +9,9 @@ import {
 
 // A name is visible only after its declaration: not in its own value, and in a script or block only
 // from later elements. A function is visible in its own body. A declaration that is an unbraced if
-// or else branch is visible nowhere, since its scope is that branch. Order in a script or block is
-// the index in `elements`, since code from an #include shares one text position.
+// or else branch is visible nowhere, since its scope is that branch. A foreach loop variable is
+// visible only in the loop's body. Order in a script or block is the index in `elements`, since
+// code from an #include shares one text position.
 export function isDeclaredBefore(declaration: AstNode, reference: AstNode): boolean {
   if (isInside(reference, declaration)) {
     return isFunctionDeclaration(declaration);
@@ -17,6 +19,9 @@ export function isDeclaredBefore(declaration: AstNode, reference: AstNode): bool
   const container = declaration.$container;
   if (isIfStatement(container)) {
     return false;
+  }
+  if (isForeachStatement(container)) {
+    return isInside(reference, container.body);
   }
   if (!isImplementationModel(container) && !isBlock(container)) {
     return true;

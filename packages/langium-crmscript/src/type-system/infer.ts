@@ -32,6 +32,7 @@ import {
 } from "../generated/ast.js";
 import {
   ArrayDimensions,
+  ClassTypeDescription,
   createClassType,
   createEnumType,
   createErrorType,
@@ -169,7 +170,11 @@ function inferIndexExpression(node: IndexExpression, context: InferenceContext):
   if (!isClassType(receiver) || receiver.dimensions === 0) {
     return createErrorType("Only an array can be indexed", node);
   }
-  return createClassType(receiver.literal, receiver.dimensions === 2 ? 1 : 0);
+  return elementType(receiver);
+}
+
+export function elementType(array: ClassTypeDescription): TypeDescription {
+  return createClassType(array.literal, array.dimensions === 2 ? 1 : 0);
 }
 
 function inferMemberCallResult(node: MemberCall, context: InferenceContext): TypeDescription {
