@@ -2,7 +2,7 @@ import type { AstNode, DiagnosticInfo } from "langium";
 import { isBinaryExpression, type ForStatement } from "../generated/ast.js";
 import { typeToString } from "./descriptions.js";
 import { inferType, type InferenceContext } from "./infer.js";
-import { isLegalCounter } from "./operator.js";
+import { isLegalIndex } from "./operator.js";
 
 export interface ForStartProblem {
   readonly message: string;
@@ -16,7 +16,7 @@ export function forStartProblem(
   const { counter, start } = statement;
   if (start && !(isBinaryExpression(start) && start.operator === "=")) {
     return {
-      message: "The start of a for loop must be a declaration or an assignment.",
+      message: "The start of a for loop must be a declaration or an '=' assignment.",
       info: { node: statement, property: "start" },
     };
   }
@@ -25,11 +25,11 @@ export function forStartProblem(
     return undefined;
   }
   const type = inferType(target, context);
-  if (isLegalCounter(type)) {
+  if (isLegalIndex(type)) {
     return undefined;
   }
   return {
     message: `A for loop counter must be of type 'Integer', not '${typeToString(type)}'.`,
-    info: { node: target },
+    info: counter ? { node: counter, property: "type" } : { node: target },
   };
 }

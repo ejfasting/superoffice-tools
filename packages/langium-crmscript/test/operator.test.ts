@@ -8,7 +8,6 @@ import {
 import {
   canBeIndexed,
   isLegalCondition,
-  isLegalCounter,
   isLegalIndex,
   isLegalOperation,
 } from "../src/type-system/operator.js";
@@ -128,15 +127,6 @@ describe("type-system/operator", () => {
     expect(isLegalIndex(integer)).toBe(true);
     expect(isLegalIndex(string)).toBe(false);
     expect(isLegalIndex(long)).toBe(false);
-  });
-
-  it("takes only an Integer as a loop counter", () => {
-    expect(isLegalCounter(integer)).toBe(true);
-    expect(isLegalCounter(long)).toBe(false);
-    expect(isLegalCounter(string)).toBe(false);
-    expect(isLegalCounter(integerArray)).toBe(false);
-    expect(isLegalCounter(unknown)).toBe(true);
-    expect(isLegalCounter(generic)).toBe(true);
   });
 
   it("takes a Bool as a condition", () => {

@@ -296,7 +296,7 @@ describe("CrmscriptValidator", () => {
   });
 
   it("reports a for loop start that is not a declaration or an assignment", async () => {
-    const message = "The start of a for loop must be a declaration or an assignment.";
+    const message = "The start of a for loop must be a declaration or an '=' assignment.";
     expect(await errors("Integer i; for (i + 1; ; ) { }")).toEqual([message]);
     expect(await errors("Integer i; for (i += 1; ; ) { }")).toEqual([message]);
   });
