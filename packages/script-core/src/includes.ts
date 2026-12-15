@@ -9,6 +9,7 @@ interface Directive {
 
 // A directive is a line holding only `#include "name"`, outside line comments, block comments
 // and string literals. A block comment or string without a closing delimiter is not one.
+// CRMScript matches keywords without regard to case, so `#Include` is a directive too.
 function findDirectives(text: string): Directive[] {
   const directives: Directive[] = [];
   let i = 0;
@@ -46,7 +47,7 @@ function findDirectives(text: string): Directive[] {
 function parseDirectiveAtLineStart(text: string, start: number): Directive | undefined {
   let i = start;
   while (text[i] === " " || text[i] === "\t") i++;
-  if (!text.startsWith("#include", i)) return undefined;
+  if (text.slice(i, i + "#include".length).toLowerCase() !== "#include") return undefined;
   i += "#include".length;
 
   while (text[i] === " " || text[i] === "\t") i++;

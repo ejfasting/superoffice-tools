@@ -91,6 +91,16 @@ describe.each(drivers)("$name", ({ mode, expand }) => {
     expect(result.expanded).toBe("A-CONTENT");
   });
 
+  it("expands a directive written in any case", async () => {
+    const files = {
+      "main.txt": '#Include "a.txt"\n#INCLUDE "a.txt"',
+      "a.txt": "A",
+    };
+    const result = await expandAndVerify(files, "main.txt");
+
+    expect(result.expanded).toBe("A\nA");
+  });
+
   it("accepts an optional trailing semicolon", async () => {
     const files = {
       "main.txt": '#include "a.txt";\n#include "a.txt" ;  ',
