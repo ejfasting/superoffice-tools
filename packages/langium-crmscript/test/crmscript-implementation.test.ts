@@ -145,6 +145,24 @@ describe("crmscript-implementation grammar", () => {
     }
   });
 
+  it("accepts a size in an array declaration", async () => {
+    for (const source of ["String[5] s;", "String[5][5] t;", "String[5][] t;"]) {
+      const document = await parseInWorkspace(shared, source);
+      expect(syntaxErrors(document)).toEqual([]);
+      expect(isVariableDeclaration(document.parseResult.value.elements[0])).toBe(true);
+    }
+  });
+
+  it("accepts a sized array declaration as the start of a for loop", async () => {
+    const document = await parseInWorkspace(shared, "for (Integer[3] a; ; ) {}");
+    expect(syntaxErrors(document)).toEqual([]);
+  });
+
+  it("still parses an index with a number as an expression", async () => {
+    expect(await parseGrouped("a[5] = x;")).toBe("(a[5] = x)");
+    expect(await parseGrouped("g[1][2] = x;")).toBe("(g[1][2] = x)");
+  });
+
   it("does not accept and or or as operators", async () => {
     const andDocument = await parseInWorkspace(shared, "true and false;");
     const orDocument = await parseInWorkspace(shared, "true or false;");
