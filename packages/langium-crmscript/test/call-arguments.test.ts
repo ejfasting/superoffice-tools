@@ -5,11 +5,11 @@ import {
   createErrorType,
   createNilType,
 } from "../src/type-system/descriptions.js";
-import { argumentsFit, fittingSignature } from "../src/type-system/call.js";
+import { argumentsFit, fittingSignature } from "../src/type-system/call-arguments.js";
 import type { Enum } from "../src/generated/ast.js";
 import { createFakeClass } from "./helpers/fake-class.js";
 
-describe("type-system/call", () => {
+describe("type-system/call-arguments", () => {
   const integer = createClassType(createFakeClass("Integer"));
   const string = createClassType(createFakeClass("String"));
   const generic = createClassType(createFakeClass("Generic"));

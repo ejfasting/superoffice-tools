@@ -8,7 +8,12 @@ import {
 import { isMemberCall, type MemberCall } from "./generated/ast.js";
 import type { CrmscriptServices } from "./crmscript-module.js";
 import type { InferenceContext } from "./type-system/infer.js";
-import { fittingSignature, inferCall, isCallable, overloadsAmong } from "./type-system/call.js";
+import {
+  fittingSignature,
+  inferCall,
+  isCallable,
+  overloadsAmong,
+} from "./type-system/call-arguments.js";
 
 // A called name links to the overload whose parameters fit the arguments, or to the first overload
 // when none fits, so the validator reports one "No overload…" error instead of an unresolved name.
@@ -46,7 +51,7 @@ export class CrmscriptLinker extends DefaultLinker {
       return first;
     }
     const nodes = candidates.flatMap((description) => this.loadAstNode(description) ?? []);
-    const overloads = overloadsAmong(nodes, declaration);
+    const overloads = overloadsAmong(nodes);
     if (overloads.length < 2) {
       return first;
     }
