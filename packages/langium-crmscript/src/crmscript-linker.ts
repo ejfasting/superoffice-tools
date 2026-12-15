@@ -2,7 +2,6 @@ import {
   DefaultLinker,
   isLinkingError,
   type AstNodeDescription,
-  type AstNodeDescriptionProvider,
   type LinkingError,
   type ReferenceInfo,
 } from "langium";
@@ -10,18 +9,17 @@ import { isMemberCall, type MemberCall } from "./generated/ast.js";
 import type { CrmscriptServices } from "./crmscript-module.js";
 import type { BuiltinClasses } from "./builtin/builtin-classes.js";
 import type { InferenceContext } from "./type-system/infer.js";
-import { fittingSignature, inferCall, isCallable, overloadsOf } from "./type-system/call.js";
+import { fittingSignature, inferCall, isCallable, overloadsAmong } from "./type-system/call.js";
 
 // A called name links to the overload whose parameters fit the arguments, or to the first overload
 // when none fits, so the validator reports one "No overload…" error instead of an unresolved name.
+// The overloads are among the scope's candidates (`getCandidates`).
 export class CrmscriptLinker extends DefaultLinker {
   private readonly builtinClasses: BuiltinClasses;
-  private readonly descriptions: AstNodeDescriptionProvider;
 
   constructor(services: CrmscriptServices) {
     super(services);
     this.builtinClasses = services.types.BuiltinClasses;
-    this.descriptions = services.workspace.AstNodeDescriptionProvider;
   }
 
   override getCandidate(refInfo: ReferenceInfo): AstNodeDescription | LinkingError {
@@ -35,15 +33,21 @@ export class CrmscriptLinker extends DefaultLinker {
     ) {
       return candidate;
     }
-    return this.chooseOverload(candidate, call);
+    return this.chooseOverload(candidate, refInfo, call);
   }
 
-  private chooseOverload(first: AstNodeDescription, call: MemberCall): AstNodeDescription {
+  private chooseOverload(
+    first: AstNodeDescription,
+    refInfo: ReferenceInfo,
+    call: MemberCall,
+  ): AstNodeDescription {
     const declaration = first.node;
-    if (!isCallable(declaration)) {
+    const candidates = this.getCandidates(refInfo);
+    if (!isCallable(declaration) || isLinkingError(candidates)) {
       return first;
     }
-    const overloads = overloadsOf(declaration);
+    const nodes = candidates.flatMap((description) => this.loadAstNode(description) ?? []);
+    const overloads = overloadsAmong(nodes, declaration);
     if (overloads.length < 2) {
       return first;
     }
@@ -53,9 +57,7 @@ export class CrmscriptLinker extends DefaultLinker {
       this.inferenceContext(),
     );
     const chosen = overloads[fittingSignature(signatures, args) ?? 0];
-    return chosen === declaration
-      ? first
-      : this.descriptions.createDescription(chosen, chosen.name);
+    return candidates.find((description) => this.loadAstNode(description) === chosen) ?? first;
   }
 
   private inferenceContext(): InferenceContext {

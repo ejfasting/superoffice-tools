@@ -1,7 +1,6 @@
 import type { AstNode } from "langium";
 import {
   isClass,
-  isDefinitionModel,
   isFunctionDeclaration,
   isGlobals,
   isMethodMember,
@@ -26,31 +25,28 @@ export function isCallable(node: AstNode | undefined): node is Callable {
   return isFunctionDeclaration(node) || isMethodMember(node) || isGlobals(node);
 }
 
-// Overloads are the declarations of the same kind and name next to each other: in one class, in
-// the built-in library's global functions, or in one script or block. The order is the
-// declaration order, which decides between overloads that fit equally well.
-export function overloadsOf(callable: Callable): Callable[] {
-  return siblingsOf(callable).filter(
+// A callable's overloads are the scope's candidates for its name that are declared next to it: in
+// one class, in the built-in library's global functions, or in one script or block, so a script
+// function does not mix with a global of the same name. The candidates come in declaration order,
+// which decides between overloads that fit equally well.
+export function overloadsAmong(candidates: readonly AstNode[], callable: Callable): Callable[] {
+  return candidates.filter(
     (node): node is Callable =>
-      isCallable(node) && node.$type === callable.$type && node.name === callable.name,
+      isCallable(node) && node.$type === callable.$type && node.$container === callable.$container,
   );
 }
 
-function siblingsOf(callable: Callable): readonly AstNode[] {
-  const container = callable.$container;
-  if (isClass(container)) return container.members;
-  if (isDefinitionModel(container)) return container.definitionelements;
-  return container.elements;
-}
-
-// The parameter lists a call to the target is checked against: a class's constructors or a
-// function's overloads. Undefined when the target cannot be called.
-export function callSignatures(target: AstNode | undefined): Parameter[][] | undefined {
+// The parameter lists a call to the target is checked against: a class's constructors or the
+// target's overloads among the call's candidates. Undefined when the target cannot be called.
+export function callSignatures(
+  target: AstNode | undefined,
+  candidates: readonly AstNode[],
+): Parameter[][] | undefined {
   if (isClass(target)) {
     return target.constructors.map((constructor) => constructor.parameters);
   }
   if (isCallable(target)) {
-    return overloadsOf(target).map((overload) => overload.parameters);
+    return overloadsAmong(candidates, target).map((overload) => overload.parameters);
   }
   return undefined;
 }
@@ -86,8 +82,22 @@ function isJudged(type: TypeDescription): boolean {
   return isClassType(type) || isNilType(type) || isFunctionType(type);
 }
 
-export function argumentTypeName(arg: TypeDescription): string {
+function argumentTypeName(arg: TypeDescription): string {
   return isJudged(arg) ? typeToString(arg) : "unknown";
+}
+
+// The types are listed only when some overload takes that many arguments; otherwise the count is
+// the mistake.
+export function describeArguments({ signatures, args }: InferredCall): string {
+  if (args.length === 0 || !signatures.some((parameters) => parameters.length === args.length)) {
+    return argumentCount(args.length);
+  }
+  return `arguments of type (${args.map(argumentTypeName).join(", ")})`;
+}
+
+export function argumentCount(count: number): string {
+  if (count === 0) return "no arguments";
+  return count === 1 ? "1 argument" : `${count} arguments`;
 }
 
 export interface InferredCall {

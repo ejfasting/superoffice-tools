@@ -63,7 +63,8 @@ export const CrmscriptModule: Module<
   PartialLangiumServices & CrmscriptAddedServices
 > = {
   validation: {
-    CrmscriptValidator: (services) => new CrmscriptValidator(services.types.BuiltinClasses),
+    CrmscriptValidator: (services) =>
+      new CrmscriptValidator(services.types.BuiltinClasses, services.references.Linker),
   },
   references: {
     ScopeProvider: (services) => new CrmscriptScopeProvider(services),

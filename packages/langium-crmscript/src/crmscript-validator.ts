@@ -1,4 +1,5 @@
-import { AstUtils, type ValidationAcceptor, type ValidationChecks } from "langium";
+import { AstUtils, isLinkingError, type ValidationAcceptor, type ValidationChecks } from "langium";
+import type { AstNode, Linker } from "langium";
 import {
   isClass,
   isForStatement,
@@ -34,12 +35,12 @@ import {
   type TypeDescription,
 } from "./type-system/descriptions.js";
 import {
+  argumentCount,
   argumentFits,
-  argumentTypeName,
   callSignatures,
+  describeArguments,
   fittingSignature,
   inferCall,
-  type InferredCall,
 } from "./type-system/call.js";
 import {
   canBeIndexed,
@@ -73,7 +74,10 @@ export function registerValidationChecks(services: CrmscriptServices): void {
 }
 
 export class CrmscriptValidator {
-  constructor(private readonly builtinClasses: BuiltinClasses) {}
+  constructor(
+    private readonly builtinClasses: BuiltinClasses,
+    private readonly linker: Linker,
+  ) {}
 
   checkBinaryExpression(expr: BinaryExpression, accept: ValidationAcceptor): void {
     const context = this.inferenceContext();
@@ -226,7 +230,9 @@ export class CrmscriptValidator {
   // to it is not checked.
   checkCall(call: MemberCall, accept: ValidationAcceptor): void {
     const target = call.element?.ref;
-    const signatures = call.explicitOperationCall ? callSignatures(target) : undefined;
+    const signatures = call.explicitOperationCall
+      ? callSignatures(target, this.candidates(call))
+      : undefined;
     if (!target || !signatures || signatures.length === 0) {
       return;
     }
@@ -243,6 +249,16 @@ export class CrmscriptValidator {
     }
     const label = isClass(target) ? `The constructor of ${name}` : name;
     reportArguments(call, label, inferred.signatures[0], inferred.args, accept);
+  }
+
+  // The declarations the call's name could link to, among which its overloads are.
+  private candidates(call: MemberCall): AstNode[] {
+    const found = this.linker.getCandidates({
+      reference: call.element,
+      container: call,
+      property: "element",
+    });
+    return isLinkingError(found) ? [] : found.flatMap((description) => description.node ?? []);
   }
 
   private inferenceContext(): InferenceContext {
@@ -274,18 +290,4 @@ function reportArguments(
       });
     }
   });
-}
-
-// The types are listed only when some overload takes that many arguments; otherwise the count is
-// the mistake.
-function describeArguments({ signatures, args }: InferredCall): string {
-  if (args.length === 0 || !signatures.some((parameters) => parameters.length === args.length)) {
-    return argumentCount(args.length);
-  }
-  return `arguments of type (${args.map(argumentTypeName).join(", ")})`;
-}
-
-function argumentCount(count: number): string {
-  if (count === 0) return "no arguments";
-  return count === 1 ? "1 argument" : `${count} arguments`;
 }
